@@ -191,6 +191,9 @@ private fun BuildScope.wrappedMobileIconInteractor(
 
         override val carrierNetworkChangeActive: State<Boolean> =
             interactor.carrierNetworkChangeActive.toState(initialValue = false)
+
+        override val shouldShowFourgIcon: State<Boolean> =
+            interactor.shouldShowFourgIcon.toState(initialValue = false)
     }
 }
 
