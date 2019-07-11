@@ -54,7 +54,13 @@ public class TunerSwitch extends SwitchPreferenceCompat implements Tunable {
     @Override
     protected boolean persistBoolean(boolean value) {
         for (String key : getKey().split(",")) {
-            Settings.Secure.putString(getContext().getContentResolver(), key, value ? "1" : "0");
+            if (key.startsWith("system:")) {
+                Settings.System.putString(getContext().getContentResolver(),
+                        key.substring("system:".length()), value ? "1" : "0");
+            } else {
+                Settings.Secure.putString(getContext().getContentResolver(), key,
+                        value ? "1" : "0");
+            }
         }
         return true;
     }
