@@ -7308,6 +7308,20 @@ public final class Settings {
         public static final String GESTURE_NAVBAR_PILL_HIDDEN = "gesture_navbar_pill_hidden";
 
         /**
+         * Whether StatusBar icons should use app icon
+         */
+        @Hide
+        @Readable
+        public static final String STATUSBAR_COLORED_ICONS = "statusbar_colored_icons";
+
+        /**
+         * Show the pending notification counts as overlays on the status bar
+         */
+        @Hide
+        @Readable
+        public static final String STATUSBAR_NOTIF_COUNT = "statusbar_notif_count";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
