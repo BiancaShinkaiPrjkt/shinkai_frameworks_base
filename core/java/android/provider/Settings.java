@@ -14084,6 +14084,30 @@ public final class Settings {
         public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
 
         /**
+         * Whether to show privacy indicator for location
+         */
+        @Hide
+        @Readable
+        public static final String ENABLE_LOCATION_PRIVACY_INDICATOR =
+                "enable_location_privacy_indicator";
+
+        /**
+         * Whether to show privacy indicator for camera
+         */
+        @Hide
+        @Readable
+        public static final String ENABLE_CAMERA_PRIVACY_INDICATOR =
+                "enable_camera_privacy_indicator";
+
+        /**
+         * Whether to show privacy indicator for media projection
+         */
+        @Hide
+        @Readable
+        public static final String ENABLE_PROJECTION_PRIVACY_INDICATOR =
+                "enable_projection_privacy_indicator";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
