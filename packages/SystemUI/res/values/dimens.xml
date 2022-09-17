@@ -2398,4 +2398,7 @@
 
     <!-- The alpha of the scrim behind lockscreen which dims the wallpaper. -->
     <item name="lockscreen_behind_scrim_alpha" format="float" type="dimen">0.20</item>
+
+    <!-- The height of the WiFi toggle layout in Internet panel -->
+    <dimen name="internet_dialog_wifi_toggle_height">56dp</dimen>
 </resources>
