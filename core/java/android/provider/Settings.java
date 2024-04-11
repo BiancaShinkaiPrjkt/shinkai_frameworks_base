@@ -3197,6 +3197,20 @@ public final class Settings {
     public static final String ACTION_MANAGE_PERIPHERAL_CUSTOMIZATION =
             "android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION";
 
+    /**
+     * Activity Action: Show screen that lets user configure private DNS
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you safeguard against this.
+     * <p>
+     * Input: Nothing
+     * <p>
+     * Output: Nothing
+     */
+    @Hide
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_PRIVATE_DNS_SETTING =
+            "com.android.settings.PRIVATE_DNS_SETTINGS";
+
     // End of Intent actions for Settings
 
     /**
