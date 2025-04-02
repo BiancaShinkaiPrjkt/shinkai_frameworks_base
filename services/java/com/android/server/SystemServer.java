@@ -2980,6 +2980,8 @@ public final class SystemServer implements Dumpable {
             t.traceBegin("StartHealthService");
             mSystemServiceManager.startService(HealthInterfaceService.class);
             t.traceEnd();
+
+            mSystemServiceManager.startService(GameSpaceManagerService.class);
         }
 
         t.traceBegin("StartMediaProjectionManager");
