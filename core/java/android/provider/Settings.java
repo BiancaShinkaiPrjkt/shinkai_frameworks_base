@@ -13763,6 +13763,15 @@ public final class Settings {
         @Hide
         public static final String BERRY_BLACK_THEME = "berry_black_theme";
 
+        /**
+         * Our GameSpace can't write to device_config directly [GTS]
+         * Use this as intermediate to pass device_config property
+         * from our GameSpace to com.android.server.app.GameManagerService
+         * so we can set the device_config property from there.
+         * @hide
+         */
+        public static final String GAME_OVERLAY = "game_overlay";
+
         /** Zero disables the indicator. Legacy direction modes 1–3 all enable it. */
         @Hide
         public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
