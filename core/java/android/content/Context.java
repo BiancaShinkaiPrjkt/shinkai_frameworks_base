@@ -7044,6 +7044,12 @@ public abstract class Context {
     public static final String LOCALE_SERVICE = "locale";
 
     /**
+     * Use with {@link #getSystemService(String)} to retrieve the app data backup service.
+     */
+    @Hide
+    public static final String APP_DATA_BACKUP_SERVICE = "app_data_backup";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link
      * android.safetycenter.SafetyCenterManager} instance for interacting with the safety center.
      *
