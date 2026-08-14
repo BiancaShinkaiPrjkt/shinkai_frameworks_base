@@ -129,4 +129,6 @@
 
    <!-- Device model (Build.MODEL) to spoof for netflix, if not empty -->
    <string name="config_movieVerifiedKey" translatable="false"></string>
+    <!-- PowerInsight -->
+    <integer name="config_powerInsightCurrentDivisor">1000</integer>
 </resources>

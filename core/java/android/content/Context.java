@@ -6064,6 +6064,12 @@ public abstract class Context {
     public static final String APP_LOCK_SERVICE = "app_lock";
 
     /**
+     * System service name for the PowerInsightService.
+     * @hide
+     */
+    public static final String POWER_INSIGHT_SERVICE = "power_insight";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve an
      * {@link android.app.backup.IBackupManager IBackupManager} for communicating
      * with the backup mechanism.
