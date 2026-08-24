@@ -2586,6 +2586,12 @@ public class AudioSystem
     @Hide
     public static native int setRttEnabled(boolean enabled);
 
+    @Hide
+    public static native int setBtWiredCoPlayEnabled(boolean enabled);
+
+    @Hide
+    public static native boolean isBtWiredCoPlayEnabled();
+
     /**
      * returns master balance value in range -1.f -> 1.f, where 0.f is dead center.
      */
