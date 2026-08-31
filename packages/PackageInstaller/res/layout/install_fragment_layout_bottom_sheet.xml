@@ -204,24 +204,20 @@
                 android:paddingHorizontal="@dimen/bottom_sheet_progress_bar_horizontal_padding"
                 android:visibility="gone">
 
-                <ProgressBar
+                <com.android.packageinstaller.v2.ui.SquigglyProgressBar
                     android:id="@+id/indeterminate_progress_bar"
-                    android:indeterminate="true"
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
                     android:layout_gravity="center"
                     android:paddingVertical="@dimen/indeterminate_progress_bar_padding"
-                    style="?android:attr/progressBarStyleHorizontal"
                     android:visibility="gone" />
 
-                <ProgressBar
+                <com.android.packageinstaller.v2.ui.SquigglyProgressBar
                     android:id="@+id/progress_bar"
                     android:layout_height="wrap_content"
                     android:layout_width="match_parent"
                     android:layout_gravity="center"
-                    android:max="100"
                     android:paddingVertical="4dp"
-                    style="?android:attr/progressBarStyleHorizontal"
                     android:visibility="gone" />
 
             </FrameLayout>
