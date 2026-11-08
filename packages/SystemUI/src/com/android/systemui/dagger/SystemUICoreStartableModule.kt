@@ -64,6 +64,7 @@ import com.android.systemui.util.NotificationChannels
 import com.android.systemui.wmshell.WMShell
 import com.google.android.systemui.ambientmusic.AmbientIndicationService
 import com.google.android.systemui.ambientmusic.NowPlayingController
+import com.axion.applocker.AxAppLockerHelper
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -360,4 +361,9 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardOcclusionStartable::class)
     abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(AxAppLockerHelper::class)
+    abstract fun bindAxAppLockerHelper(impl: AxAppLockerHelper): CoreStartable
 }
