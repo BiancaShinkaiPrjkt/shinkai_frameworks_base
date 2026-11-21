@@ -261,18 +261,23 @@ public final class AttestationUtils {
             sBootHashFallback = false;
             sBootHash = hash;
             writePersisted(HBK_FILE, hash);
-            Log.i(TAG, "initBootHash: TEE extraction successful, setting prop");
-            setVbmetaDigestProp(bytesToHex(hash));
+            Log.i(TAG, "initBootHash: TEE extraction successful");
         } else {
+            Log.i(TAG, "initBootHash: TEE extraction failed, attempting keybox");
             hash = deriveBootHashFromKeybox();
             if (hash != null) {
                 sBootHashFallback = true;
-                sBootHash = hash;
                 Log.w(TAG, "initBootHash: TEE extraction failed, using keybox-derived boot hash");
             } else {
-                Log.e(TAG, "initBootHash: Failed to extract boot hash from TEE");
+                Log.w(TAG, "initBootHash: Keybox derivation failed, using random bytes");
+                hash = generateRandomBytes(32);
+                sBootHashFallback = false;
+                writePersisted(HBK_FILE, hash);
             }
+            sBootHash = hash;
         }
+        Log.i(TAG, "initBootHash: hash extracted/generated, setting prop");
+        setVbmetaDigestProp(bytesToHex(hash));
     }
 
     private static void setVbmetaDigestProp(String digest) {
