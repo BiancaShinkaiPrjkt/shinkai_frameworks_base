@@ -1106,10 +1106,9 @@ class ActivityStarter {
     }
 
     private boolean shouldBlockActivity(Intent intent) {
-        boolean enabled = SystemProperties.getBoolean(BLOCK_PAIRIP_PROP, false);
-        ComponentName component = intent != null ? intent.getComponent() : null;
-        if (!enabled || component == null) return false;
-        return PAIRIP_LICENSE_ACTIVITY.equals(component.getClassName());
+        final ComponentName component = intent != null ? intent.getComponent() : null;
+        return component != null && PAIRIP_LICENSE_ACTIVITY.equals(component.getClassName())
+                && SystemProperties.getBoolean(BLOCK_PAIRIP_PROP, false);
     }
 
     /**

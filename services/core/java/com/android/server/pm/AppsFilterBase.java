@@ -488,59 +488,63 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                 return false;
             }
             final Computer computer = (Computer) snapshot;
-            if (isHiddenPackage(targetPkgSetting.getPackageName())
-                    && !canAccessHiddenPackages(computer, callingUid, callingSetting)) {
+            if (shouldFilterByPlatform(computer, callingUid, callingSetting, targetPkgSetting,
+                    userId, callingAppId, targetAppId)) {
                 return true;
             }
-            if (targetAppId < Process.FIRST_APPLICATION_UID) {
-                return false;
-            }
-            if (Process.isSdkSandboxUid(callingAppId)) {
-                final int targetUid = UserHandle.getUid(userId, targetAppId);
-                // we only allow sdk sandbox processes access to forcequeryable packages or
-                // if the target app is the sandbox's client app
-                return !isForceQueryable(targetPkgSetting.getAppId())
-                        && !isImplicitlyQueryable(callingUid, targetUid)
-                        && !isQueryableBySdkSandbox(callingUid, targetUid);
-            } else if (Process.isPrivateComputeCoreUid(callingAppId)) {
-                final int targetPccId = targetPkgSetting.getPccId();
-                // If the calling app is a PCC UID, it is allowed to query its own
-                // package; we can see that easily by just comparing the pcc UID of
-                // the target package with the calling UID.
-                if (callingAppId == targetPccId) {
-                    return false;
-                }
-                PackageSetting packageSetting = (PackageSetting) callingSetting;
-                if (packageSetting == null) {
-                    Slog.wtf(TAG, "No setting found for pcc uid " + callingUid);
-                    return true;
-                }
-                // else, intentional fall-through
-                // if the caller is pcc uid, use the visibility of its app uid
-                callingUid = UserHandle.getUid(userId, packageSetting.getAppId());
-            }
-            // use cache
-            if (mCacheReady && mCacheEnabled) {
-                if (!shouldFilterApplicationUsingCache(callingUid,
-                        targetPkgSetting.getAppId(),
-                        userId)) {
-                    return false;
-                }
-            } else {
-                if (!shouldFilterApplicationInternal(computer,
-                        callingUid, callingSetting, targetPkgSetting, userId)) {
-                    return false;
-                }
-            }
-            if (DEBUG_LOGGING || mFeatureConfig.isLoggingEnabled(callingAppId)) {
-                log(callingSetting, targetPkgSetting, "BLOCKED");
-            }
-            return !DEBUG_ALLOW_ALL;
+            return isHiddenPackage(targetPkgSetting.getPackageName())
+                    && !canAccessHiddenPackages(computer, callingUid, callingSetting);
         } finally {
             if (DEBUG_TRACING) {
                 Trace.traceEnd(TRACE_TAG_PACKAGE_MANAGER);
             }
         }
+    }
+
+    private boolean shouldFilterByPlatform(Computer computer, int callingUid,
+            @Nullable Object callingSetting, PackageStateInternal targetPkgSetting, int userId,
+            int callingAppId, int targetAppId) {
+        if (targetAppId < Process.FIRST_APPLICATION_UID) {
+            return false;
+        }
+        if (Process.isSdkSandboxUid(callingAppId)) {
+            final int targetUid = UserHandle.getUid(userId, targetAppId);
+            // we only allow sdk sandbox processes access to forcequeryable packages or
+            // if the target app is the sandbox's client app
+            return !isForceQueryable(targetAppId)
+                    && !isImplicitlyQueryable(callingUid, targetUid)
+                    && !isQueryableBySdkSandbox(callingUid, targetUid);
+        } else if (Process.isPrivateComputeCoreUid(callingAppId)) {
+            final int targetPccId = targetPkgSetting.getPccId();
+            // If the calling app is a PCC UID, it is allowed to query its own
+            // package; we can see that easily by just comparing the pcc UID of
+            // the target package with the calling UID.
+            if (callingAppId == targetPccId) {
+                return false;
+            }
+            if (!(callingSetting instanceof PackageSetting packageSetting)) {
+                Slog.wtf(TAG, "No setting found for pcc uid " + callingUid);
+                return true;
+            }
+            // else, intentional fall-through
+            // if the caller is pcc uid, use the visibility of its app uid
+            callingUid = UserHandle.getUid(userId, packageSetting.getAppId());
+        }
+        // use cache
+        if (mCacheReady && mCacheEnabled) {
+            if (!shouldFilterApplicationUsingCache(callingUid, targetAppId, userId)) {
+                return false;
+            }
+        } else {
+            if (!shouldFilterApplicationInternal(computer,
+                    callingUid, callingSetting, targetPkgSetting, userId)) {
+                return false;
+            }
+        }
+        if (DEBUG_LOGGING || mFeatureConfig.isLoggingEnabled(callingAppId)) {
+            log(callingSetting, targetPkgSetting, "BLOCKED");
+        }
+        return !DEBUG_ALLOW_ALL;
     }
 
     protected boolean shouldFilterApplicationUsingCache(int callingUid, int appId, int userId) {
