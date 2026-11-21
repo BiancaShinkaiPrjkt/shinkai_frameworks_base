@@ -89,6 +89,9 @@ public final class DuckRkpManager {
         mAlarms = context.getSystemService(AlarmManager.class);
         mConnectivity = context.getSystemService(ConnectivityManager.class);
         mOnChanged = onChanged;
+        if (!isQualcomm()) {
+            return;
+        }
         mConnectivity.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
             @Override
             public void onCapabilitiesChanged(Network network, NetworkCapabilities capabilities) {
@@ -365,6 +368,7 @@ public final class DuckRkpManager {
     }
 
     public synchronized void onSettingsChanged(boolean masterChanged) {
+        if (!isQualcomm()) return;
         try {
             if (hasImportedKeybox() && isEnabled()) putEnabled(false);
             if (masterChanged || !isEnabled() || !masterEnabled() || hasImportedKeybox()) {
@@ -392,6 +396,7 @@ public final class DuckRkpManager {
     }
 
     private void requestSchedule() {
+        if (!isQualcomm()) return;
         mHandler.removeCallbacks(mReschedule);
         mHandler.post(mReschedule);
     }
@@ -497,8 +502,8 @@ public final class DuckRkpManager {
     }
 
     private boolean isEnabled() {
-        return Settings.Secure.getIntForUser(mResolver, Settings.Secure.SPOOF_DUCK_RKP_ENABLED,
-                0, UserHandle.USER_SYSTEM) != 0;
+        return isQualcomm() && Settings.Secure.getIntForUser(mResolver,
+                Settings.Secure.SPOOF_DUCK_RKP_ENABLED, 0, UserHandle.USER_SYSTEM) != 0;
     }
 
     private boolean masterEnabled() {
@@ -512,7 +517,7 @@ public final class DuckRkpManager {
         }
     }
 
-    private static boolean isQualcomm() {
+    public static boolean isQualcomm() {
         return "Qualcomm".equalsIgnoreCase(Build.SOC_MANUFACTURER)
                 || "QTI".equalsIgnoreCase(Build.SOC_MANUFACTURER)
                 || "qcom".equalsIgnoreCase(Build.SOC_MANUFACTURER);

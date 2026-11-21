@@ -44,6 +44,7 @@ import com.android.server.NtServiceInjector;
 import com.android.server.security.rkp.DuckRkpManager;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.StringReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -76,10 +77,10 @@ public class AxSpoofManager implements IAxSpoofManager {
             Settings.Secure.SPOOF_DUCK_RKP_ENABLED,
     };
 
-    private static final long REFRESH_INTERVAL_MS = TimeUnit.HOURS.toMillis(1);
+    private static final long REFRESH_INTERVAL_MS = TimeUnit.DAYS.toMillis(1);
     // A fresh install has no keybox or PIF config yet, so don't make it wait a
-    // full hour for the first pass. Retry a few times in case the network isn't
-    // up yet, then fall back to the hourly schedule.
+    // full day for the first pass. Retry a few times in case the network isn't
+    // up yet, then fall back to the daily schedule.
     private static final long BOOTSTRAP_INITIAL_DELAY_MS = TimeUnit.MINUTES.toMillis(2);
     private static final long BOOTSTRAP_RETRY_MS = TimeUnit.MINUTES.toMillis(10);
     private static final int BOOTSTRAP_MAX_RETRIES = 6;
@@ -103,6 +104,7 @@ public class AxSpoofManager implements IAxSpoofManager {
 
     private static final String KEYBOX_SOURCE_KEY = "spoof_trickystore_keybox_source";
     private static final String KEYBOX_SOURCE_USER = "user";
+    private static final String KEYBOX_LAST_CHECK_KEY = "spoof_trickystore_keybox_last_check";
     private static final String OFFICIAL_KEYBOX_URL =
             "https://gitea.com/Evolution-X/keybox/raw/branch/main/keybox.xml";
 
@@ -158,6 +160,9 @@ public class AxSpoofManager implements IAxSpoofManager {
     private volatile boolean mActivated;
     private TaskStackListener mTaskListener;
     private final Runnable mRefreshAfterClear = this::refreshNow;
+    private final Runnable mRestartAfterRefresh = this::killGmsFamily;
+    private String mKeyboxEtag;
+    private String mKeyboxEtagConfig;
 
     private final Map<String, String> mCache = new ConcurrentHashMap<>();
     private volatile GamePropsConfig mGamePropsConfig;
@@ -326,8 +331,8 @@ public class AxSpoofManager implements IAxSpoofManager {
     }
 
     private boolean isDuckRkpEnabled() {
-        return Settings.Secure.getIntForUser(mResolver, Settings.Secure.SPOOF_DUCK_RKP_ENABLED,
-                0, UserHandle.USER_SYSTEM) != 0;
+        return DuckRkpManager.isQualcomm() && Settings.Secure.getIntForUser(mResolver,
+                Settings.Secure.SPOOF_DUCK_RKP_ENABLED, 0, UserHandle.USER_SYSTEM) != 0;
     }
 
     private void refreshKey(String key) {
@@ -395,7 +400,7 @@ public class AxSpoofManager implements IAxSpoofManager {
      * bionic stops serving the old device identity for the overridden reads, and
      * stop the GMS family so it stops running on the old fingerprint, then
      * refresh shortly after so the device isn't left without a fingerprint until
-     * the next hourly tick. A non-empty config is staged as it stands, so a
+     * the next scheduled check. A non-empty config is staged as it stands, so a
      * manual import or an Evolver edit reaches bionic the same way a refresh does.
      */
     private void onPifConfigChanged() {
@@ -493,11 +498,8 @@ public class AxSpoofManager implements IAxSpoofManager {
     }
 
     /**
-     * Native equivalent of AlwaysStrong's hourly background service: refreshes
-     * the Pixel fingerprint and the official keybox without requiring the
-     * Settings app to be opened. Each network step runs under a hard deadline
-     * so a stalled connection can't stop future ticks from firing. Runs hourly,
-     * or sooner while a fresh install is still missing its keybox or PIF config.
+     * Refreshes the Pixel fingerprint and keybox daily, with bounded retries on fresh installs
+     * that still lack a keybox or PIF config.
      */
     private void performScheduledRefresh() {
         if (!mActivated) return;
@@ -539,7 +541,7 @@ public class AxSpoofManager implements IAxSpoofManager {
         return s == null || s.trim().isEmpty();
     }
 
-    /** One fingerprint + keybox pass, without touching the hourly schedule. */
+    /** One fingerprint and keybox pass without changing the scheduled refresh. */
     private void refreshNow() {
         if (!mActivated) return;
         // Keybox first: it is one small request, while the fingerprint crawl is
@@ -560,7 +562,7 @@ public class AxSpoofManager implements IAxSpoofManager {
      * Runs [task] on a background executor with a hard wall-clock deadline, so
      * a stalled DNS/connect (not always caught by URLConnection's own timeouts)
      * can't wedge the shared HandlerThread that drives PACKAGE_ADDED handling
-     * and the hourly reschedule.
+     * and the scheduled refresh.
      */
     private <T> T runBounded(ExecutorService pool, Callable<T> task) throws Exception {
         Future<T> future = pool.submit(task);
@@ -581,8 +583,8 @@ public class AxSpoofManager implements IAxSpoofManager {
 
         long lastFetch = Settings.Secure.getLongForUser(
                 mResolver, LAST_AUTO_FETCH_KEY, 0L, UserHandle.USER_SYSTEM);
-        if (lastFetch > 0L
-                && System.currentTimeMillis() - lastFetch < AUTO_FETCH_COOLDOWN_MS) {
+        long now = System.currentTimeMillis();
+        if (lastFetch > 0L && now >= lastFetch && now - lastFetch < AUTO_FETCH_COOLDOWN_MS) {
             return;
         }
 
@@ -659,7 +661,8 @@ public class AxSpoofManager implements IAxSpoofManager {
         updatePatchIfSimple(matched.securityPatch);
 
         stagePifPropOverrides(toSave.toString(2));
-        killGmsFamily();
+        mHandler.removeCallbacks(mRestartAfterRefresh);
+        mHandler.post(mRestartAfterRefresh);
 
         Log.i(TAG, "Auto-refreshed Pixel fingerprint: " + matched.model);
     }
@@ -688,13 +691,33 @@ public class AxSpoofManager implements IAxSpoofManager {
             return; // user manages their own keybox — never overwrite it
         }
 
-        String xml = runBounded(mNetworkExecutor, () -> {
-            HttpURLConnection conn = (HttpURLConnection) new URL(OFFICIAL_KEYBOX_URL).openConnection();
-            conn.setConnectTimeout(10_000);
-            conn.setReadTimeout(10_000);
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
-            return new String(conn.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        });
+        final String current = Settings.Secure.getStringForUser(mResolver,
+                Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX, UserHandle.USER_SYSTEM);
+        final String currentXml = decodeKeyboxXml(current);
+        final long now = System.currentTimeMillis();
+        if (!isEmpty(currentXml)) {
+            final long lastCheck = Settings.Secure.getLongForUser(mResolver,
+                    KEYBOX_LAST_CHECK_KEY, 0L, UserHandle.USER_SYSTEM);
+            if (lastCheck > 0 && now >= lastCheck && now - lastCheck < REFRESH_INTERVAL_MS) {
+                return;
+            }
+        }
+
+        final String etag = current != null && current.equals(mKeyboxEtagConfig)
+                ? mKeyboxEtag : null;
+        final KeyboxResponse response =
+                runBounded(mNetworkExecutor, () -> fetchKeybox(etag));
+        if (response == null) return;
+        if (response.notModified()) {
+            if (response.etag() != null) {
+                mKeyboxEtag = response.etag();
+                mKeyboxEtagConfig = current;
+            }
+            Settings.Secure.putLongForUser(mResolver, KEYBOX_LAST_CHECK_KEY, now,
+                    UserHandle.USER_SYSTEM);
+            return;
+        }
+        final String xml = response.xml();
         if (xml == null || xml.trim().isEmpty()) return;
         if (!looksLikeKeybox(xml)) {
             // A captive portal or error page can come back as a 200; never let
@@ -705,17 +728,53 @@ public class AxSpoofManager implements IAxSpoofManager {
 
         // The stored value is Base64 (that's how Evolver writes it) while the
         // download is raw XML, so compare decoded XML with decoded XML.
-        String currentXml = decodeKeyboxXml(getCached(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX));
         if (currentXml != null && sha256(currentXml).equals(sha256(xml))) {
+            mKeyboxEtag = response.etag();
+            mKeyboxEtagConfig = current;
+            Settings.Secure.putLongForUser(mResolver, KEYBOX_LAST_CHECK_KEY, now,
+                    UserHandle.USER_SYSTEM);
             return; // unchanged
         }
 
-        String encoded = Base64.encodeToString(xml.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-        Settings.Secure.putStringForUser(
-                mResolver, Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX, encoded, UserHandle.USER_SYSTEM);
+        // The user may have imported a keybox or enabled device RKP while the request ran.
+        if (isDuckRkpEnabled() || KEYBOX_SOURCE_USER.equals(Settings.Secure.getStringForUser(
+                mResolver, KEYBOX_SOURCE_KEY, UserHandle.USER_SYSTEM))) return;
 
-        killGmsFamily();
+        final String encoded = Base64.encodeToString(xml.getBytes(StandardCharsets.UTF_8),
+                Base64.NO_WRAP);
+        if (!Settings.Secure.putStringForUser(mResolver, Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX,
+                encoded, UserHandle.USER_SYSTEM)) return;
+        mKeyboxEtag = response.etag();
+        mKeyboxEtagConfig = encoded;
+        Settings.Secure.putLongForUser(mResolver, KEYBOX_LAST_CHECK_KEY, now,
+                UserHandle.USER_SYSTEM);
+
+        mHandler.removeCallbacks(mRestartAfterRefresh);
+        mHandler.post(mRestartAfterRefresh);
         Log.i(TAG, "Auto-refreshed official keybox");
+    }
+
+    private record KeyboxResponse(String xml, String etag, boolean notModified) {}
+
+    private static KeyboxResponse fetchKeybox(String etag) throws IOException {
+        final HttpURLConnection connection =
+                (HttpURLConnection) new URL(OFFICIAL_KEYBOX_URL).openConnection();
+        try {
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            if (etag != null) connection.setRequestProperty("If-None-Match", etag);
+            final int responseCode = connection.getResponseCode();
+            if (responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                return new KeyboxResponse(null, connection.getHeaderField("ETag"), true);
+            }
+            if (responseCode != HttpURLConnection.HTTP_OK) return null;
+            try (InputStream body = connection.getInputStream()) {
+                return new KeyboxResponse(new String(body.readAllBytes(), StandardCharsets.UTF_8),
+                        connection.getHeaderField("ETag"), false);
+            }
+        } finally {
+            connection.disconnect();
+        }
     }
 
     /** Keybox XML from a stored value that is either raw XML or Base64 of it; null if neither. */
