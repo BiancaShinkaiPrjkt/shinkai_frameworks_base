@@ -60,6 +60,8 @@ constructor(
         } else {
             resources.getDimensionPixelSize(R.dimen.max_window_blur_radius).toFloat()
         }
+    val maxShadeBlurRadiusOnHome =
+        resources.getDimensionPixelSize(R.dimen.max_shade_window_blur_radius_on_home)
 
     private var lastAppliedBlur = 0
     private var lastTargetViewRootImpl: ViewRootImpl? = null

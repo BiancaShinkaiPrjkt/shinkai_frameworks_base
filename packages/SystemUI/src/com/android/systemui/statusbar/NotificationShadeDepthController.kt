@@ -285,6 +285,16 @@ constructor(
         shadeRadius *= (1 - brightnessMirrorSpring.ratio)
 
         var blur = shadeRadius.toInt()
+        val homeBlurLimit = blurUtils.maxShadeBlurRadiusOnHome
+        if (
+            homeBlurLimit > 0 &&
+                isHomeFocused &&
+                isShadeOnDefaultDisplay &&
+                statusBarStateController.state == StatusBarState.SHADE &&
+                wakeAndUnlockBlurRadius == 0f
+        ) {
+            blur = blur.coerceAtMost(homeBlurLimit)
+        }
 
         // If the blur comes from waking up, we don't want to zoom out the background
         val zoomOut =

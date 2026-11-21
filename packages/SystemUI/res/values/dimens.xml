@@ -1294,6 +1294,9 @@
     <!-- Blur radius behind Notification Shade -->
     <dimen name="max_shade_window_blur_radius">34dp</dimen>
 
+    <!-- Optional cap for shade blur over Home. Zero uses the regular shade radius. -->
+    <dimen name="max_shade_window_blur_radius_on_home">0dp</dimen>
+
     <!-- Blur radius for bottomsheet dialogs !-->
     <dimen name="bottomsheet_blur_radius">30dp</dimen>
 

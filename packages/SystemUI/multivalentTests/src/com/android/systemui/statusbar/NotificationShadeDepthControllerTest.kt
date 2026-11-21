@@ -16,11 +16,14 @@
 
 package com.android.systemui.statusbar
 
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.WindowConfiguration
 import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Choreographer
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.ViewRootImpl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -56,6 +59,7 @@ import java.util.concurrent.Executor
 import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -118,6 +122,7 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
     private lateinit var desktopModeRepository: DesktopModeRepository
 
     private val dreamingFlow = MutableStateFlow(false)
+    private val focusedTask = MutableStateFlow<RunningTaskInfo?>(null)
 
     @Before
     fun setup() {
@@ -147,7 +152,9 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
         `when`(windowRootViewBlurInteractor.isBlurCurrentlySupported)
             .thenReturn(MutableStateFlow(true))
         `when`(keyguardInteractor.isDreaming).thenReturn(dreamingFlow)
+        `when`(wallpaperInteractor.wallpaperSupportsAmbientMode).thenReturn(flowOf(false))
         `when`(desktopMode.isDisplayInDesktopMode(anyInt())).thenReturn(false)
+        `when`(focusedDisplayRepository.globallyFocusedTask).thenReturn(focusedTask)
 
         notificationShadeDepthController =
             NotificationShadeDepthController(
@@ -501,6 +508,35 @@ class NotificationShadeDepthControllerTest : SysuiTestCase() {
         `when`(shadeAnimation.radius).thenReturn(maxBlur.toFloat())
         notificationShadeDepthController.updateBlurCallback.doFrame(0)
         verify(blurUtils).applyBlur(any(), eq(maxBlur), eq(false), anyFloat())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATION_SHADE_BLUR, Flags.FLAG_BOUNCER_UI_REVAMP)
+    fun quickSettingsOverHome_usesConfiguredBlurLimit() {
+        `when`(blurUtils.maxShadeBlurRadiusOnHome).thenReturn(17)
+        notificationShadeDepthController.shadeExpansion = 1f
+
+        notificationShadeDepthController.qsPanelExpansion = 1f
+
+        verify(windowRootViewBlurInteractor).requestBlurForShade(eq(17), anyFloat())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATION_SHADE_BLUR, Flags.FLAG_BOUNCER_UI_REVAMP)
+    fun quickSettingsOverApp_usesFullBlurRadius() {
+        `when`(blurUtils.maxShadeBlurRadiusOnHome).thenReturn(17)
+        focusedTask.value =
+            RunningTaskInfo().apply {
+                displayId = DEFAULT_DISPLAY
+                configuration.windowConfiguration.activityType =
+                    WindowConfiguration.ACTIVITY_TYPE_STANDARD
+            }
+        kosmos.testScope.testScheduler.runCurrent()
+        notificationShadeDepthController.shadeExpansion = 1f
+
+        notificationShadeDepthController.qsPanelExpansion = 1f
+
+        verify(windowRootViewBlurInteractor).requestBlurForShade(eq(maxBlur), anyFloat())
     }
 
     @Test
