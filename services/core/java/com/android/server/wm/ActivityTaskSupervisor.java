@@ -1217,17 +1217,16 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
             @Nullable String callingFeatureId, boolean ignoreTargetSecurity,
             boolean launchingInTask, WindowProcessController callerApp, ActivityRecord resultRecord,
             Task resultRootTask) {
-        if (com.android.internal.util.custom.PixelPropsUtils.shouldBypassTaskPermission(callingUid)) {
-            return true;
-        }
-        final boolean isCallerRecents = mService.getRecentTasks() != null
+        final boolean isCallerRecents = launchingInTask && mService.getRecentTasks() != null
                 && mService.getRecentTasks().isCallerRecents(callingUid);
-        final int startAnyPerm = mService.checkPermission(START_ANY_ACTIVITY, callingPid,
-                callingUid);
-        if (startAnyPerm == PERMISSION_GRANTED || (isCallerRecents && launchingInTask)) {
+        if (isCallerRecents || mService.checkPermission(START_ANY_ACTIVITY, callingPid,
+                callingUid) == PERMISSION_GRANTED) {
             // If the caller has START_ANY_ACTIVITY, ignore all checks below. In addition, if the
             // caller is the recents component and we are specifically starting an activity in an
             // existing task, then also allow the activity to be fully relaunched.
+            return true;
+        }
+        if (com.android.internal.util.custom.PixelPropsUtils.shouldBypassTaskPermission(callingUid)) {
             return true;
         }
         final int componentRestriction = getComponentRestrictionForCallingPackage(aInfo,

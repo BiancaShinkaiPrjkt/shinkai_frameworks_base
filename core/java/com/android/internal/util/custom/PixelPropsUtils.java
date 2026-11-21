@@ -533,12 +533,13 @@ public final class PixelPropsUtils {
     }
 
     public static boolean shouldBypassTaskPermission(int callingUid) {
+        final int userId = UserHandle.getUserId(callingUid);
         for (String pkg : getExemptedUidPkgs()) {
             try {
                 ApplicationInfo appInfo =
                         ActivityThread.getPackageManager()
-                                .getApplicationInfo(pkg, 0, UserHandle.getUserId(callingUid));
-                if (appInfo.uid == callingUid) {
+                                .getApplicationInfo(pkg, 0, userId);
+                if (appInfo != null && appInfo.uid == callingUid) {
                     return true;
                 }
             } catch (Exception e) {
