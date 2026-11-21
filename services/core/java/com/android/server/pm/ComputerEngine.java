@@ -1197,20 +1197,6 @@ public class ComputerEngine implements Computer {
         return getApplicationInfoInternalBody(packageName, flags, filterCallingUid, userId);
     }
 
-    public PackageInfoList recreatePackageList(
-            int callingUid, Context context, int userId, PackageInfoList list) {
-        List<PackageInfo> appList = new ArrayList<>(list.getList());
-        appList.removeIf(info -> isAppDetached(info.packageName, userId));
-        return new PackageInfoList(appList);
-    }
-
-    public List<ApplicationInfo> recreateApplicationList(
-            int callingUid, Context context, int userId, List<ApplicationInfo> list) {
-        List<ApplicationInfo> appList = new ArrayList<>(list);
-        appList.removeIf(info -> isAppDetached(info.packageName, userId));
-        return appList;
-    }
-
     protected ApplicationInfo getApplicationInfoInternalBody(String packageName,
             @PackageManager.ApplicationInfoFlagsBits long flags,
             int filterCallingUid, int userId) {
@@ -1980,8 +1966,7 @@ public class ComputerEngine implements Computer {
         Slog.i(TAG, "getInstalledPackages: callingUid=" + callingUid + " flags=" + flags
                + " updatedFlags=" + updatedFlags + " userId=" + userId);
 
-        return recreatePackageList(callingUid, mContext,
-                        userId, getInstalledPackagesBody(updatedFlags, userId, callingUid));
+        return getInstalledPackagesBody(updatedFlags, userId, callingUid);
     }
 
     private PackageInfoList getInstalledPackagesBody(long flags, int userId, int callingUid) {
@@ -2054,7 +2039,10 @@ public class ComputerEngine implements Computer {
                 }
             }
         }
-        list.removeIf(info -> isAppDetached(info.packageName, userId));
+        final AxSandboxService sandboxService = AxSandboxService.get();
+        if (isSystemReady() && sandboxService != null && sandboxService.hasSandboxedPackages(userId)) {
+            list.removeIf(info -> isAppDetached(info.packageName, userId));
+        }
         return new PackageInfoList(list);
     }
 
@@ -5042,7 +5030,11 @@ public class ComputerEngine implements Computer {
             }
         }
 
-        return recreateApplicationList(callingUid, mContext, userId, list);
+        final AxSandboxService sandboxService = AxSandboxService.get();
+        if (isSystemReady() && sandboxService != null && sandboxService.hasSandboxedPackages(userId)) {
+            list.removeIf(info -> isAppDetached(info.packageName, userId));
+        }
+        return list;
     }
 
     @Nullable

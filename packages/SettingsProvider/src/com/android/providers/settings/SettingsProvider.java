@@ -644,6 +644,7 @@ public class SettingsProvider extends ContentProvider {
     }
 
     private String getSpoofedValue(String name) {
+        if (!AxSandboxManager.isSpoofableSetting(name)) return null;
         String callingPackage = getCallingPackage();
         if (callingPackage == null) return null;
 
