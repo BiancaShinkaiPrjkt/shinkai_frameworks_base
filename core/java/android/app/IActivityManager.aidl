@@ -1114,7 +1114,7 @@ interface IActivityManager {
     String getSandboxSpoofedSetting(String callingPackage, String settingName, int userId);
 
     String getSpoofPifConfig();
-    String getSpoofGamePropsConfig();
+    Bundle getSpoofGamePropsConfig(String packageName);
     String getSpoofTrickyStoreTarget();
     String getSpoofTrickyStoreKeyBox();
     String getSpoofTrickyStorePatch();

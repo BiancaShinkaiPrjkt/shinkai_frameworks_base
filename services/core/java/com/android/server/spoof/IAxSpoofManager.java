@@ -16,13 +16,15 @@
 
 package com.android.server.spoof;
 
+import android.os.Bundle;
+
 public interface IAxSpoofManager {
     default void systemReady() {
     }
 
     String getPifConfig();
 
-    String getGamePropsConfig();
+    Bundle getGamePropsConfig(String packageName);
 
     String getTrickyStoreTarget();
 

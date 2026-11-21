@@ -27,23 +27,29 @@ import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.security.gameprops.GamePropsSpoofService;
 import android.security.pif.PlayIntegritySpoofService;
 import android.security.trickystore.TrickyStoreService;
 import android.util.Base64;
+import android.util.JsonReader;
 import android.util.Log;
 
 import com.android.internal.util.custom.PixelDeviceRepository;
 import com.android.server.NtServiceInjector;
 import com.android.server.security.rkp.DuckRkpManager;
 
+import java.io.IOException;
+import java.io.StringReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -154,6 +160,7 @@ public class AxSpoofManager implements IAxSpoofManager {
     private final Runnable mRefreshAfterClear = this::refreshNow;
 
     private final Map<String, String> mCache = new ConcurrentHashMap<>();
+    private volatile GamePropsConfig mGamePropsConfig;
     private final HandlerThread mHandlerThread;
     private final Handler mHandler;
 
@@ -327,11 +334,59 @@ public class AxSpoofManager implements IAxSpoofManager {
         if (mResolver == null) return;
         final String value = Settings.Secure.getStringForUser(
                 mResolver, key, UserHandle.USER_SYSTEM);
+        if (Settings.Secure.SPOOF_GAMEPROPS_CONFIG.equals(key)) {
+            mGamePropsConfig = parseGamePropsConfig(value);
+            return;
+        }
         if (value == null) {
             mCache.remove(key);
         } else {
             mCache.put(key, value);
         }
+    }
+
+    private record GamePropsConfig(Map<String, Bundle> games, boolean debug) {}
+
+    private static GamePropsConfig parseGamePropsConfig(String json) {
+        if (json == null || json.isEmpty()) return null;
+
+        boolean enabled = false;
+        boolean debug = false;
+        final Map<String, Bundle> games = new HashMap<>();
+        try (JsonReader reader = new JsonReader(new StringReader(json))) {
+            reader.beginObject();
+            while (reader.hasNext()) {
+                switch (reader.nextName()) {
+                    case "enabled" -> enabled = reader.nextBoolean();
+                    case "debug" -> debug = reader.nextBoolean();
+                    case "games" -> readGameProps(reader, games);
+                    default -> reader.skipValue();
+                }
+            }
+            reader.endObject();
+        } catch (IOException | IllegalStateException e) {
+            Log.w(TAG, "Failed to read game props config", e);
+            return null;
+        }
+        return new GamePropsConfig(enabled ? Map.copyOf(games) : Map.of(), debug);
+    }
+
+    private static void readGameProps(JsonReader reader, Map<String, Bundle> games)
+            throws IOException {
+        reader.beginObject();
+        while (reader.hasNext()) {
+            final String packageName = reader.nextName();
+            final Bundle props = new Bundle();
+            reader.beginObject();
+            while (reader.hasNext()) {
+                props.putString(reader.nextName(), reader.nextString());
+            }
+            reader.endObject();
+            if (!props.isEmpty()) {
+                games.put(packageName, props);
+            }
+        }
+        reader.endObject();
     }
 
     /**
@@ -971,9 +1026,19 @@ public class AxSpoofManager implements IAxSpoofManager {
     }
 
     @Override
-    public String getGamePropsConfig() {
-        if (!mActivated) return null;
-        return getCached(Settings.Secure.SPOOF_GAMEPROPS_CONFIG);
+    public Bundle getGamePropsConfig(String packageName) {
+        final GamePropsConfig config = mGamePropsConfig;
+        if (!mActivated || config == null || packageName == null) return null;
+
+        final Bundle props = config.games().get(packageName);
+        if (props == null && !config.debug()) return null;
+
+        final Bundle result = new Bundle();
+        if (props != null) {
+            result.putBundle(GamePropsSpoofService.RESULT_PROPS, new Bundle(props));
+        }
+        result.putBoolean(GamePropsSpoofService.RESULT_DEBUG, config.debug());
+        return result;
     }
 
     @Override

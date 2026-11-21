@@ -20968,8 +20968,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     @Override
-    public String getSpoofGamePropsConfig() {
-        return AxExtServiceFactory.getSpoofManager().getGamePropsConfig();
+    public Bundle getSpoofGamePropsConfig(String packageName) {
+        return AxExtServiceFactory.getSpoofManager().getGamePropsConfig(packageName);
     }
 
     @Override

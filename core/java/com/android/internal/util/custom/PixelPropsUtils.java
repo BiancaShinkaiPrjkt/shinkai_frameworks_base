@@ -25,7 +25,6 @@ import android.app.ActivityThread;
 import android.app.Application;
 import android.app.TaskStackListener;
 import android.content.ComponentName;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -125,12 +124,8 @@ public final class PixelPropsUtils {
 
     private static final boolean sIsMainlineDevice = detectMainlinePixelDevice();
 
-    private static volatile boolean sPhotosSpoofEnabled = true;
-    private static volatile boolean sSnapchatSpoofEnabled = false;
-    private static volatile boolean sPixelPropsSpoofEnabled = true;
-    private static volatile boolean sInitialized = false;
-    private static volatile Set<String> sPpTargets = null;
-    private static volatile String sPpModel = null;
+    private static boolean sInitialized;
+    private static volatile Set<String> sPpTargets = PixelDeviceRepository.DEFAULT_PP_TARGETS;
 
     private static final Field OFFSET_FIELD;
     private static final Unsafe UNSAFE;
@@ -177,51 +172,30 @@ public final class PixelPropsUtils {
         return "";
     }
 
-    public static void init(Context context) {
-        if (sInitialized || Process.isIsolated() || context == null) return;
+    public static synchronized void init(Context context) {
+        if (sInitialized || sIsMainlineDevice || Process.isIsolated() || context == null) return;
+        final String rawTargets = readSecureSetting(context, PI_PP_TARGETS_KEY);
+        if (rawTargets != null && !rawTargets.isEmpty()) {
+            sPpTargets = new ArraySet<>(Arrays.asList(rawTargets.split(",")));
+        }
         sInitialized = true;
-        registerSpoofSettingsObserver(context);
     }
 
-    private static void registerSpoofSettingsObserver(Context context) {
-        final ContentResolver cr = context.getContentResolver();
-        final Runnable refresh = () -> {
-            try {
-                sPhotosSpoofEnabled = Settings.Secure.getInt(
-                        cr, Settings.Secure.PI_PHOTOS_SPOOF, 1) == 1;
-                sSnapchatSpoofEnabled = Settings.Secure.getInt(
-                        cr, Settings.Secure.PI_SNAPCHAT_SPOOF, 0) == 1;
-                sPixelPropsSpoofEnabled = Settings.Secure.getInt(
-                        cr, Settings.Secure.PI_PP_SPOOF, 1) == 1;
-                final String rawTargets = Settings.Secure.getString(cr, PI_PP_TARGETS_KEY);
-                sPpTargets = (rawTargets == null || rawTargets.isEmpty())
-                        ? new ArraySet<>(PixelDeviceRepository.DEFAULT_PP_TARGETS)
-                        : new ArraySet<>(Arrays.asList(rawTargets.split(",")));
-                sPpModel = Settings.Secure.getString(cr, PI_PP_MODEL_KEY);
-            } catch (Throwable t) {
-                // Settings provider not ready yet; cache stays at safe defaults
-            }
-        };
+    private static String readSecureSetting(Context context, String key) {
         try {
-            final android.database.ContentObserver observer =
-                    new android.database.ContentObserver(null) {
-                @Override
-                public void onChange(boolean selfChange) { refresh.run(); }
-            };
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.PI_PHOTOS_SPOOF), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.PI_SNAPCHAT_SPOOF), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.PI_PP_SPOOF), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(PI_PP_TARGETS_KEY), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(PI_PP_MODEL_KEY), false, observer);
-        } catch (Throwable t) {
-            // Observer registration failed; cached defaults remain
+            return Settings.Secure.getString(context.getContentResolver(), key);
+        } catch (RuntimeException e) {
+            return null;
         }
-        refresh.run();
+    }
+
+    private static boolean readSecureToggle(Context context, String key, boolean defaultValue) {
+        try {
+            return Settings.Secure.getInt(context.getContentResolver(), key,
+                    defaultValue ? 1 : 0) == 1;
+        } catch (RuntimeException e) {
+            return defaultValue;
+        }
     }
 
     private static boolean isGoogleCameraPackage(String packageName) {
@@ -231,14 +205,14 @@ public final class PixelPropsUtils {
 
     private static void applyAppSpecificProps(Context context, String packageName) {
         if (packageName.equals(PACKAGE_PHOTOS)) {
-            if (sPhotosSpoofEnabled) {
+            if (readSecureToggle(context, Settings.Secure.PI_PHOTOS_SPOOF, true)) {
                 sPixelXLProps.forEach(PixelPropsUtils::setPropValue);
             }
             return;
         }
 
         if (packageName.equals(PACKAGE_SNAPCHAT)) {
-            if (sSnapchatSpoofEnabled) {
+            if (readSecureToggle(context, Settings.Secure.PI_SNAPCHAT_SPOOF, false)) {
                 sPixelXLProps.forEach(PixelPropsUtils::setPropValue);
             }
             return;
@@ -279,48 +253,27 @@ public final class PixelPropsUtils {
 
         init(context);
 
-        Map<String, Object> propsToChange = new HashMap<>();
-
         propsToChangeGeneric.forEach((k, v) -> setPropValue(k, v));
 
         sIsExcluded = isGoogleCameraPackage(packageName);
 
-        final Set<String> ppTargets;
-        if (sPpTargets == null) {
-            // Pre-assign sentinel so a partial failure doesn't leave sPpTargets null
-            sPpTargets = new ArraySet<>(PixelDeviceRepository.DEFAULT_PP_TARGETS);
-            try {
-                final android.content.ContentResolver cr = context.getContentResolver();
-                final String raw = Settings.Secure.getString(cr, PI_PP_TARGETS_KEY);
-                if (raw != null && !raw.isEmpty()) {
-                    sPpTargets = new ArraySet<>(Arrays.asList(raw.split(",")));
-                }
-                final String model = Settings.Secure.getString(cr, PI_PP_MODEL_KEY);
-                if (model != null && !model.isEmpty()) sPpModel = model;
-            } catch (Throwable t) {
-                // sPpTargets already holds the safe default; no retry next call
-            }
-        }
-        ppTargets = sPpTargets;
-
+        final Set<String> ppTargets = sPpTargets;
         if (!sIsExcluded
-                && ppTargets.contains(packageName)
                 && !sIsMainlineDevice
-                && sPixelPropsSpoofEnabled) {
-
-            // Resolve model profile from cache, falling back to hardcoded defaults
+                && ppTargets.contains(packageName)
+                && readSecureToggle(context, Settings.Secure.PI_PP_SPOOF, true)) {
+            final String model = readSecureSetting(context, PI_PP_MODEL_KEY);
             final boolean isTablet = isDeviceTablet(context);
             Map<String, Object> resolvedProps = null;
             try {
                 // GMS is pinned to the Mosey codename so Quick Share Phenotype gates
-                final boolean moseySpoofEnabled = sPpTargets != null
-                        && sPpTargets.contains("com.google.android.mosey");
+                final boolean moseySpoofEnabled = ppTargets.contains("com.google.android.mosey");
                 final String defaultCodename = isTablet
                         ? "tangorpro" : PixelDeviceRepository.getDefaultPhoneCodename();
                 final String codename = (packageName.equals(PACKAGE_GMS) && moseySpoofEnabled)
                         ? MOSEY_PIXEL_CODENAME
-                        : (sPpModel != null && !sPpModel.isEmpty()
-                                ? sPpModel
+                        : (model != null && !model.isEmpty()
+                                ? model
                                 : defaultCodename);
                 final PixelDeviceRepository.PixelProfile profile =
                         PixelDeviceRepository.getProfileByCodename(
@@ -367,10 +320,8 @@ public final class PixelPropsUtils {
                 }
             }
 
-            propsToChange.putAll(resolvedProps);
-
             dlog("Defining props for: " + packageName);
-            for (Map.Entry<String, Object> prop : propsToChange.entrySet()) {
+            for (Map.Entry<String, Object> prop : resolvedProps.entrySet()) {
                 String key = prop.getKey();
                 Object value = prop.getValue();
                 if (propsToKeep.containsKey(packageName) && propsToKeep.get(packageName).contains(key)) {

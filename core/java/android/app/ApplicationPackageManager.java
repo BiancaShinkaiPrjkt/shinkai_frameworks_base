@@ -217,11 +217,9 @@ public class ApplicationPackageManager extends PackageManager {
 
     private final boolean mUseSystemFeaturesCache;
 
-    // Spoof setting caches — refreshed by ContentObserver, avoids per-call Settings reads
-    private static volatile boolean sTensorGlobalEnabled = false;
-    private static volatile Set<String> sTensorTargets = null;
-    private static volatile boolean sPhotosSpoofEnabled = true;
-    private static boolean sSpoofObserverRegistered = false;
+    // Settings.Secure caches the raw value and invalidates it when its generation changes.
+    private record TensorTargets(String raw, Set<String> packages) {}
+    private static volatile TensorTargets sTensorTargets = new TensorTargets(null, Set.of());
 
     UserManager getUserManager() {
         if (mUserManager == null) {
@@ -962,8 +960,8 @@ public class ApplicationPackageManager extends PackageManager {
         if (name != null && pkg != null && PRIV_PKGS.contains(pkg)) {
             final boolean photosSpoof = !Process.isIsolated()
                 && "com.google.android.apps.photos".equals(pkg)
-                && sPhotosSpoofEnabled
-                && !IS_TENSOR_DEVICE;
+                && !IS_TENSOR_DEVICE
+                && isPhotosSpoofEnabled();
             if (photosSpoof) {
                 if (FEATURES_PIXEL.contains(name)) return false;
                 if (FEATURES_PIXEL_OTHERS.contains(name)) return true;
@@ -984,12 +982,7 @@ public class ApplicationPackageManager extends PackageManager {
                         new HasSystemFeatureQuery(name, version));
             }
 
-            // Check cached tensor targets — populated once and refreshed via ContentObserver
-            final Set<String> targets = sTensorTargets;
-            if (sTensorGlobalEnabled
-                    && pkg != null
-                    && targets != null
-                    && targets.contains(pkg)) {
+            if (pkg != null && !Process.isIsolated() && isTensorSpoofTarget(pkg)) {
                 return true;
             }
 
@@ -2461,47 +2454,34 @@ public class ApplicationPackageManager extends PackageManager {
         mContext = context;
         mPM = pm;
         mUseSystemFeaturesCache = isSystemFeaturesCacheAvailable();
-        if (!Process.isIsolated()) {
-            registerSpoofSettingsObserver();
+    }
+
+    private boolean isPhotosSpoofEnabled() {
+        try {
+            return Settings.Secure.getInt(mContext.getContentResolver(),
+                    Settings.Secure.PI_PHOTOS_SPOOF, 1) == 1;
+        } catch (RuntimeException e) {
+            return true;
         }
     }
 
-    private void registerSpoofSettingsObserver() {
-        synchronized (ApplicationPackageManager.class) {
-            if (sSpoofObserverRegistered) return;
-            sSpoofObserverRegistered = true;
-        }
+    private boolean isTensorSpoofTarget(String packageName) {
         final ContentResolver cr = mContext.getContentResolver();
-        final Runnable refresh = () -> {
-            try {
-                sTensorGlobalEnabled = Settings.Secure.getInt(
-                        cr, Settings.Secure.PI_TENSOR_SPOOF, 0) == 1;
-                final String raw = Settings.Secure.getString(cr, Settings.Secure.TENSOR_TARGETS);
-                sTensorTargets = (raw == null || raw.isEmpty())
-                        ? Collections.emptySet()
-                        : new ArraySet<>(Arrays.asList(raw.split(",")));
-                sPhotosSpoofEnabled = Settings.Secure.getInt(
-                        cr, Settings.Secure.PI_PHOTOS_SPOOF, 1) == 1;
-            } catch (Throwable t) {
-                // Settings provider not ready yet; cache stays at safe defaults
-            }
-        };
         try {
-            final android.database.ContentObserver observer =
-                    new android.database.ContentObserver(null) {
-                @Override
-                public void onChange(boolean selfChange) { refresh.run(); }
-            };
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.PI_TENSOR_SPOOF), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.TENSOR_TARGETS), false, observer);
-            cr.registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.PI_PHOTOS_SPOOF), false, observer);
-        } catch (Throwable t) {
-            // Observer registration failed; feature will remain disabled
+            if (Settings.Secure.getInt(cr, Settings.Secure.PI_TENSOR_SPOOF, 0) != 1) {
+                return false;
+            }
+            final String raw = Settings.Secure.getString(cr, Settings.Secure.TENSOR_TARGETS);
+            TensorTargets targets = sTensorTargets;
+            if (!Objects.equals(raw, targets.raw())) {
+                targets = new TensorTargets(raw, TextUtils.isEmpty(raw)
+                        ? Set.of() : new ArraySet<>(Arrays.asList(raw.split(","))));
+                sTensorTargets = targets;
+            }
+            return targets.packages().contains(packageName);
+        } catch (RuntimeException e) {
+            return false;
         }
-        refresh.run();
     }
 
     @RavenwoodIgnore

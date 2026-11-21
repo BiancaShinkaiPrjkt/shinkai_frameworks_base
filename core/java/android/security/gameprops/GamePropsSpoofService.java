@@ -18,25 +18,21 @@ package android.security.gameprops;
 
 import android.app.ActivityManager;
 import android.app.IActivityManager;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Process;
 import android.os.RemoteException;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.util.JsonReader;
 import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.IOException;
-import java.io.StringReader;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Unified device-props spoofing service.
@@ -70,54 +66,41 @@ public final class GamePropsSpoofService {
     /** JSON array of custom user-defined profiles. */
     private static final String SETTING_CUSTOM_PROFILES  = "custom_spoof_profiles";
 
-    // -------------------------------------------------------------------------
-    // Singleton
-    // -------------------------------------------------------------------------
+    public static final String RESULT_PROPS = "props";
+    public static final String RESULT_DEBUG = "debug";
 
-    private static GamePropsSpoofService sInstance;
+    // A normal app bind and its Instrumentation share this package-specific result.
+    private static String sLoadedPackage;
+    private static Bundle sGameConfig;
 
     private GamePropsSpoofService() {}
 
-    /** @hide */
-    public static GamePropsSpoofService getInstance() {
-        GamePropsSpoofService instance;
-        synchronized (GamePropsSpoofService.class) {
-            if (sInstance == null) {
-                sInstance = new GamePropsSpoofService();
-            }
-            instance = sInstance;
+    private static synchronized Bundle getGameConfig(String packageName) {
+        if (packageName.equals(sLoadedPackage)) {
+            return sGameConfig;
         }
-        if (!instance.mConfigLoaded) {
-            instance.loadConfig();
+
+        final IActivityManager am = ActivityManager.getService();
+        if (am == null) {
+            return null;
         }
-        return instance;
+        try {
+            final Bundle config = am.getSpoofGamePropsConfig(packageName);
+            sGameConfig = config;
+            sLoadedPackage = packageName;
+            return config;
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "Failed to fetch gameprops config", e);
+            return null;
+        }
     }
 
-    // -------------------------------------------------------------------------
-    // JSON game-props state (source 1)
-    // -------------------------------------------------------------------------
+    private static final class BuiltinProfiles {
+        static final Map<String, Map<String, Object>> PROFILES = createBuiltinProfiles();
+    }
 
-    private volatile boolean mEnabled      = false;
-    private volatile boolean mDebug        = false;
-    private volatile boolean mConfigLoaded = false;
-
-    /** packageName → { fieldName → value } from JSON game-props config */
-    private final Map<String, Map<String, String>> mGameConfigs = new ConcurrentHashMap<>();
-
-    // -------------------------------------------------------------------------
-    // Built-in device profiles (formerly in PerAppsPropsUtils static block)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Built-in named profiles. Keys match the profile IDs used by
-     * UserSelectedAppSpoofSettings / PerAppsPropsUtils.
-     *
-     * @hide
-     */
-    public static final Map<String, Map<String, Object>> BUILTIN_PROFILES;
-
-    static {
-        BUILTIN_PROFILES = new HashMap<>();
+    private static Map<String, Map<String, Object>> createBuiltinProfiles() {
+        final Map<String, Map<String, Object>> profiles = new HashMap<>();
         Object[][] entries = {
             // key          brand          model               manufacturer    device             fingerprint                                                                                                product
             { "BS4C",     "Black Shark", "2SM-X706B",         "Xiaomi",       "2SM-X706B",       "BlackShark/PRS-H0/Black Shark 4:13/TQ3A.230805.001/20230315:user/release-keys",                       "2SM-X706B"   },
@@ -139,12 +122,13 @@ public final class GamePropsSpoofService {
             { "ROG9P",    "asus",        "ASUSAI2501",        "asus",         "ASUSAI2501",      "asus/WWAI2501/ASUSAI2501:15/AQ3A.240829.003/35.1810.1810.346-0:user/release-keys",                    "ASUSAI2501"  },
         };
         for (Object[] e : entries) {
-            BUILTIN_PROFILES.put(
+            profiles.put(
                 (String) e[0],
                 profile((String) e[1], (String) e[2], (String) e[3],
                         (String) e[4], (String) e[5], (String) e[6])
             );
         }
+        return profiles;
     }
 
     /** Convenience builder for a profile map. Null fp/product are skipped. */
@@ -161,106 +145,6 @@ public final class GamePropsSpoofService {
     }
 
     // -------------------------------------------------------------------------
-    // JSON config loading (source 1)
-    // -------------------------------------------------------------------------
-
-    /** @hide */
-    public void loadConfig() {
-        // Reset volatile flags first so concurrent readers see a consistent
-        // "not loaded" state while we rebuild.
-        mEnabled      = false;
-        mConfigLoaded = false;
-
-        IActivityManager am = ActivityManager.getService();
-        if (am == null) {
-            Log.w(TAG, "ActivityManager not ready, skipping gameprops config load");
-            return;
-        }
-
-        String content;
-        try {
-            content = am.getSpoofGamePropsConfig();
-        } catch (Throwable e) {
-            Log.e(TAG, "Failed to fetch gameprops config from system_server", e);
-            return;
-        }
-
-        if (content == null || content.isEmpty()) {
-            // Empty config is terminal for this process, same as a successful load.
-            mConfigLoaded = true;
-            Log.d(TAG, "No gameprops config in Settings.Secure");
-            return;
-        }
-
-        try {
-            // Parse into a fresh local map; swap atomically so concurrent
-            // readers never see a half-cleared ConcurrentHashMap.
-            parseJson(content);
-            mConfigLoaded = true;
-            Log.i(TAG, "Game props config loaded, games=" + mGameConfigs.size()
-                    + ", enabled=" + mEnabled);
-        } catch (Throwable e) {
-            Log.e(TAG, "Failed to parse game props config", e);
-        }
-    }
-
-    private void parseJson(String content) {
-        boolean enabled = false;
-        boolean debug   = false;
-        final Map<String, Map<String, String>> newConfigs = new HashMap<>();
-
-        try (JsonReader reader = new JsonReader(new StringReader(content))) {
-            reader.beginObject();
-            while (reader.hasNext()) {
-                String key = reader.nextName();
-                if ("enabled".equals(key)) {
-                    enabled = reader.nextBoolean();
-                } else if ("debug".equals(key)) {
-                    debug = reader.nextBoolean();
-                } else if ("games".equals(key)) {
-                    parseGames(reader, newConfigs);
-                } else {
-                    reader.skipValue();
-                }
-            }
-            reader.endObject();
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to parse JSON config", e);
-            return;
-        }
-
-        mEnabled = enabled;
-        mDebug   = debug;
-        mGameConfigs.clear();
-        mGameConfigs.putAll(newConfigs);
-    }
-
-    private void parseGames(JsonReader reader, Map<String, Map<String, String>> out)
-            throws IOException {
-        reader.beginObject();
-        while (reader.hasNext()) {
-            String packageName = reader.nextName();
-            Map<String, String> gameProps = new HashMap<>();
-            try {
-                reader.beginObject();
-                while (reader.hasNext()) {
-                    gameProps.put(reader.nextName(), reader.nextString());
-                }
-                reader.endObject();
-            } catch (Exception e) {
-                Log.w(TAG, "Skipping malformed game-props entry for " + packageName, e);
-                continue;
-            }
-            if (!gameProps.isEmpty()) {
-                out.put(packageName, gameProps);
-                if (mDebug) Log.d(TAG, "Loaded config for " + packageName
-                        + ": " + gameProps.size() + " props");
-            }
-        }
-        reader.endObject();
-    }
-
-    // -------------------------------------------------------------------------
     // Public spoof entry points
     // -------------------------------------------------------------------------
 
@@ -271,62 +155,48 @@ public final class GamePropsSpoofService {
      *
      * @hide
      */
-    public void spoofForPackage(String packageName) {
+    public static void spoofForPackage(String packageName) {
         if (packageName == null) return;
 
-        if (mEnabled && mConfigLoaded) {
-            Map<String, String> gameProps = mGameConfigs.get(packageName);
-            if (gameProps != null && !gameProps.isEmpty()) {
-                if (mDebug) Log.d(TAG, "Spoofing via game-props for: " + packageName);
-                for (Map.Entry<String, String> entry : gameProps.entrySet()) {
-                    spoofField(entry.getKey(), entry.getValue(), packageName);
-                }
-            }
+        final Bundle config = getGameConfig(packageName);
+        final Bundle props = config == null ? null : config.getBundle(RESULT_PROPS);
+        if (props == null) return;
+
+        final boolean debug = config.getBoolean(RESULT_DEBUG);
+        if (debug) Log.d(TAG, "Spoofing via game-props for: " + packageName);
+        for (String field : props.keySet()) {
+            spoofField(field, props.getString(field), packageName, debug);
         }
     }
 
     /**
-     * Called from Instrumentation.newApplication once the app Context is fully
-     * ready and the ContentResolver can safely reach SettingsProvider.
-     * Skipped for isolated processes and for packages already handled by the
-     * JSON game-props source.
+     * Called once the app Context can reach SettingsProvider. Isolated processes and packages
+     * configured in game-props skip the per-app profile lookup.
      *
      * @hide
      */
-    public void applyPerAppSpoofFromContext(Context context) {
-        if (context == null) return;
-        if (Process.isIsolated()) return;
-        String packageName = context.getPackageName();
+    public static void applyPerAppSpoofFromContext(Context context) {
+        if (context == null || Process.isIsolated()) return;
+        final String packageName = context.getPackageName();
         if (TextUtils.isEmpty(packageName)) return;
-        // Source 1 already applied — don't double-spoof
-        if (mEnabled && mConfigLoaded && mGameConfigs.containsKey(packageName)) return;
-        applyPerAppSpoof(packageName, context);
+
+        final Bundle config = getGameConfig(packageName);
+        if (config != null && config.getBundle(RESULT_PROPS) != null) return;
+        applyPerAppSpoof(packageName, context, config != null && config.getBoolean(RESULT_DEBUG));
     }
 
     // -------------------------------------------------------------------------
     // Per-app spoof logic (source 2 — formerly PerAppsPropsUtils.setProps)
     // -------------------------------------------------------------------------
 
-    private void applyPerAppSpoof(String packageName, Context context) {
-        if (TextUtils.isEmpty(packageName) || context == null) return;
-
-        // Check master enable flag
-        try {
-            int enabled = Settings.Secure.getInt(
-                    context.getContentResolver(), SETTING_PER_APPS_ENABLED, 1);
-            if (enabled == 0) return;
-        } catch (Throwable e) {
-            if (mDebug) Log.d(TAG, "Could not read per-apps enabled flag: " + e.getMessage());
-            return;
-        }
-
+    private static void applyPerAppSpoof(String packageName, Context context, boolean debug) {
         // Read active map: "pkg1:profileId1,pkg2:profileId2,..."
         String spoofedApps;
         try {
             spoofedApps = Settings.Secure.getString(
                     context.getContentResolver(), SETTING_PER_APPS);
         } catch (Throwable e) {
-            if (mDebug) Log.d(TAG, "Failed to read per-apps setting: " + e.getMessage());
+            if (debug) Log.d(TAG, "Failed to read per-apps setting: " + e.getMessage());
             return;
         }
 
@@ -343,21 +213,31 @@ public final class GamePropsSpoofService {
         }
         if (profileId == null) return;
 
+        try {
+            if (Settings.Secure.getInt(context.getContentResolver(), SETTING_PER_APPS_ENABLED, 1)
+                    == 0) {
+                return;
+            }
+        } catch (RuntimeException e) {
+            if (debug) Log.d(TAG, "Could not read per-apps enabled flag", e);
+            return;
+        }
+
         // Build combined profile map: built-ins + custom user profiles
-        Map<String, Map<String, Object>> allProfiles = new HashMap<>(BUILTIN_PROFILES);
+        Map<String, Map<String, Object>> allProfiles = new HashMap<>(BuiltinProfiles.PROFILES);
         loadCustomProfiles(context, allProfiles);
 
         Map<String, Object> props = allProfiles.get(profileId);
         if (props == null) {
-            if (mDebug) Log.d(TAG, "Unknown profile id '" + profileId
+            if (debug) Log.d(TAG, "Unknown profile id '" + profileId
                     + "' for package " + packageName);
             return;
         }
 
-        if (mDebug) Log.d(TAG, "Per-app spoof: " + packageName + " → " + profileId);
+        if (debug) Log.d(TAG, "Per-app spoof: " + packageName + " → " + profileId);
         for (Map.Entry<String, Object> prop : props.entrySet()) {
             Object v = prop.getValue();
-            if (v != null) spoofField(prop.getKey(), v.toString(), packageName);
+            if (v != null) spoofField(prop.getKey(), v.toString(), packageName, debug);
         }
     }
 
@@ -365,7 +245,7 @@ public final class GamePropsSpoofService {
      * Reads custom profiles from Settings.Secure and merges them into {@code out}.
      * Any profile whose id collides with a built-in is skipped (built-ins win).
      */
-    private void loadCustomProfiles(Context context, Map<String, Map<String, Object>> out) {
+    private static void loadCustomProfiles(Context context, Map<String, Map<String, Object>> out) {
         String json;
         try {
             json = Settings.Secure.getString(
@@ -402,16 +282,17 @@ public final class GamePropsSpoofService {
     // Reflection helpers
     // -------------------------------------------------------------------------
 
-    private void spoofField(String fieldName, String value, String packageName) {
+    private static void spoofField(String fieldName, String value, String packageName,
+            boolean debug) {
         if (value == null || value.isEmpty()) {
-            if (mDebug) Log.d(TAG, fieldName + " is empty, skipping");
+            if (debug) Log.d(TAG, fieldName + " is empty, skipping");
             return;
         }
         try {
             Field field = getDeclaredField(Build.class, fieldName);
             if (field == null) field = getDeclaredField(Build.VERSION.class, fieldName);
             if (field == null) {
-                if (mDebug) Log.d(TAG, "Field not found: " + fieldName);
+                if (debug) Log.d(TAG, "Field not found: " + fieldName);
                 return;
             }
 
@@ -419,7 +300,7 @@ public final class GamePropsSpoofService {
             Object rawOld = field.get(null);
             String oldValue = (rawOld != null) ? rawOld.toString() : "";
             if (value.equals(oldValue)) {
-                if (mDebug) Log.d(TAG, "[" + fieldName + "]: " + value + " (unchanged)");
+                if (debug) Log.d(TAG, "[" + fieldName + "]: " + value + " (unchanged)");
                 return;
             }
 
@@ -435,7 +316,7 @@ public final class GamePropsSpoofService {
             }
 
             field.set(null, newValue);
-            if (mDebug) Log.d(TAG, "[" + packageName + "][" + fieldName + "]: "
+            if (debug) Log.d(TAG, "[" + packageName + "][" + fieldName + "]: "
                     + oldValue + " → " + value);
 
         } catch (Exception e) {
@@ -449,29 +330,5 @@ public final class GamePropsSpoofService {
         } catch (NoSuchFieldException e) {
             return null;
         }
-    }
-
-    // -------------------------------------------------------------------------
-    // Accessors (unchanged public API)
-    // -------------------------------------------------------------------------
-
-    /** @hide */
-    public boolean isEnabled() {
-        return mEnabled && mConfigLoaded;
-    }
-
-    /** @hide */
-    public boolean hasConfigForPackage(String packageName) {
-        return mGameConfigs.containsKey(packageName);
-    }
-
-    /** @hide */
-    public Map<String, Map<String, String>> getAllGameConfigs() {
-        return new ConcurrentHashMap<>(mGameConfigs);
-    }
-
-    /** @hide */
-    public boolean isConfigLoaded() {
-        return mConfigLoaded;
     }
 }
