@@ -34,7 +34,7 @@ import com.android.systemui.dagger.SysUISingleton
 
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.Channel
 import javax.inject.Inject
 
 @SysUISingleton
@@ -49,8 +49,9 @@ class GameSpaceManager @Inject constructor(
     private val _activeGame = MutableStateFlow<String?>(null)
     val activeGame: StateFlow<String?> = _activeGame.asStateFlow()
 
-    private val refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val refreshTrigger = Channel<Unit>(Channel.CONFLATED)
     private var observationJob: Job? = null
+    private var screenActive = false
 
     private val taskStackListener = object : TaskStackListener() {
         override fun onTaskStackChanged() = refresh()
@@ -60,15 +61,22 @@ class GameSpaceManager @Inject constructor(
     private val broadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> _activeGame.value = null
-                Intent.ACTION_SCREEN_ON -> refresh()
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenActive = false
+                    setActiveGame(null)
+                    refresh()
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    screenActive = true
+                    refresh()
+                }
             }
         }
     }
 
     private val keyguardCallback = object : KeyguardStateController.Callback {
         override fun onKeyguardShowingChanged() {
-            if (!keyguardStateController.isShowing) refresh()
+            refresh()
         }
     }
 
@@ -78,23 +86,24 @@ class GameSpaceManager @Inject constructor(
 
     fun observe() {
         if (observationJob != null) return
+        screenActive = powerManager.isInteractive
 
         observationJob = coroutineScope.launch {
-            merge(
-                refreshTrigger,
-                screenAndKeyguardFlow()
-            ).collect {
+            refreshTrigger.receiveAsFlow().collectLatest {
                 updateGameState()
             }
         }
 
         registerReceivers()
+        refresh()
     }
 
     fun unobserve() {
-        observationJob?.cancel()
+        val job = observationJob ?: return
+        job.cancel()
         observationJob = null
         unregisterReceivers()
+        setActiveGame(null)
     }
 
     fun shouldSuppressFullScreenIntent(): Boolean {
@@ -106,81 +115,56 @@ class GameSpaceManager @Inject constructor(
     }
 
     private fun refresh() {
-        refreshTrigger.tryEmit(Unit)
+        refreshTrigger.trySend(Unit)
     }
 
     private fun registerReceivers() {
         try {
             taskManager.registerTaskStackListener(taskStackListener)
-            context.registerReceiver(
-                broadcastReceiver,
-                IntentFilter().apply {
-                    addAction(Intent.ACTION_SCREEN_OFF)
-                    addAction(Intent.ACTION_SCREEN_ON)
-                },
-                Context.RECEIVER_NOT_EXPORTED
-            )
-            keyguardStateController.addCallback(keyguardCallback)
-        } catch (_: Exception) {}
+        } catch (_: RemoteException) {}
+        context.registerReceiver(
+            broadcastReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            },
+            Context.RECEIVER_NOT_EXPORTED
+        )
+        keyguardStateController.addCallback(keyguardCallback)
     }
 
     private fun unregisterReceivers() {
         try {
             taskManager.unregisterTaskStackListener(taskStackListener)
-            context.unregisterReceiver(broadcastReceiver)
-            keyguardStateController.removeCallback(keyguardCallback)
-        } catch (_: Exception) {}
-    }
-
-    private fun screenAndKeyguardFlow(): Flow<Unit> = callbackFlow {
-        val screenFilter = IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_ON)
-            addAction(Intent.ACTION_SCREEN_OFF)
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                trySend(Unit)
-            }
-        }
-
-        val callback = object : KeyguardStateController.Callback {
-            override fun onKeyguardShowingChanged() {
-                trySend(Unit)
-            }
-        }
-
-        context.registerReceiver(receiver, screenFilter, Context.RECEIVER_NOT_EXPORTED)
-        keyguardStateController.addCallback(callback)
-        awaitClose {
-            context.unregisterReceiver(receiver)
-            keyguardStateController.removeCallback(callback)
-        }
+        } catch (_: RemoteException) {}
+        context.unregisterReceiver(broadcastReceiver)
+        keyguardStateController.removeCallback(keyguardCallback)
     }
 
     private suspend fun updateGameState() {
-        if (!powerManager.isInteractive || keyguardStateController.isShowing) {
-            if (_activeGame.value != null) {
-                _activeGame.value = null
-                dispatchGameState()
-            }
+        if (!canStartGame()) {
+            setActiveGame(null)
             return
         }
 
-        val currentPackage = getForegroundPackage()
-        val isGame = currentPackage != null && isInGameList(currentPackage)
-
-        if (_activeGame.value != currentPackage && isGame) {
-            _activeGame.value = currentPackage
-            dispatchGameState()
-        } else if (!isGame && _activeGame.value != null) {
-            _activeGame.value = null
-            dispatchGameState()
-        }
+        val game = getForegroundGame()?.takeIf { canStartGame() }
+        setActiveGame(game)
     }
 
-    private suspend fun getForegroundPackage(): String? = withContext(Dispatchers.IO) {
+    private fun canStartGame(): Boolean =
+        screenActive && powerManager.isInteractive && !keyguardStateController.isShowing
+
+    private fun setActiveGame(game: String?) {
+        if (_activeGame.value == game) return
+        _activeGame.value = game
+        dispatchGameState(game)
+    }
+
+    private suspend fun getForegroundGame(): String? = withContext(Dispatchers.IO) {
         try {
-            taskManager.focusedRootTaskInfo?.topActivity?.packageName
+            val pkg = taskManager.focusedRootTaskInfo?.topActivity?.packageName
+                ?: return@withContext null
+            pkg.takeIf(::isInGameList)
         } catch (e: RemoteException) {
             null
         }
@@ -193,18 +177,16 @@ class GameSpaceManager @Inject constructor(
             UserHandle.USER_CURRENT
         ) ?: return false
 
-        return games.split(";").mapNotNull {
-            it.substringBefore('=').takeIf(String::isNotBlank)
-        }.toSet().contains(packageName)
+        return games.splitToSequence(';').any { it.substringBefore('=') == packageName }
     }
 
-    private fun dispatchGameState() {
-        val action = if (_activeGame.value != null) ACTION_GAME_START else ACTION_GAME_STOP
+    private fun dispatchGameState(game: String?) {
+        val action = if (game != null) ACTION_GAME_START else ACTION_GAME_STOP
         Intent(action).apply {
             setPackage(GAMESPACE_PACKAGE)
             component = ComponentName.unflattenFromString(RECEIVER_CLASS)
             putExtra(EXTRA_CALLER_NAME, context.packageName)
-            _activeGame.value?.let { putExtra(EXTRA_ACTIVE_GAME, it) }
+            game?.let { putExtra(EXTRA_ACTIVE_GAME, it) }
             addFlags(
                 Intent.FLAG_RECEIVER_REPLACE_PENDING or
                         Intent.FLAG_RECEIVER_FOREGROUND or

@@ -2368,7 +2368,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
 
     }
 
-      class SettingsObserver extends ContentObserver {
+    class SettingsObserver extends ContentObserver {
 
         private final ContentResolver mContentResolver;
 
@@ -2378,7 +2378,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
             mContentResolver.registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.GAME_OVERLAY), false, this,
                     UserHandle.USER_ALL);
-            }
+        }
 
         @Override
         public void onChange(boolean selfChange, Uri uri) {
@@ -2386,23 +2386,18 @@ public final class GameManagerService extends IGameManagerService.Stub {
                 String newValue = Settings.Secure.getStringForUser(mContentResolver,
                         Settings.Secure.GAME_OVERLAY, UserHandle.USER_CURRENT);
                 if (newValue == null) return;
-                // We write key and value of the device_config property as a single string
-                // from our GameSpace.
-                // ';;' is the separator betweeen key and value.
-                // Example: com.libremobileos.game;;mode=2,downscaleFactor=0.7:mode=3,downscaleFactor=0.8
-                // So split the key and value from the string
-                // and set the device_config propery.
-                String[] parsedValues = newValue.split(";;");
-                // Value should contain both package name and config.
-                // Otherwise don't do anything.
-                if (parsedValues.length < 2) return;
-                // We don't need to care about any format and all.
-                // It will be handled by the GamePackageConfiguration while
-                // parsing the device_config property.
-                String packageName = parsedValues[0];
-                String configValue = parsedValues[1];
-                DeviceConfig.setProperty(DeviceConfig.NAMESPACE_GAME_OVERLAY,
-                        packageName, configValue, false);
+                // GameSpace sends a package name and its overlay separated by ";;".
+                final String[] parts = newValue.split(";;", 2);
+                if (parts.length != 2 || parts[0].isEmpty()) return;
+
+                final String packageName = parts[0];
+                final String config = parts[1];
+                if (config.isEmpty() || config.equals("null")) {
+                    DeviceConfig.deleteProperty(DeviceConfig.NAMESPACE_GAME_OVERLAY, packageName);
+                } else {
+                    DeviceConfig.setProperty(DeviceConfig.NAMESPACE_GAME_OVERLAY,
+                            packageName, config, false);
+                }
             }
         }
     }
