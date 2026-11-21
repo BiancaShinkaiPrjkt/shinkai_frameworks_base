@@ -58,8 +58,7 @@ constructor(
         statusBarStateController,
         activityStarter,
         qsLogger,
-    ),
-    BatteryController.BatteryStateChangeCallback {
+    ) {
 
     companion object {
         const val TILE_SPEC = "blur"
@@ -89,12 +88,15 @@ constructor(
             }
         }
 
-    init {
-        batteryController.observe(lifecycle, this)
-    }
+    private val batteryCallback =
+        object : BatteryController.BatteryStateChangeCallback {
+            override fun onPowerSaveChanged(isPowerSave: Boolean) {
+                refreshState()
+            }
+        }
 
-    override fun onPowerSaveChanged(isPowerSave: Boolean) {
-        refreshState()
+    init {
+        batteryController.observe(lifecycle, batteryCallback)
     }
 
     override fun handleDestroy() {
