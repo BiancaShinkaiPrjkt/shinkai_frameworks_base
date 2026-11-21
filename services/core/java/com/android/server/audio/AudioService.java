@@ -2024,6 +2024,12 @@ public class AudioService extends IAudioService.Stub
                 mBroadcastHandlerThread.getThreadHandler(),
                 Context.RECEIVER_EXPORTED);
 
+        final IntentFilter packageRemovalFilter = new IntentFilter(
+                Intent.ACTION_PACKAGE_FULLY_REMOVED);
+        packageRemovalFilter.addDataScheme("package");
+        mContext.registerReceiverAsUser(mReceiver, UserHandle.ALL, packageRemovalFilter, null,
+                mBroadcastHandlerThread.getThreadHandler(), Context.RECEIVER_NOT_EXPORTED);
+
         SubscriptionManager subscriptionManager = mContext.getSystemService(
                 SubscriptionManager.class);
         if (subscriptionManager == null) {
@@ -12529,6 +12535,18 @@ public class AudioService extends IAudioService.Stub
             } else if (action.equals(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) ||
                     action.equals(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)) {
                 mMusicFxHelper.handleAudioEffectBroadcast(context, intent);
+            } else if (action.equals(Intent.ACTION_PACKAGE_FULLY_REMOVED)) {
+                if (!intent.getBooleanExtra(Intent.EXTRA_REMOVED_FOR_ALL_USERS, false)
+                        || intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                        || intent.getBooleanExtra(Intent.EXTRA_ARCHIVAL, false)) {
+                    return;
+                }
+                final Uri data = intent.getData();
+                final String packageName = data != null ? data.getSchemeSpecificPart() : null;
+                if (!TextUtils.isEmpty(packageName)) {
+                    AudioSystem.setAppVolume(packageName, 1.0f);
+                    AudioSystem.setAppMute(packageName, false);
+                }
             } else if (action.equals(Intent.ACTION_PACKAGES_SUSPENDED)) {
                 final int[] suspendedUids = intent.getIntArrayExtra(Intent.EXTRA_CHANGED_UID_LIST);
                 final String[] suspendedPackages =
