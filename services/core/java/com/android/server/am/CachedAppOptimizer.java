@@ -893,7 +893,7 @@ public class CachedAppOptimizer {
     }
 
     private native void compactSystem();
-    private native void compactSystemWithMemcg();
+    private native boolean compactSystemWithMemcg();
 
     /**
      * Enable binder reports via generic netlink
@@ -2315,9 +2315,7 @@ public class CachedAppOptimizer {
                 case COMPACT_SYSTEM_MSG: {
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "compactSystem");
                     long memFreedBefore = getMemoryFreedCompaction();
-                    if (Flags.useMemcgForCompaction()) {
-                        compactSystemWithMemcg();
-                    } else {
+                    if (!Flags.useMemcgForCompaction() || !compactSystemWithMemcg()) {
                         compactSystem();
                     }
                     long memFreedAfter = getMemoryFreedCompaction();

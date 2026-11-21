@@ -49,6 +49,7 @@
 #include <utils/Trace.h>
 
 #include <algorithm>
+#include <atomic>
 #include <fstream>
 #include <optional>
 #include <string>
@@ -95,6 +96,7 @@ static bindernetlink::BinderNetlink binderNetlink;
 // Signal happening in separate thread that would bail out compaction
 // before starting next VMA batch
 static std::atomic<bool> cancelRunningCompaction;
+static std::atomic<bool> processCompactionUnsupported{false};
 
 // A VmaBatch represents a set of VMAs that can be processed
 // as VMAs are processed by client code it is expected that the
@@ -252,13 +254,14 @@ int madviseVmasFromBatch(unique_fd& pidfd, VmaBatch& batch, int madviseType,
     ATRACE_BEGIN(StringPrintf("Madvise %d: %zu VMAs.", madviseType, batch.totalVmas).c_str());
     int64_t bytesProcessedInSend =
             process_madvise(pidfd, batch.vmas, batch.totalVmas, madviseType, 0);
+    const int madviseErrno = errno;
     ATRACE_END();
     if (CC_UNLIKELY(bytesProcessedInSend == -1)) {
         bytesProcessedInSend = 0;
-        if (errno != EINVAL) {
+        if (madviseErrno != EINVAL) {
             // Forward irrecoverable errors and bail out compaction
             *outBytesProcessed = 0;
-            return -errno;
+            return -madviseErrno;
         }
     }
     if (bytesProcessedInSend == 0) {
@@ -289,8 +292,12 @@ static int64_t compactMemory(const std::vector<Vma>& vmas, int pid, int madviseT
 
     unique_fd pidfd(pidfd_open(pid, 0));
     if (pidfd < 0) {
+        const int pidfdErrno = errno;
+        if (pidfdErrno == ENOSYS) {
+            processCompactionUnsupported.store(true, std::memory_order_relaxed);
+        }
         // Skip compaction if failed to open pidfd with any error
-        return -errno;
+        return -pidfdErrno;
     }
 
     struct iovec destVmas[MAX_VMAS_PER_BATCH];
@@ -314,6 +321,9 @@ static int64_t compactMemory(const std::vector<Vma>& vmas, int pid, int madviseT
             }
             int error = madviseVmasFromBatch(pidfd, batch, madviseType, &bytesProcessedInSend);
             if (error < 0) {
+                if (error == -ENOSYS) {
+                    processCompactionUnsupported.store(true, std::memory_order_relaxed);
+                }
                 // Returns standard linux errno code
                 return error;
             }
@@ -363,6 +373,10 @@ static int getAnyPageAdvice(const Vma& vma) {
 // Not thread safe. We reuse vectors so we assume this is called only
 // on one thread at most.
 static int64_t compactProcess(int pid, VmaToAdviseFunc vmaToAdviseFunc) {
+    if (processCompactionUnsupported.load(std::memory_order_relaxed)) {
+        return -ENOSYS;
+    }
+
     cancelRunningCompaction.store(false);
     static std::string mapsBuffer;
     ATRACE_BEGIN("CollectVmas");
@@ -470,7 +484,13 @@ static void compactMemcg(int uid, int pid, int compactionFlags) {
 // not be compacted is system_server, since compacting system_server around the
 // time of BOOT_COMPLETE could result in perceptible issues.
 static void com_android_server_am_CachedAppOptimizer_compactSystem(JNIEnv *, jobject) {
+    if (processCompactionUnsupported.load(std::memory_order_relaxed)) {
+        return;
+    }
     std::unique_ptr<DIR, decltype(&closedir)> proc(opendir("/proc"), closedir);
+    if (!proc) {
+        return;
+    }
     struct dirent* current;
     while ((current = readdir(proc.get()))) {
         if (current->d_type != DT_DIR) {
@@ -499,26 +519,35 @@ static void com_android_server_am_CachedAppOptimizer_compactSystem(JNIEnv *, job
         int pid = atoi(current->d_name);
 
         compactProcess(pid, COMPACT_ACTION_ANON_FLAG | COMPACT_ACTION_FILE_FLAG);
+        if (processCompactionUnsupported.load(std::memory_order_relaxed)) {
+            break;
+        }
     }
 }
 
-static void com_android_server_am_CachedAppOptimizer_compactSystemWithMemcg(JNIEnv*, jobject) {
-    std::ifstream current_file("/sys/fs/cgroup/system/memory.current");
+static jboolean com_android_server_am_CachedAppOptimizer_compactSystemWithMemcg(JNIEnv*, jobject) {
+    constexpr char kSystemMemoryCurrent[] = "/sys/fs/cgroup/system/memory.current";
+    constexpr char kSystemMemoryReclaim[] = "/sys/fs/cgroup/system/memory.reclaim";
+    if (access(kSystemMemoryCurrent, R_OK) != 0 || access(kSystemMemoryReclaim, W_OK) != 0) {
+        return false;
+    }
+
+    std::ifstream current_file(kSystemMemoryCurrent);
     if (!current_file) {
         LOG(ERROR) << "Could not open system memory.current";
-        return;
+        return false;
     }
 
     std::string current;
     if (!std::getline(current_file, current)) {
         LOG(ERROR) << "Could not read system memory.current";
-        return;
+        return false;
     }
 
-    std::ofstream reclaim_file("/sys/fs/cgroup/system/memory.reclaim");
+    std::ofstream reclaim_file(kSystemMemoryReclaim);
     if (!reclaim_file) {
         LOG(ERROR) << "Could not open system memory.reclaim";
-        return;
+        return false;
     }
 
     reclaim_file << current;
@@ -526,6 +555,8 @@ static void com_android_server_am_CachedAppOptimizer_compactSystemWithMemcg(JNIE
     if (!reclaim_file) {
         LOG(ERROR) << "Could not write to system memory.reclaim";
     }
+    // Reclaim may have partially completed even if the write returned an error.
+    return true;
 }
 
 static void com_android_server_am_CachedAppOptimizer_cancelCompaction(JNIEnv*, jobject) {
@@ -707,7 +738,7 @@ static const JNINativeMethod sMethods[] = {
         {"getMemoryFreedCompaction", "()J",
          (void*)com_android_server_am_CachedAppOptimizer_getMemoryFreedCompaction},
         {"compactSystem", "()V", (void*)com_android_server_am_CachedAppOptimizer_compactSystem},
-        {"compactSystemWithMemcg", "()V",
+        {"compactSystemWithMemcg", "()Z",
          (void*)com_android_server_am_CachedAppOptimizer_compactSystemWithMemcg},
         {"compactProcess", "(II)V",
          (void*)com_android_server_am_CachedAppOptimizer_compactNativeProcess},
