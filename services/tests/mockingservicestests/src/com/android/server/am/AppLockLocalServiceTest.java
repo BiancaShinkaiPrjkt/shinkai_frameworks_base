@@ -419,7 +419,8 @@ public class AppLockLocalServiceTest {
         when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
         setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
 
-        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(
+                TEST_PACKAGE_1, TEST_USER_ID_1, GRACE_PERIOD_MS);
 
         assertThat(mAppLockLocalService.isPackageLocked(TEST_PACKAGE_1, TEST_USER_ID_1)).isFalse();
     }
@@ -669,7 +670,8 @@ public class AppLockLocalServiceTest {
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isFalse();
 
-        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(
+                TEST_PACKAGE_1, TEST_USER_ID_1, GRACE_PERIOD_MS);
         UidRecord record = setupProcessAndUidRecord(PROCESS_STATE_TOP);
         CountDownLatch latch = new CountDownLatch(1);
         latch.await(SHORT_WAIT_MS, TimeUnit.MILLISECONDS);
@@ -690,7 +692,8 @@ public class AppLockLocalServiceTest {
         mTestHandler.executeRunnables();
 
         // 1. Move package to background and queue a lock job.
-        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(
+                TEST_PACKAGE_1, TEST_USER_ID_1, GRACE_PERIOD_MS);
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isTrue();
 
@@ -846,7 +849,8 @@ public class AppLockLocalServiceTest {
     public void onPackageAppLockDisabled_pendingLockJob_jobCanceled() throws Exception {
         mAppLockLocalService.systemServicesReady();
         // 1. Queue a delayed lock job.
-        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(
+                TEST_PACKAGE_1, TEST_USER_ID_1, GRACE_PERIOD_MS);
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isTrue();
 
@@ -886,7 +890,8 @@ public class AppLockLocalServiceTest {
     public void onPackageRemoved_pendingLockJob_jobCanceled() throws Exception {
         mAppLockLocalService.systemServicesReady();
         // 1. Queue a delayed lock job.
-        mAppLockLocalService.scheduleLockedStateLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mAppLockLocalService.scheduleLockedStateLocked(
+                TEST_PACKAGE_1, TEST_USER_ID_1, GRACE_PERIOD_MS);
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isTrue();
 

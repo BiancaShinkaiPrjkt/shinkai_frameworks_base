@@ -49,7 +49,6 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -82,8 +81,7 @@ public final class AppLockLocalService implements AppLockInternal,
         KeyguardManager.DeviceLockedStateListener {
     private static final String TAG = "AppLockLocalService";
     private static final boolean DEBUG = Build.isDebuggable() && Log.isLoggable(TAG, Log.DEBUG);
-    // TODO(b/454308946): Update grace period to be configurable
-    private static final Duration DEFAULT_APP_LOCK_GRACE_PERIOD_MS = Duration.ofMillis(5000L);
+    private static final long DEFAULT_APP_LOCK_GRACE_PERIOD_MS = 5000L;
 
     private final Object mLock = new Object();
 
@@ -343,7 +341,7 @@ public final class AppLockLocalService implements AppLockInternal,
         return android.provider.Settings.Secure.getLongForUser(
                 mAmService.mContext.getContentResolver(),
                 "app_lock_timeout",
-                5000L,
+                DEFAULT_APP_LOCK_GRACE_PERIOD_MS,
                 userId);
     }
 
@@ -441,6 +439,8 @@ public final class AppLockLocalService implements AppLockInternal,
                 return;
             }
 
+            final long timeoutMs = procState == PROCESS_STATE_TOP ? 0 : getAppLockTimeoutMs(userId);
+
             // 3. Iterate over App Lock enabled packages and schedule listener updates.
             for (int i = 0; i < packageSet.size(); i++) {
                 final String packageName = packageSet.valueAt(i);
@@ -477,7 +477,7 @@ public final class AppLockLocalService implements AppLockInternal,
                     }
 
                     if (isCurrentlyLocked) {
-                        scheduleLockedStateLocked(packageName, userId);
+                        scheduleLockedStateLocked(packageName, userId, timeoutMs);
                         continue;
                     }
 
@@ -632,12 +632,11 @@ public final class AppLockLocalService implements AppLockInternal,
      */
     @VisibleForTesting
     @GuardedBy("mLock")
-    void scheduleLockedStateLocked(String packageName, int userId) {
+    void scheduleLockedStateLocked(String packageName, int userId, long timeoutMs) {
         if (DEBUG) {
             Slog.d(TAG, "handleLockedState for " + packageName + " and user: " + userId);
         }
 
-        long timeoutMs = getAppLockTimeoutMs(userId);
         if (timeoutMs == -1) {
             return;
         }

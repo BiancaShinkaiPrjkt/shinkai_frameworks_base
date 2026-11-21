@@ -71,10 +71,10 @@ class AxAppLockerHelper @Inject constructor(
     private val lockStateListener = object : IAppLockStateListener.Stub() {
         override fun onAppLockStateChanged(packageName: String, locked: Boolean) {
             if (packageName.isBlank()) return
-            hasLockCache[packageName] = locked
+            val suffix = ":$packageName"
+            hasLockCache.keys.removeAll { it.endsWith(suffix) }
             clearSessionCacheFor(packageName)
             if (!locked) {
-                val suffix = ":$packageName"
                 notifUnlocks.removeAll { it.endsWith(suffix) }
                 pendingNotifOnly.keys.removeAll { it.endsWith(suffix) }
             }
@@ -165,7 +165,7 @@ class AxAppLockerHelper @Inject constructor(
 
     fun hasAppLock(packageName: String, userId: Int = UserHandle.USER_SYSTEM): Boolean {
         if (packageName.isBlank()) return false
-        val cacheKey = "$packageName:$userId"
+        val cacheKey = sessionKey(userId, packageName)
         hasLockCache[cacheKey]?.let { return it }
         val hasLock = getState(packageName, userId).hasAppLock()
         hasLockCache[cacheKey] = hasLock
@@ -174,11 +174,13 @@ class AxAppLockerHelper @Inject constructor(
 
     fun needsAuth(packageName: String, userId: Int): Boolean {
         if (packageName.isBlank()) return false
-        if (!hasAppLock(packageName, userId)) return false
         val key = sessionKey(userId, packageName)
+        if (hasLockCache[key] == false) return false
         if (notifUnlocks.contains(key)) return false
         sessionAuthCache[key]?.let { return it }
-        val needsAuth = getState(packageName, userId).needsAuth()
+        val state = getState(packageName, userId)
+        hasLockCache[key] = state.hasAppLock()
+        val needsAuth = state.needsAuth()
         sessionAuthCache[key] = needsAuth
         return needsAuth
     }
