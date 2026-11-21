@@ -3822,8 +3822,8 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             return true;
         }
 
-        // change in battery temperature
-        if (old.temperature != current.temperature) {
+        // Battery temperature is shown with charging information on the lock screen.
+        if (nowPluggedIn && mKeyguardShowing && old.temperature != current.temperature) {
             return true;
         }
 

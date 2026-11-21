@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -48,6 +49,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import javax.inject.Inject;
 
@@ -123,6 +125,7 @@ public final class DoubleTapToSleepController implements CoreStartable {
     private volatile Matrix mDisplayTransform = null;
 
     private final AtomicBoolean mEnabled = new AtomicBoolean(false);
+    private final AtomicInteger mForegroundRefreshId = new AtomicInteger();
 
     // All of the following are only touched on the main thread.
     // True only while the launcher home is the globally focused task, not just the latest one.
@@ -135,6 +138,7 @@ public final class DoubleTapToSleepController implements CoreStartable {
     // True while the current touch started inside the allowed region and should reach the detector.
     private boolean mTrackingTouch = false;
     private final Runnable mSleepRunnable = this::triggerSleep;
+    private int mSleepRequestId;
 
     @Inject
     public DoubleTapToSleepController(
@@ -166,8 +170,19 @@ public final class DoubleTapToSleepController implements CoreStartable {
     public void start() {
         mContext.getContentResolver().registerContentObserver(
                 Settings.System.getUriFor(DOUBLE_TAP_SLEEP_GESTURE),
-                false, mDoubleTapToSleepObserver);
+                false, mDoubleTapToSleepObserver, UserHandle.USER_ALL);
         updateEnabledFromSetting();
+        mStatusBarStateController.addCallback(new StatusBarStateController.StateListener() {
+            @Override
+            public void onDozingChanged(boolean isDozing) {
+                mMainHandler.post(() -> {
+                    mForegroundRefreshId.incrementAndGet();
+                    mLauncherHomeForeground = false;
+                    updateMonitoring();
+                    if (!isDozing) refreshForegroundState();
+                });
+            }
+        });
 
         TaskStackChangeListeners.getInstance().registerTaskStackListener(
                 new TaskStackChangeListener() {
@@ -239,9 +254,13 @@ public final class DoubleTapToSleepController implements CoreStartable {
     }
 
     private void refreshForegroundState() {
+        if (!mEnabled.get()) return;
+        final int refreshId = mForegroundRefreshId.incrementAndGet();
         mBackgroundExecutor.execute(() -> {
+            if (!mEnabled.get() || refreshId != mForegroundRefreshId.get()) return;
             final boolean home = isLauncherHome(getFocusedTask());
             mMainHandler.post(() -> {
+                if (!mEnabled.get() || refreshId != mForegroundRefreshId.get()) return;
                 mLauncherHomeForeground = home;
                 // Overview lives inside the launcher; once something else is on top it is gone.
                 if (!home) mOverviewShown = false;
@@ -290,14 +309,21 @@ public final class DoubleTapToSleepController implements CoreStartable {
     }
 
     private void updateEnabledFromSetting() {
-        final boolean enabled = Settings.System.getInt(mContext.getContentResolver(),
+        final boolean enabled = Settings.System.getIntForUser(mContext.getContentResolver(),
                 DOUBLE_TAP_SLEEP_GESTURE,
                 mContext.getResources().getBoolean(
                         com.android.internal.R.bool.config_dt2sGestureEnabledByDefault)
-                                ? 1 : 0) != 0;
+                                ? 1 : 0,
+                UserHandle.USER_CURRENT) != 0;
         mMainHandler.post(() -> {
             if (mEnabled.getAndSet(enabled) == enabled) return;
             Log.d(TAG, "DT2S " + (enabled ? "enabled" : "disabled"));
+            if (enabled) {
+                refreshForegroundState();
+            } else {
+                mForegroundRefreshId.incrementAndGet();
+                mLauncherHomeForeground = false;
+            }
             updateMonitoring();
         });
     }
@@ -349,16 +375,15 @@ public final class DoubleTapToSleepController implements CoreStartable {
             Log.d(TAG, "Input monitoring started");
         } catch (Exception e) {
             Log.e(TAG, "Failed to start input monitoring: " + e.getMessage());
-            mInputMonitorCompat = null;
-            mInputEventReceiver = null;
-            mMonitoringActive = false;
+            stopInputMonitoring();
         }
     }
 
     private void stopInputMonitoring() {
-        if (!mMonitoringActive) return;
         cancelPendingSleep();
-        unregisterWindowInfosListener();
+        if (mMonitoringActive) {
+            unregisterWindowInfosListener();
+        }
         if (mInputEventReceiver != null) {
             mInputEventReceiver.dispose();
             mInputEventReceiver = null;
@@ -369,8 +394,10 @@ public final class DoubleTapToSleepController implements CoreStartable {
         }
         mGestureDetector = null;
         mTrackingTouch = false;
-        mMonitoringActive = false;
-        Log.d(TAG, "Input monitoring stopped");
+        if (mMonitoringActive) {
+            mMonitoringActive = false;
+            Log.d(TAG, "Input monitoring stopped");
+        }
     }
 
     private void onInputEvent(InputEvent event) {
@@ -495,17 +522,30 @@ public final class DoubleTapToSleepController implements CoreStartable {
     }
 
     private void scheduleSleep() {
-        mMainHandler.removeCallbacks(mSleepRunnable);
+        cancelPendingSleep();
         mMainHandler.postDelayed(mSleepRunnable, SLEEP_DELAY_MS);
     }
 
     private void cancelPendingSleep() {
-        if (!mMainHandler.hasCallbacks(mSleepRunnable)) return;
+        mSleepRequestId++;
         mMainHandler.removeCallbacks(mSleepRunnable);
-        Log.d(TAG, "Pending sleep cancelled");
     }
 
     private void triggerSleep() {
+        if (!canHandleGesture()) return;
+        final int requestId = mSleepRequestId;
+        mBackgroundExecutor.execute(() -> {
+            if (!mEnabled.get() || !isLauncherHome(getFocusedTask())) return;
+            mMainHandler.post(() -> {
+                if (requestId == mSleepRequestId && canHandleGesture()
+                        && mPowerManager.isInteractive()) {
+                    goToSleep();
+                }
+            });
+        });
+    }
+
+    private void goToSleep() {
         Log.d(TAG, "DT2S: goToSleep");
         try {
             mPowerManager.goToSleep(SystemClock.uptimeMillis());

@@ -46,7 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * Self-contained per-app volume panel.
@@ -64,11 +66,11 @@ fun AppVolumePanelRoot(modifier: Modifier = Modifier) {
         context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
 
-    var activeApps by remember { mutableStateOf(audioManager.activeAppVolumes()) }
+    var activeApps by remember { mutableStateOf<List<ActiveAppVolume>?>(null) }
 
     LaunchedEffect(audioManager) {
         while (true) {
-            activeApps = audioManager.activeAppVolumes()
+            activeApps = withContext(Dispatchers.IO) { audioManager.activeAppVolumes() }
             delay(1000)
         }
     }
@@ -84,14 +86,15 @@ fun AppVolumePanelRoot(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleMedium,
         )
 
-        if (activeApps.isEmpty()) {
+        val apps = activeApps
+        if (apps?.isEmpty() == true) {
             Text(
                 text = "No apps are currently playing audio",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            activeApps.forEach { app ->
+            apps?.forEach { app ->
                 key(app.packageName) {
                     AppVolumeRow(
                         context = context,
@@ -115,7 +118,9 @@ private fun AppVolumeRow(
     var volume by remember(packageName) { mutableStateOf(initialVolume) }
     val pm = context.packageManager
     val label = remember(packageName) { appLabel(pm, packageName) }
-    val icon = remember(packageName) { appIcon(pm, packageName) }
+    val icon = remember(packageName) {
+        appIcon(pm, packageName)?.let { BitmapPainter(it.toBitmap().asImageBitmap()) }
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -123,7 +128,7 @@ private fun AppVolumeRow(
     ) {
         if (icon != null) {
             Icon(
-                painter = BitmapPainter(icon.toBitmap().asImageBitmap()),
+                painter = icon,
                 contentDescription = label,
                 modifier = Modifier.size(24.dp),
                 tint = Color.Unspecified,
