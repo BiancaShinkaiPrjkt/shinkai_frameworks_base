@@ -12,7 +12,6 @@ import android.os.SystemProperties
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.view.CrossWindowBlurListeners
-import android.view.WindowManager
 import com.android.internal.logging.MetricsLogger
 import com.android.systemui.animation.Expandable
 import com.android.systemui.dagger.qualifiers.Background
@@ -30,7 +29,6 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SettingObserver
-import java.util.function.Consumer
 import javax.inject.Inject
 
 class BlurTile
@@ -65,12 +63,6 @@ constructor(
     }
 
     private var tileIcon: Icon? = null
-    private val windowManager = mContext.getSystemService(WindowManager::class.java)
-    private var blurEnabled = windowManager.isCrossWindowBlurEnabled
-    private val blurListener = Consumer<Boolean> { enabled ->
-        blurEnabled = enabled
-        refreshState()
-    }
 
     private val setting =
         object :
@@ -102,7 +94,6 @@ constructor(
     override fun handleDestroy() {
         super.handleDestroy()
         setting.setListening(false)
-        windowManager.removeCrossWindowBlurEnabledListener(blurListener)
     }
 
     override fun isAvailable(): Boolean = CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED
@@ -113,12 +104,6 @@ constructor(
     override fun handleSetListening(listening: Boolean) {
         super.handleSetListening(listening)
         setting.setListening(listening)
-        if (listening) {
-            blurEnabled = windowManager.isCrossWindowBlurEnabled
-            windowManager.addCrossWindowBlurEnabledListener({ mHandler.post(it) }, blurListener)
-        } else {
-            windowManager.removeCrossWindowBlurEnabledListener(blurListener)
-        }
     }
 
     override fun handleUserSwitch(newUserId: Int) {
@@ -127,13 +112,13 @@ constructor(
 
     override fun handleClick(expandable: Expandable?) {
         if (batteryController.isPowerSave) return
-        val isEnabled = setting.value == 0
+        val newValue = if (setting.value == 0) 1 else 0
         Settings.Global.putInt(
             mContext.contentResolver,
             Settings.Global.DISABLE_WINDOW_BLURS,
-            if (isEnabled) 1 else 0,
+            newValue,
         )
-        refreshState()
+        refreshState(newValue)
     }
 
     override fun getLongClickIntent(): Intent? = null
@@ -144,8 +129,7 @@ constructor(
     override fun handleUpdateState(state: BooleanState, arg: Any?) {
         val value = arg as? Int ?: setting.value
         val powerSave = batteryController.isPowerSave
-        val enabledInSettings = value == 0
-        val enable = enabledInSettings && !powerSave && blurEnabled
+        val enable = value == 0 && !powerSave
         if (tileIcon == null) {
             tileIcon = maybeLoadResourceIcon(R.drawable.ic_qs_blur)
         }
