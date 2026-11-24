@@ -21337,184 +21337,310 @@ public class ActivityManagerService extends IActivityManager.Stub
                 uid, anrId, errorId, anrType, consumedTimeMs, timeoutMs, description);
     }
 
+    private void enforceSandboxAdminPermission(String func) {
+        final int callingUid = Binder.getCallingUid();
+        if (callingUid == Process.ROOT_UID
+                || UserHandle.getAppId(callingUid) == Process.SYSTEM_UID) {
+            return;
+        }
+        enforceCallingPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS, func);
+    }
+
     @Override
     public boolean isSandboxAppLocked(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxAppLocked");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxAppLocked", null);
         return AxSandboxService.getInstance().isAppLocked(packageName, userId);
     }
 
     @Override
     public int getSandboxAppLockState(String packageName, int userId) {
+        enforceSandboxAdminPermission("getSandboxAppLockState");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxAppLockState", null);
         return AxSandboxService.getInstance().getAppLockState(packageName, userId);
     }
 
     @Override
     public boolean isSandboxPackageHidden(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxPackageHidden");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxPackageHidden", null);
         return AxSandboxService.getInstance().isPackageHidden(packageName, userId);
     }
 
     @Override
     public boolean isSandboxPackageHiddenFromLauncher(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxPackageHiddenFromLauncher");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxPackageHiddenFromLauncher", null);
         return AxSandboxService.getInstance().isPackageHiddenFromLauncher(packageName, userId);
     }
 
     @Override
     public void addSandboxLockedApp(String packageName, int userId) {
+        enforceSandboxAdminPermission("addSandboxLockedApp");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "addSandboxLockedApp", null);
         AxSandboxService.getInstance().addLockedApp(packageName, userId);
     }
 
     @Override
     public void removeSandboxLockedApp(String packageName, int userId) {
+        enforceSandboxAdminPermission("removeSandboxLockedApp");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "removeSandboxLockedApp", null);
         AxSandboxService.getInstance().removeLockedApp(packageName, userId);
     }
 
     @Override
     public void setSandboxPackageHidden(String packageName, boolean hidden, int userId) {
+        enforceSandboxAdminPermission("setSandboxPackageHidden");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setSandboxPackageHidden", null);
         AxSandboxService.getInstance().setPackageHidden(packageName, hidden, userId);
     }
 
     @Override
     public void setSandboxPackageHiddenFromLauncher(String packageName, boolean hidden, int userId) {
+        enforceSandboxAdminPermission("setSandboxPackageHiddenFromLauncher");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setSandboxPackageHiddenFromLauncher", null);
         AxSandboxService.getInstance().setPackageHiddenFromLauncher(packageName, hidden, userId);
     }
 
     @Override
     public List<String> getSandboxLockedPackages(int userId) {
+        enforceSandboxAdminPermission("getSandboxLockedPackages");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxLockedPackages", null);
         return AxSandboxService.getInstance().getLockedPackages(userId);
     }
 
     @Override
     public List<String> getSandboxHiddenPackages(int userId) {
+        enforceSandboxAdminPermission("getSandboxHiddenPackages");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxHiddenPackages", null);
         return AxSandboxService.getInstance().getHiddenPackages(userId);
     }
 
     @Override
     public List<String> getSandboxHiddenFromLauncherPackages(int userId) {
+        enforceSandboxAdminPermission("getSandboxHiddenFromLauncherPackages");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxHiddenFromLauncherPackages", null);
         return AxSandboxService.getInstance().getHiddenFromLauncherPackages(userId);
     }
 
     @Override
     public List<String> getSandboxLockablePackages(int userId) {
+        enforceSandboxAdminPermission("getSandboxLockablePackages");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxLockablePackages", null);
         return AxSandboxService.getInstance().getLockablePackages(userId);
     }
 
     @Override
     public boolean isSandboxPackageLockable(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxPackageLockable");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxPackageLockable", null);
         return AxSandboxService.getInstance().isPackageLockable(packageName, userId);
     }
 
     @Override
     public void unlockSandboxApp(String packageName, int userId) {
+        enforceSandboxAdminPermission("unlockSandboxApp");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "unlockSandboxApp", null);
         AxSandboxService.getInstance().unlockApp(packageName, userId);
     }
 
     @Override
     public void promptSandboxUnlock(String packageName, int userId) {
+        enforceSandboxAdminPermission("promptSandboxUnlock");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "promptSandboxUnlock", null);
         AxSandboxService.getInstance().promptUnlock(packageName, userId);
     }
 
     @Override
     public void registerSandboxAppLockStateListener(IAppLockStateListener listener) {
+        enforceSandboxAdminPermission("registerSandboxAppLockStateListener");
         AxSandboxService.getInstance().registerAppLockStateListener(listener);
     }
 
     @Override
     public void unregisterSandboxAppLockStateListener(IAppLockStateListener listener) {
+        enforceSandboxAdminPermission("unregisterSandboxAppLockStateListener");
         AxSandboxService.getInstance().unregisterAppLockStateListener(listener);
     }
 
     @Override
     public void registerSandboxAppSessionListener(IAppSessionListener listener) {
+        enforceSandboxAdminPermission("registerSandboxAppSessionListener");
         AxSandboxService.getInstance().registerAppSessionListener(listener);
     }
 
     @Override
     public void unregisterSandboxAppSessionListener(IAppSessionListener listener) {
+        enforceSandboxAdminPermission("unregisterSandboxAppSessionListener");
         AxSandboxService.getInstance().unregisterAppSessionListener(listener);
     }
 
     @Override
     public void registerSandboxHiddenNotificationListener(IHiddenNotificationListener listener) {
+        enforceSandboxAdminPermission("registerSandboxHiddenNotificationListener");
         AxSandboxService.getInstance().registerHiddenNotificationListener(listener);
     }
 
     @Override
     public void unregisterSandboxHiddenNotificationListener(IHiddenNotificationListener listener) {
+        enforceSandboxAdminPermission("unregisterSandboxHiddenNotificationListener");
         AxSandboxService.getInstance().unregisterHiddenNotificationListener(listener);
     }
 
     @Override
     public List<HiddenNotificationInfo> getSandboxHiddenNotifications() {
+        enforceSandboxAdminPermission("getSandboxHiddenNotifications");
         return AxSandboxService.getInstance().getHiddenNotifications();
     }
 
     @Override
     public void onSandboxHiddenNotificationPosted(HiddenNotificationInfo info) {
+        enforceSandboxAdminPermission("onSandboxHiddenNotificationPosted");
         AxSandboxService.getInstance().onHiddenNotificationPosted(info);
     }
 
     @Override
     public void onSandboxHiddenNotificationRemoved(String key) {
+        enforceSandboxAdminPermission("onSandboxHiddenNotificationRemoved");
         AxSandboxService.getInstance().onHiddenNotificationRemoved(key);
     }
 
     @Override
     public boolean isSandboxPackageSandboxed(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxPackageSandboxed");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxPackageSandboxed", null);
         return AxSandboxService.getInstance().isPackageSandboxed(packageName, userId);
     }
 
     @Override
     public void addSandboxPackage(String packageName, int userId) {
+        enforceSandboxAdminPermission("addSandboxPackage");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "addSandboxPackage", null);
         AxSandboxService.getInstance().addSandboxedPackage(packageName, userId);
     }
 
     @Override
     public void removeSandboxPackage(String packageName, int userId) {
+        enforceSandboxAdminPermission("removeSandboxPackage");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "removeSandboxPackage", null);
         AxSandboxService.getInstance().removeSandboxedPackage(packageName, userId);
     }
 
     @Override
     public List<String> getSandboxPackages(int userId) {
+        enforceSandboxAdminPermission("getSandboxPackages");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxPackages", null);
         return AxSandboxService.getInstance().getSandboxedPackages(userId);
     }
 
     @Override
     public void setSandboxRestrictedGids(String packageName, int[] gids, int userId) {
+        enforceSandboxAdminPermission("setSandboxRestrictedGids");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setSandboxRestrictedGids", null);
         AxSandboxService.getInstance().setRestrictedGids(packageName, gids, userId);
     }
 
     @Override
     public int[] getSandboxRestrictedGids(String packageName, int userId) {
+        enforceSandboxAdminPermission("getSandboxRestrictedGids");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxRestrictedGids", null);
         return AxSandboxService.getInstance().getRestrictedGids(packageName, userId);
     }
 
     @Override
     public boolean isSandboxDataIsolationEnabled(String packageName, int userId) {
+        enforceSandboxAdminPermission("isSandboxDataIsolationEnabled");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxDataIsolationEnabled", null);
         return AxSandboxService.getInstance().isSandboxDataIsolationEnabled(packageName, userId);
     }
 
     @Override
     public void setSandboxDataIsolationEnabled(String packageName, boolean enabled, int userId) {
+        enforceSandboxAdminPermission("setSandboxDataIsolationEnabled");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setSandboxDataIsolationEnabled", null);
         AxSandboxService.getInstance().setSandboxDataIsolationEnabled(packageName, enabled, userId);
     }
 
     @Override
     public boolean isSandboxSpoofSettingEnabled(String packageName, String settingKey, int userId) {
+        enforceSandboxAdminPermission("isSandboxSpoofSettingEnabled");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "isSandboxSpoofSettingEnabled", null);
         return AxSandboxService.getInstance().isSpoofSettingEnabled(packageName, settingKey, userId);
     }
 
     @Override
     public void setSandboxSpoofSettingEnabled(String packageName, String settingKey,
             boolean enabled, int userId) {
+        enforceSandboxAdminPermission("setSandboxSpoofSettingEnabled");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setSandboxSpoofSettingEnabled", null);
         AxSandboxService.getInstance().setSpoofSettingEnabled(packageName, settingKey, enabled, userId);
     }
 
     @Override
     public List<String> getSandboxEnabledSpoofSettings(String packageName, int userId) {
+        enforceSandboxAdminPermission("getSandboxEnabledSpoofSettings");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxEnabledSpoofSettings", null);
         return AxSandboxService.getInstance().getEnabledSpoofSettings(packageName, userId);
     }
 
     @Override
     public String getSandboxSpoofedSetting(String callingPackage, String settingName, int userId) {
+        enforceSandboxAdminPermission("getSandboxSpoofedSetting");
+        userId = mUserController.handleIncomingUser(
+                Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "getSandboxSpoofedSetting", null);
         return AxSandboxService.getInstance().getSpoofedSetting(callingPackage, settingName, userId);
     }
 }

@@ -653,14 +653,19 @@ public class SettingsProvider extends ContentProvider {
             return null;
         }
 
+        final int callingUserId = UserHandle.getCallingUserId();
         String settings = null;
+        final long ident = Binder.clearCallingIdentity();
         try {
             AxSandboxManager sandboxManager =
                     getContext().getSystemService(AxSandboxManager.class);
             if (sandboxManager != null) {
-                settings = sandboxManager.getSpoofedSetting(callingPackage, name, UserHandle.getCallingUserId());
+                settings = sandboxManager.getSpoofedSetting(callingPackage, name, callingUserId);
             }
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
 
         return settings;
     }
