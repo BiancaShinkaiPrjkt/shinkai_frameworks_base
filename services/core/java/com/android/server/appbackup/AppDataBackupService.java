@@ -46,10 +46,8 @@ import com.android.server.pm.Installer.InstallerException;
 
 import java.io.File;
 import java.io.FileDescriptor;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -252,18 +250,14 @@ public class AppDataBackupService extends SystemService {
         public String exportBackup(String backupId, int userId) {
             enforceBackupPermission();
             final long ident = Binder.clearCallingIdentity();
-            try (InputStream in = openArchiveStream(userId, backupId)) {
-                final File exportDir = new File(RAW_MEDIA_ROOT + "/" + userId + "/Download");
-                exportDir.mkdirs();
-                final File dest = new File(exportDir, backupId + BackupArchive.EXTENSION);
-                try (OutputStream out = new FileOutputStream(dest)) {
-                    final byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            try (ParcelFileDescriptor pfd = mInstaller.openBackupArchive(userId, backupId)) {
+                if (pfd == null) {
+                    Slog.w(TAG, "exportBackup failed for " + backupId + ": archive not found");
+                    return null;
                 }
-                dest.setReadable(true, false);
-                return "Download/" + dest.getName();
-            } catch (IOException e) {
+                mInstaller.exportBackupArchive(userId, backupId, pfd);
+                return "Download/" + backupId + BackupArchive.EXTENSION;
+            } catch (InstallerException | IOException e) {
                 Slog.w(TAG, "exportBackup failed for " + backupId, e);
                 return null;
             } finally {

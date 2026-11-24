@@ -802,6 +802,16 @@ public class Installer extends SystemService {
         }
     }
 
+    public void exportBackupArchive(int userId, String archiveId,
+            ParcelFileDescriptor inFd) throws InstallerException {
+        if (!checkBeforeRemote()) return;
+        try {
+            mInstalld.exportBackupArchive(userId, archiveId, inFd);
+        } catch (Exception e) {
+            throw InstallerException.from(e);
+        }
+    }
+
     public ParcelFileDescriptor openBackupArchive(int userId, String archiveId)
             throws InstallerException {
         if (!checkBeforeRemote()) return null;
