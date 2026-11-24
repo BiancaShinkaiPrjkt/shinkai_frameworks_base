@@ -14835,6 +14835,27 @@ public final class Settings {
          * @hide
          */
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
+
+        /** @hide */
+        public static final String APP_LOCK_CREDENTIAL_TYPE = "app_lock_credential_type";
+
+        /** @hide */
+        public static final String APP_LOCK_CREDENTIAL_HASH = "app_lock_credential_hash";
+
+        /** @hide */
+        public static final String APP_LOCK_CREDENTIAL_SALT = "app_lock_credential_salt";
+
+        /** @hide */
+        public static final String SANDBOX_SECURITY_TYPE = "sandbox_security_type";
+
+        /** @hide */
+        public static final String SANDBOX_CREDENTIAL_HASH = "sandbox_credential_hash";
+
+        /** @hide */
+        public static final String SANDBOX_SECURITY_QUESTION = "sandbox_security_question";
+
+        /** @hide */
+        public static final String SANDBOX_SECURITY_ANSWER = "sandbox_security_answer";
     }
 
     /**

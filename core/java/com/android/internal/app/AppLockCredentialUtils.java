@@ -13,7 +13,10 @@ import android.text.TextUtils;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.HexFormat;
+import java.util.Locale;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 /**
  * Helper utility class for managing custom App Lock credentials (PIN, Password, Pattern)
@@ -22,6 +25,13 @@ import java.util.HexFormat;
  * @hide
  */
 public class AppLockCredentialUtils {
+
+    private static final String PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA256";
+    private static final String PBKDF2_PREFIX = "pbkdf2$";
+    private static final int PBKDF2_ITERATIONS = 100_000;
+    private static final int PBKDF2_MIN_ITERATIONS = 1_000;
+    private static final int PBKDF2_MAX_ITERATIONS = 1_000_000;
+    private static final int PBKDF2_KEY_LENGTH_BITS = 256;
 
     public static final int CREDENTIAL_TYPE_DEVICE = 0;
     public static final int CREDENTIAL_TYPE_PIN = 1;
@@ -64,7 +74,8 @@ public class AppLockCredentialUtils {
     }
 
     /**
-     * Verifies the provided credential input against the stored salt + SHA-256 hash.
+     * Verifies the provided credential input against the stored salt + hash,
+     * migrating legacy SHA-256 or outdated PBKDF2 hashes on successful match.
      */
     public static boolean verifyCredential(Context context, int userId, String input) {
         if (TextUtils.isEmpty(input)) {
@@ -83,8 +94,44 @@ public class AppLockCredentialUtils {
         if (TextUtils.isEmpty(storedHash) || TextUtils.isEmpty(storedSalt)) {
             return false;
         }
-        String computedHash = hashCredential(storedSalt, input);
-        return storedHash.equalsIgnoreCase(computedHash);
+        if (storedHash.startsWith(PBKDF2_PREFIX)) {
+            String rest = storedHash.substring(PBKDF2_PREFIX.length());
+            int sep = rest.indexOf('$');
+            if (sep <= 0 || sep >= rest.length() - 1) {
+                return false;
+            }
+            final int iterations;
+            try {
+                iterations = Integer.parseInt(rest.substring(0, sep));
+            } catch (NumberFormatException e) {
+                return false;
+            }
+            if (iterations < PBKDF2_MIN_ITERATIONS || iterations > PBKDF2_MAX_ITERATIONS) {
+                return false;
+            }
+            String expectedHex = rest.substring(sep + 1);
+            String computedHex = pbkdf2Hash(storedSalt, input, iterations);
+            if (!constantTimeEqualsHex(expectedHex, computedHex)) {
+                return false;
+            }
+            if (iterations != PBKDF2_ITERATIONS) {
+                int type = getCredentialType(context, userId);
+                if (type != CREDENTIAL_TYPE_DEVICE) {
+                    saveCredential(context, userId, type, input);
+                }
+            }
+            return true;
+        }
+
+        String legacyHash = legacySha256Hash(storedSalt, input);
+        if (!constantTimeEqualsHex(storedHash, legacyHash)) {
+            return false;
+        }
+        int type = getCredentialType(context, userId);
+        if (type != CREDENTIAL_TYPE_DEVICE) {
+            saveCredential(context, userId, type, input);
+        }
+        return true;
     }
 
     /**
@@ -182,24 +229,69 @@ public class AppLockCredentialUtils {
     }
 
     /**
-     * Computes SHA-256 hash of salt + input.
+     * Derives a 256-bit PBKDF2WithHmacSHA256 credential hash formatted as
+     * {@code pbkdf2$<iterations>$<hex>}.
      */
     public static String hashCredential(String salt, String input) {
+        if (TextUtils.isEmpty(salt) || input == null) {
+            return "";
+        }
+        String hex = pbkdf2Hash(salt, input, PBKDF2_ITERATIONS);
+        if (TextUtils.isEmpty(hex)) {
+            return "";
+        }
+        return PBKDF2_PREFIX + PBKDF2_ITERATIONS + "$" + hex;
+    }
+
+    private static String pbkdf2Hash(String salt, String input, int iterations) {
+        PBEKeySpec spec = new PBEKeySpec(
+                input.toCharArray(),
+                salt.getBytes(StandardCharsets.UTF_8),
+                iterations,
+                PBKDF2_KEY_LENGTH_BITS);
+        try {
+            SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);
+            byte[] derived = factory.generateSecret(spec).getEncoded();
+            return toHex(derived);
+        } catch (Exception e) {
+            return "";
+        } finally {
+            spec.clearPassword();
+        }
+    }
+
+    private static String legacySha256Hash(String salt, String input) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hashBytes = digest.digest((salt + ":" + input).getBytes(StandardCharsets.UTF_8));
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-            return hexString.toString();
+            return toHex(hashBytes);
         } catch (Exception e) {
             return "";
         }
+    }
+
+    private static boolean constantTimeEqualsHex(String a, String b) {
+        if (TextUtils.isEmpty(a) || TextUtils.isEmpty(b)) {
+            return false;
+        }
+        byte[] aBytes = a.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8);
+        byte[] bBytes = b.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(aBytes, bBytes);
+    }
+
+    private static String toHex(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            return "";
+        }
+        StringBuilder hexString = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            int v = 0xff & b;
+            if (v < 0x10) {
+                hexString.append('0');
+            }
+            hexString.append(Integer.toHexString(v));
+        }
+        return hexString.toString();
     }
 
     /**
