@@ -60,6 +60,7 @@ import com.android.systemui.usb.StorageNotification
 import com.android.systemui.util.NotificationChannels
 import com.android.systemui.wmshell.WMShell
 import com.google.android.systemui.smartspace.KeyguardSmartspaceStartable
+import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.axion.applocker.AxAppLockerHelper
 import dagger.Binds
 import dagger.Module
@@ -342,4 +343,9 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(AxAppLockerHelper::class)
     abstract fun bindAxAppLockerHelper(impl: AxAppLockerHelper): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(WifiAccelerationController::class)
+    abstract fun bindWifiAccelerationController(impl: WifiAccelerationController): CoreStartable
 }
