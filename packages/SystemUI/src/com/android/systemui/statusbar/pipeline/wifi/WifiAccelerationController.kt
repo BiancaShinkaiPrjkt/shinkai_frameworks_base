@@ -1,0 +1,242 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.statusbar.pipeline.wifi
+
+import android.content.Context
+import android.database.ContentObserver
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.ScanResult
+import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSpecifier
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.util.Log
+import com.android.systemui.CoreStartable
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
+import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Manages Dual-band Wi-Fi (Multi-Internet STA+STA) and Wi-Fi + Mobile Data Boost
+ * based on user toggles in Settings.Global.
+ */
+@SysUISingleton
+class WifiAccelerationController
+@Inject
+constructor(
+    private val context: Context,
+    private val wifiManager: WifiManager?,
+    private val connectivityManager: ConnectivityManager,
+    private val wifiRepository: WifiRepository,
+    @Application private val scope: CoroutineScope,
+) : CoreStartable {
+
+    private var dualWifiCallback: ConnectivityManager.NetworkCallback? = null
+    private var requestedDualBand: Int = ScanResult.UNSPECIFIED
+    private var cellularBoostCallback: ConnectivityManager.NetworkCallback? = null
+    private var lastPrimaryActive: Boolean = false
+
+    override fun start() {
+        val resolver = context.contentResolver
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    reconcileState()
+                }
+            }
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(KEY_DUAL_WIFI),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(KEY_CELLULAR_BOOST),
+            false,
+            observer,
+        )
+
+        scope.launch {
+            wifiRepository.wifiNetwork.collect { model ->
+                lastPrimaryActive = model is WifiNetworkModel.Active
+                reconcileState()
+            }
+        }
+    }
+
+    @Synchronized
+    private fun reconcileState() {
+        val resolver = context.contentResolver
+        val dualWifiEnabled = Settings.Global.getInt(resolver, KEY_DUAL_WIFI, 0) == 1
+        val cellularBoostEnabled = Settings.Global.getInt(resolver, KEY_CELLULAR_BOOST, 0) == 1
+
+        reconcileDualWifi(dualWifiEnabled && lastPrimaryActive, dualWifiEnabled)
+        reconcileCellularBoost(cellularBoostEnabled && lastPrimaryActive)
+    }
+
+    private fun reconcileDualWifi(shouldRequest: Boolean, settingEnabled: Boolean) {
+        val wm = wifiManager ?: return
+        if (!wm.isStaConcurrencyForMultiInternetSupported) {
+            releaseDualWifiRequest()
+            return
+        }
+
+        try {
+            val targetMode =
+                if (settingEnabled) {
+                    WifiManager.WIFI_MULTI_INTERNET_MODE_MULTI_AP
+                } else {
+                    WifiManager.WIFI_MULTI_INTERNET_MODE_DISABLED
+                }
+            if (wm.staConcurrencyForMultiInternetMode != targetMode) {
+                wm.setStaConcurrencyForMultiInternetMode(targetMode)
+            }
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Failed to update Multi-Internet mode", e)
+            return
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Error updating Multi-Internet mode", e)
+            return
+        }
+
+        if (!shouldRequest) {
+            releaseDualWifiRequest()
+            return
+        }
+
+        @Suppress("DEPRECATION")
+        val primaryFreq = wm.connectionInfo?.frequency ?: 0
+        val targetBand =
+            when {
+                primaryFreq in 2400..2500 -> ScanResult.WIFI_BAND_5_GHZ
+                primaryFreq >= 4900 -> ScanResult.WIFI_BAND_24_GHZ
+                else -> ScanResult.UNSPECIFIED
+            }
+        if (targetBand == ScanResult.UNSPECIFIED) {
+            releaseDualWifiRequest()
+            return
+        }
+        if (dualWifiCallback != null && requestedDualBand == targetBand) {
+            return
+        }
+
+        releaseDualWifiRequest()
+        val specifier = WifiNetworkSpecifier.Builder().setBand(targetBand).build()
+        val request =
+            NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .setNetworkSpecifier(specifier)
+                .build()
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onLost(network: Network) {
+                    Log.d(TAG, "Secondary Multi-Internet Wi-Fi lost")
+                }
+
+                override fun onUnavailable() {
+                    Log.d(TAG, "Secondary Multi-Internet Wi-Fi unavailable for band=$targetBand")
+                }
+            }
+        try {
+            connectivityManager.requestNetwork(request, callback)
+            dualWifiCallback = callback
+            requestedDualBand = targetBand
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Failed to request secondary Wi-Fi network", e)
+        }
+    }
+
+    private fun releaseDualWifiRequest() {
+        dualWifiCallback?.let { cb ->
+            try {
+                connectivityManager.unregisterNetworkCallback(cb)
+            } catch (e: IllegalArgumentException) {
+                // Already unregistered
+            }
+        }
+        dualWifiCallback = null
+        requestedDualBand = ScanResult.UNSPECIFIED
+    }
+
+    private fun reconcileCellularBoost(shouldEnable: Boolean) {
+        if (!shouldEnable) {
+            releaseCellularBoostRequest()
+            return
+        }
+        if (cellularBoostCallback != null) {
+            return
+        }
+        val request =
+            NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build()
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    _isCellularBoostActive.value = true
+                }
+
+                override fun onLost(network: Network) {
+                    _isCellularBoostActive.value = false
+                }
+
+                override fun onUnavailable() {
+                    _isCellularBoostActive.value = false
+                }
+            }
+        try {
+            connectivityManager.requestNetwork(request, callback)
+            cellularBoostCallback = callback
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Failed to request cellular boost network", e)
+            _isCellularBoostActive.value = false
+        }
+    }
+
+    private fun releaseCellularBoostRequest() {
+        cellularBoostCallback?.let { cb ->
+            try {
+                connectivityManager.unregisterNetworkCallback(cb)
+            } catch (e: IllegalArgumentException) {
+                // Already unregistered
+            }
+        }
+        cellularBoostCallback = null
+        _isCellularBoostActive.value = false
+    }
+
+    companion object {
+        private const val TAG = "WifiAccelerationCtrl"
+        const val KEY_DUAL_WIFI = "wifi_acceleration_dual_wifi"
+        const val KEY_CELLULAR_BOOST = "wifi_acceleration_cellular_boost"
+
+        private val _isCellularBoostActive = MutableStateFlow(false)
+        val isCellularBoostActive: StateFlow<Boolean> = _isCellularBoostActive.asStateFlow()
+    }
+}
