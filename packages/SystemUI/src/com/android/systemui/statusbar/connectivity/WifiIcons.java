@@ -26,6 +26,7 @@ import com.android.settingslib.SignalIcon.IconGroup;
 public class WifiIcons {
 
     public static final int[] WIFI_FULL_ICONS = getIconsBasedOnFlag();
+    public static final int[] WIFI_ACCEL_ICONS = getAccelIconsBasedOnFlag();
     public static final int WIFI_NO_SIGNAL = WIFI_FULL_ICONS[0];
 
     /**
@@ -72,6 +73,20 @@ public class WifiIcons {
                 R.string.accessibility_wifi_three_bars,
                 R.string.accessibility_wifi_signal_full
             };
+        }
+    }
+
+    private static int[] getAccelIconsBasedOnFlag() {
+        if (newStatusBarIcons()) {
+            return new int[] {
+                R.drawable.ic_wifi_0_accel,
+                R.drawable.ic_wifi_1_accel,
+                R.drawable.ic_wifi_2_accel,
+                R.drawable.ic_wifi_2_accel,
+                R.drawable.ic_wifi_3_accel
+            };
+        } else {
+            return getIconsBasedOnFlag();
         }
     }
 

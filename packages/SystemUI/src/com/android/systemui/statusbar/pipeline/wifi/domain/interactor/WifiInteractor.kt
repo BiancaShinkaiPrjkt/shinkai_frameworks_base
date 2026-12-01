@@ -22,6 +22,7 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlo
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
+import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiScanEntry
@@ -70,6 +71,10 @@ interface WifiInteractor {
 
     /** True if auto-join is restricted to a subscription ID. */
     val isWifiRestricted: Flow<Boolean>
+
+    /** True if Dual-Wi-Fi (secondary STA) or Wi-Fi + Mobile Data Boost is active. */
+    val isAccelerated: Flow<Boolean>
+        get() = kotlinx.coroutines.flow.flowOf(false)
 }
 
 @SysUISingleton
@@ -124,6 +129,14 @@ constructor(
     override val wifiToggleState: StateFlow<WifiToggleState> = wifiRepository.wifiToggleState
 
     override val isWifiRestricted: Flow<Boolean> = wifiRepository.isWifiRestricted
+
+    override val isAccelerated: Flow<Boolean> =
+        combine(
+            wifiRepository.secondaryNetworks,
+            WifiAccelerationController.isCellularBoostActive,
+        ) { secondaryNetworks, cellularBoost ->
+            cellularBoost || secondaryNetworks.any { it is WifiNetworkModel.Active }
+        }
 
     private fun anyNonMatchingNetworkExists(
         currentNetwork: WifiNetworkModel.Active,
