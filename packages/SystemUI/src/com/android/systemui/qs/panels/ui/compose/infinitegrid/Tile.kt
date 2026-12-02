@@ -31,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
@@ -56,8 +58,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +69,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.Expandable
@@ -82,6 +85,7 @@ import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTargetResolutionEnabled
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -105,8 +109,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tileimpl.QSTileImpl
-import com.android.systemui.qs.ui.composable.QuickSettingsShade
-import com.android.systemui.qs.ui.compose.borderOnFocus
+import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
 import com.android.systemui.res.R
 import kotlinx.coroutines.CoroutineScope
 import platform.test.motion.compose.values.MotionTestValueKey
@@ -188,30 +191,34 @@ fun ContentScope.Tile(
         val hasLongClickEffect = uiState.hasLongClickEffect
         val interactionSource = remember { MutableInteractionSource() }
 
+        // Bounce the tile's container if it is toggleable and is not a large
+        // dual target tile. These don't toggle on main click.
+        val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
+
         val surfaceRevealModifier: Modifier
         val contentRevealModifier: Modifier
         if (enableRevealEffect) {
-            val marginBottom =
-                with(LocalDensity.current) { QuickSettingsShade.Dimensions.VerticalPadding.toPx() }
-
             val animatedCornerRadius by animateDpAsState(TileDefaults.tileRadius(uiState))
 
-            val inactiveCornerRadius = InactiveIconCornerRadius
+            val tunable by qsTileRevealTunableAsState()
             surfaceRevealModifier =
                 Modifier.verticalTactileSurfaceReveal(
-                    deltaY = marginBottom,
                     effectSpec =
-                        remember(inactiveCornerRadius) {
+                        remember(tunable) {
                             VerticalTactileSurfaceRevealEffect(
                                 maxCornerSize = { animatedCornerRadius },
-                                phase1MarginX = inactiveCornerRadius,
+                                guaranteeDistance = tunable.guaranteeDistanceDp.dp,
+                                phase1HeightMin = tunable.phase1HeightMinDp.dp,
+                                phase1MarginX = tunable.phase1MarginXDp.dp,
+                                phase1FractionalInput = tunable.phase1FractionalInput,
+                                phase2HeightPercentStart = tunable.phase2HeightPercentStart,
+                                phase2FractionalInput = tunable.phase2FractionalInput,
                             )
                         },
                     label = tile.traceName,
                 )
 
-            contentRevealModifier =
-                Modifier.verticalFadeContentReveal(deltaY = marginBottom, label = tile.traceName)
+            contentRevealModifier = Modifier.verticalFadeContentReveal(label = tile.traceName)
         } else {
             surfaceRevealModifier = Modifier
             contentRevealModifier = Modifier
@@ -219,7 +226,7 @@ fun ContentScope.Tile(
 
         val expandable =
             if (dynamicTargetResolutionEnabled()) tile.expandable
-            else remember { Expandable(mutableSetOf()) }
+            else remember { Expandable.empty() }
         Tooltip(
             text = uiState.label,
             modifier = modifier,
@@ -234,9 +241,15 @@ fun ContentScope.Tile(
                 modifier =
                     modifier
                         .then(surfaceRevealModifier)
-                        .borderOnFocus(
-                            color = MaterialTheme.colorScheme.secondary,
-                            tileShape.topEnd,
+                        .indication(
+                            interactionSource = interactionSource,
+                            indication =
+                                ripple(
+                                    focusRingShape = tileShape,
+                                    enablePressIndication = false,
+                                    enableHoverIndication = false,
+                                    enableDragIndication = false,
+                                ),
                         )
                         .sysuiResTag("tile_expandable")
                         .fillMaxWidth()
@@ -246,7 +259,7 @@ fun ContentScope.Tile(
                             currentBounceableInfo.nextTile,
                             orientation = Orientation.Horizontal,
                             bounceEnd = currentBounceableInfo.bounceEnd,
-                            interactionSource = interactionSource,
+                            interactionSource = interactionSource.takeIf { bounceContainer },
                         ),
             ) { expandable ->
                 // Use main click on long press for small, available dual target tiles.
@@ -273,11 +286,9 @@ fun ContentScope.Tile(
                         }
                         .takeIf { !useLongClickToSettings || uiState.handlesSettingsClick }
 
-                // Bounce the tile's container if it is toggleable and is not a large
-                // dual target tile. These don't toggle on main click.
-                val bounceContainer = uiState.isToggleable && (iconOnly || !isDualTarget)
+                val isTileEnabled = isClickable || longClick != null
                 TileContainer(
-                    interactionSource = interactionSource.takeIf { bounceContainer },
+                    interactionSource = interactionSource,
                     onClick = onClick@{
                             if (!isClickable) return@onClick
 
@@ -315,7 +326,7 @@ fun ContentScope.Tile(
                     accessibilityUiState = uiState.accessibilityUiState,
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
-                    modifier = contentRevealModifier,
+                    enabled = isTileEnabled,
                 ) {
                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
                     if (iconOnly) {
@@ -323,7 +334,7 @@ fun ContentScope.Tile(
                             iconProvider = iconProvider,
                             color = colors.icon,
                             modifier =
-                                Modifier.align(Alignment.Center).bounceScale {
+                                contentRevealModifier.bounceScale {
                                     currentBounceableInfo.bounceable.iconBounceScale
                                 },
                         )
@@ -351,7 +362,7 @@ fun ContentScope.Tile(
                             isVisible = isVisible,
                             textScale = { currentBounceableInfo.bounceable.textBounceScale },
                             modifier =
-                                Modifier.largeTilePadding(
+                                contentRevealModifier.largeTilePadding(
                                     isDualTarget = uiState.handlesSettingsClick
                                 ),
                         )
@@ -395,6 +406,8 @@ fun TileContainer(
     isDualTarget: Boolean,
     interactionSource: MutableInteractionSource?,
     modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -409,8 +422,10 @@ fun TileContainer(
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
                     interactionSource = interactionSource,
+                    enabled = enabled,
                 )
                 .tileTestTag(iconOnly),
+        contentAlignment = contentAlignment,
         content = content,
     )
 }
@@ -429,7 +444,8 @@ fun SmallStaticTile(
             .clip(TileDefaults.animateTileShapeAsState(uiState).value)
             .background(colors.background)
             .size(TileHeight)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         SmallTileContent(
             iconProvider = { getTileIcon(icon = iconProvider) },
@@ -454,7 +470,8 @@ fun LargeStaticTile(
             .background(colors.background)
             .height(TileHeight)
             .clickable(onClick = onClick)
-            .largeTilePadding()
+            .largeTilePadding(),
+        contentAlignment = Alignment.Center,
     ) {
         LargeTileContent(
             label = uiState.label,
@@ -489,17 +506,39 @@ fun Modifier.tileCombinedClickable(
     interactionSource: MutableInteractionSource?,
     iconOnly: Boolean,
     isDualTarget: Boolean,
+    enabled: Boolean = true,
 ): Modifier {
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    val currentEnabled by rememberUpdatedState(enabled)
     val longPressLabel =
         if (iconOnly && isDualTarget) longPressLabelMoreDetails() else longPressLabelSettings()
-    return combinedClickable(
+
+    return this.combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
             onClickLabel = accessibilityUiState.clickLabel,
             onLongClickLabel = longPressLabel,
             hapticFeedbackEnabled = false, // Haptics handled separately
             interactionSource = interactionSource,
+            enabled = enabled,
         )
+        .thenIf(Flags.qsInterceptMouseClicks()) {
+            Modifier.pointerInput(Unit) {
+                handleMouseClick(
+                    onPrimaryClick = {
+                        if (currentEnabled) {
+                            currentOnClick()
+                        }
+                    },
+                    onSecondaryClick = {
+                        if (currentEnabled) {
+                            currentOnLongClick?.invoke()
+                        }
+                    },
+                )
+            }
+        }
         .semantics {
             val accessibilityRole =
                 if (iconOnly && isDualTarget) {

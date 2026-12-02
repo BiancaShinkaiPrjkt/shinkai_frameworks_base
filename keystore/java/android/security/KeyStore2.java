@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Disabled;
@@ -36,10 +37,11 @@ import android.util.Log;
 import java.util.Calendar;
 
 /**
- * @hide This should not be made public in its present form because it
+ * This should not be made public in its present form because it
  * assumes that private and secret key bytes are available and would
  * preclude the use of hardware crypto.
  */
+@Hide
 public class KeyStore2 {
     private static final String TAG = "KeyStore";
 
@@ -195,8 +197,8 @@ public class KeyStore2 {
      * std::stringstream used in keystore-engine needs to identify the number as hex represented.
      * Here we include it in the prefix, because Long#parseUnsignedLong does not understand it
      * and gets the radix as explicit argument.
-     * @hide
      */
+    @Hide
     private static final String KEYSTORE_ENGINE_GRANT_ALIAS_PREFIX =
             "ks2_keystore-engine_grant_id:0x";
 
@@ -209,8 +211,8 @@ public class KeyStore2 {
      * @param grantId the grant id as returned by {@link #grant} in the {@code nspace} filed of
      *                the resulting {@code KeyDescriptor}.
      * @return The grant descriptor string.
-     * @hide
      */
+    @Hide
     public static String makeKeystoreEngineGrantString(long grantId) {
         return String.format("%s%016X", KEYSTORE_ENGINE_GRANT_ALIAS_PREFIX, grantId);
     }
@@ -221,8 +223,8 @@ public class KeyStore2 {
      *
      * @param grantString As string returned by {@link #makeKeystoreEngineGrantString(long)}
      * @return The grant key descriptor.
-     * @hide
      */
+    @Hide
     public static KeyDescriptor keystoreEngineGrantString2KeyDescriptor(String grantString) {
         KeyDescriptor key = new KeyDescriptor();
         key.domain = Domain.GRANT;
@@ -243,8 +245,8 @@ public class KeyStore2 {
      * @param accessVector
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyDescriptor grant(KeyDescriptor descriptor, int granteeUid, int accessVector)
             throws  KeyStoreException {
         StrictMode.noteDiskWrite();
@@ -260,8 +262,8 @@ public class KeyStore2 {
      * @param descriptor
      * @param granteeUid
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public void ungrant(KeyDescriptor descriptor, int granteeUid)
             throws KeyStoreException {
         StrictMode.noteDiskWrite();
@@ -278,8 +280,8 @@ public class KeyStore2 {
      * @param descriptor
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyEntryResponse getKeyEntry(@NonNull KeyDescriptor descriptor)
             throws KeyStoreException {
         StrictMode.noteDiskRead();
@@ -293,8 +295,8 @@ public class KeyStore2 {
      * @param securityLevel
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public KeyStoreSecurityLevel getSecurityLevel(int securityLevel)
             throws KeyStoreException {
         return handleRemoteExceptionWithRetry((service) ->
@@ -311,8 +313,8 @@ public class KeyStore2 {
      * @param publicCert
      * @param publicCertChain
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public void updateSubcomponents(@NonNull KeyDescriptor key, byte[] publicCert,
             byte[] publicCertChain) throws KeyStoreException {
         StrictMode.noteDiskWrite();
@@ -328,8 +330,8 @@ public class KeyStore2 {
      * @see IKeystoreService#deleteKey(KeyDescriptor) for more details.
      * @param descriptor
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public void deleteKey(@NonNull KeyDescriptor descriptor)
             throws KeyStoreException {
         StrictMode.noteDiskWrite();
@@ -376,8 +378,8 @@ public class KeyStore2 {
      * @param tag
      * @return
      * @throws KeyStoreException
-     * @hide
      */
+    @Hide
     public byte[] getSupplementaryAttestationInfo(int tag) throws KeyStoreException {
         return handleRemoteExceptionWithRetry(
             (service) -> service.getSupplementaryAttestationInfo(tag));

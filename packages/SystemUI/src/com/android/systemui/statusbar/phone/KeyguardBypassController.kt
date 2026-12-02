@@ -19,12 +19,18 @@ package com.android.systemui.statusbar.phone
 import android.annotation.IntDef
 import android.content.pm.PackageManager
 import android.content.res.Resources
+import android.database.ContentObserver
 import android.hardware.biometrics.BiometricSourceType
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import com.android.app.tracing.ListenersTracing.forEachTraced
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.DejankUtils
 import com.android.systemui.Dumpable
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
+import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -41,7 +47,7 @@ import com.android.systemui.statusbar.policy.DevicePostureController
 import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_UNKNOWN
 import com.android.systemui.statusbar.policy.DevicePostureController.DevicePostureInt
 import com.android.systemui.statusbar.policy.KeyguardStateController
-import com.android.systemui.tuner.TunerService
+import com.android.systemui.util.settings.SecureSettings
 import com.google.common.collect.Sets
 import dagger.Lazy
 import java.io.PrintWriter
@@ -54,16 +60,17 @@ import kotlinx.coroutines.flow.map
 class KeyguardBypassController
 @Inject
 constructor(
-    @Main resources: Resources,
+    @Main private val resources: Resources,
     packageManager: PackageManager,
     @Application private val applicationScope: CoroutineScope,
-    tunerService: TunerService,
+    private val secureSettings: SecureSettings,
     private val statusBarStateController: StatusBarStateController,
     lockscreenUserManager: NotificationLockscreenUserManager,
     private val keyguardStateController: KeyguardStateController,
     private val shadeInteractorLazy: Lazy<ShadeInteractor>,
     devicePostureController: DevicePostureController,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    private val alternateBouncerInteractorLazy: Lazy<AlternateBouncerInteractor>,
     dumpManager: DumpManager,
 ) : Dumpable, StackScrollAlgorithm.BypassController {
 
@@ -76,6 +83,12 @@ constructor(
     private val faceAuthEnabledChangedCallback =
         object : KeyguardStateController.Callback {
             override fun onFaceEnrolledChanged() = notifyListeners()
+        }
+    private val faceUnlockDismissesKeyguardObserver =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                updateBypassEnabled(lockscreenUserManager.currentUserId)
+            }
         }
 
     @IntDef(FACE_UNLOCK_BYPASS_NO_OVERRIDE, FACE_UNLOCK_BYPASS_ALWAYS, FACE_UNLOCK_BYPASS_NEVER)
@@ -93,6 +106,7 @@ constructor(
     private data class PendingUnlock(
         val pendingUnlockType: BiometricSourceType,
         val isStrongBiometric: Boolean,
+        val userId: Int,
     )
 
     lateinit var unlockController: BiometricUnlockController
@@ -119,11 +133,17 @@ constructor(
             notifyListeners()
         }
 
-    var bypassEnabledBiometric: Boolean = false
-
     var bouncerShowing: Boolean = false
     var launchingAffordance: Boolean = false
     var qsExpanded = false
+
+    private val isAlternateBouncerVisible: Boolean
+        get() =
+            if (DeprecateAlternateBouncerKeyguardState.isEnabled) {
+                alternateBouncerInteractorLazy.get().isVisible.value
+            } else {
+                keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER
+            }
 
     init {
         bypassOverride = resources.getInteger(R.integer.config_face_unlock_bypass_override)
@@ -149,22 +169,28 @@ constructor(
                     }
                 }
             )
-            val dismissByDefault =
-                if (
-                    resources.getBoolean(
-                        com.android.internal.R.bool.config_faceAuthDismissesKeyguard
-                    )
-                )
-                    1
-                else 0
-            tunerService.addTunable(
-                { key, _ -> bypassEnabledBiometric = tunerService.getValue(key, dismissByDefault) != 0 },
-                Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+            val initialUserId = lockscreenUserManager.currentUserId
+            val uri = secureSettings.getUriFor(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD)
+            secureSettings.registerContentObserverForUserAsync(
+                uri,
+                faceUnlockDismissesKeyguardObserver,
+                initialUserId,
             )
+            updateBypassEnabled(initialUserId)
+
             lockscreenUserManager.addUserChangedListener(
                 object : NotificationLockscreenUserManager.UserChangedListener {
                     override fun onUserChanged(userId: Int) {
                         pendingUnlock = null
+                        secureSettings.unregisterContentObserverAsync(
+                            faceUnlockDismissesKeyguardObserver
+                        )
+                        secureSettings.registerContentObserverForUserAsync(
+                            uri,
+                            faceUnlockDismissesKeyguardObserver,
+                            userId,
+                        )
+                        updateBypassEnabled(userId)
                     }
                 }
             )
@@ -175,7 +201,7 @@ constructor(
         applicationScope.launch("listenForQsExpandedChange") {
             shadeInteractorLazy
                 .get()
-                .qsExpansion
+                .qsExpansionFlow
                 .map { it > 0f }
                 .distinctUntilChanged()
                 .collect { isQsExpanded ->
@@ -200,9 +226,10 @@ constructor(
     fun onBiometricAuthenticated(
         biometricSourceType: BiometricSourceType,
         isStrongBiometric: Boolean,
+        userId: Int,
     ): Boolean {
-        if (bypassEnabledBiometric) {
-            val can = biometricSourceType != BiometricSourceType.FACE || canBypass()
+        if (biometricSourceType == BiometricSourceType.FACE && bypassEnabled) {
+            val can = canBypass()
             if (!can) {
                 Log.d(
                     "KeyguardBypassController",
@@ -214,7 +241,12 @@ constructor(
                         "qsExpanded=$qsExpanded",
                 )
                 if (isPulseExpanding || qsExpanded) {
-                    pendingUnlock = PendingUnlock(biometricSourceType, isStrongBiometric)
+                    pendingUnlock =
+                        PendingUnlock(
+                            pendingUnlockType = biometricSourceType,
+                            isStrongBiometric = isStrongBiometric,
+                            userId = userId,
+                        )
                 }
             }
             return can
@@ -228,11 +260,13 @@ constructor(
                 onBiometricAuthenticated(
                     pendingUnlock!!.pendingUnlockType,
                     pendingUnlock!!.isStrongBiometric,
+                    pendingUnlock!!.userId,
                 )
             ) {
                 unlockController.startWakeAndUnlock(
                     pendingUnlock!!.pendingUnlockType,
                     pendingUnlock!!.isStrongBiometric,
+                    pendingUnlock!!.userId,
                 )
                 pendingUnlock = null
             }
@@ -241,11 +275,10 @@ constructor(
 
     /** If keyguard can be dismissed because of bypass. */
     fun canBypass(): Boolean {
-        if (bypassEnabledBiometric) {
+        if (bypassEnabled) {
             return when {
                 bouncerShowing -> true
-                keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER ->
-                    true
+                isAlternateBouncerVisible -> true
                 statusBarStateController.state != StatusBarState.KEYGUARD -> false
                 launchingAffordance -> false
                 isPulseExpanding || qsExpanded -> false
@@ -257,6 +290,19 @@ constructor(
 
     fun onStartedGoingToSleep() {
         pendingUnlock = null
+    }
+
+    private fun updateBypassEnabled(userId: Int) {
+        val dismissByDefault =
+            resources.getBoolean(com.android.internal.R.bool.config_faceAuthDismissesKeyguard)
+        bypassEnabled =
+            DejankUtils.whitelistIpcs<Boolean> {
+                secureSettings.getBoolForUser(
+                    Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+                    dismissByDefault,
+                    userId,
+                )
+            }
     }
 
     fun isPostureAllowedForFaceAuth(): Boolean {
@@ -275,13 +321,9 @@ constructor(
             pw.println("  mPendingUnlock: $pendingUnlock")
         }
         pw.println("  bypassEnabled: $bypassEnabled")
-        pw.println("  bypassEnabledBiometric: $bypassEnabledBiometric")
         pw.println("  canBypass: ${canBypass()}")
         pw.println("  bouncerShowing: $bouncerShowing")
-        pw.println(
-            "  altBouncerShowing:" +
-                " ${keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER}"
-        )
+        pw.println("  altBouncerShowing: $isAlternateBouncerVisible")
         pw.println("  isPulseExpanding: $isPulseExpanding")
         pw.println("  launchingAffordance: $launchingAffordance")
         pw.println("  qSExpanded: $qsExpanded")

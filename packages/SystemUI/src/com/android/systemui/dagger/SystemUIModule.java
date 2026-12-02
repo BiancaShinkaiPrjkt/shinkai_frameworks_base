@@ -33,6 +33,7 @@ import com.android.internal.statusbar.IStatusBarService;
 import com.android.keyguard.dagger.ClockRegistryModule;
 import com.android.keyguard.dagger.KeyguardBouncerComponent;
 import com.android.personalcontext.ace.visualizer.PersonalContextModuleVisualizer;
+import com.android.personalcontext.ace.visualizer.PersonalContextVisualizerTemplatesModule;
 import com.android.systemui.BootCompleteCache;
 import com.android.systemui.BootCompleteCacheImpl;
 import com.android.systemui.CameraProtectionModule;
@@ -42,25 +43,29 @@ import com.android.systemui.SystemUISecondaryUserService;
 import com.android.systemui.activity.ActivityModule;
 import com.android.systemui.ambient.dagger.AmbientModule;
 import com.android.systemui.appops.dagger.AppOpsModule;
+import com.android.systemui.apps.data.AppsDataModule;
 import com.android.systemui.assist.AssistModule;
 import com.android.systemui.authentication.AuthenticationModule;
 import com.android.systemui.biometrics.FingerprintInteractiveToAuthProvider;
 import com.android.systemui.biometrics.FingerprintReEnrollNotification;
-import com.android.systemui.biometrics.UdfpsDisplayModeProvider;
+import com.android.systemui.auth.biometrics.fingerprint.udfps.UdfpsDisplayModeProvider;
 import com.android.systemui.biometrics.dagger.BiometricsModule;
 import com.android.systemui.biometrics.domain.BiometricsDomainLayerModule;
 import com.android.systemui.bouncer.data.repository.BouncerRepositoryModule;
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractorModule;
 import com.android.systemui.bouncer.ui.BouncerViewModule;
+import com.android.systemui.charging.dagger.ChargingRippleModule;
 import com.android.systemui.classifier.FalsingModule;
 import com.android.systemui.clipboardoverlay.dagger.ClipboardOverlayModule;
 import com.android.systemui.common.data.CommonDataLayerModule;
+import com.android.systemui.common.domain.CommonDomainLayerModule;
 import com.android.systemui.common.ui.ConfigurationModule;
 import com.android.systemui.common.ui.data.repository.ConfigurationRepositoryModule;
 import com.android.systemui.common.usagestats.data.CommonUsageStatsDataLayerModule;
 import com.android.systemui.communal.dagger.CommunalModule;
 import com.android.systemui.complication.dagger.ComplicationComponent;
 import com.android.systemui.compose.ComposeModule;
+import com.android.systemui.contextualcursor.ContextualCursorInteractorModule;
 import com.android.systemui.controls.dagger.ControlsModule;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -134,6 +139,7 @@ import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAwareModule;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolatorImpl;
+import com.android.systemui.shared.clocks.ClockAssetManager;
 import com.android.systemui.shared.condition.Monitor;
 import com.android.systemui.smartspace.config.BcSmartspaceConfigProvider;
 import com.android.systemui.smartspace.dagger.SmartspaceModule;
@@ -142,6 +148,7 @@ import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.NotificationShadeWindowController;
 import com.android.systemui.statusbar.chips.StatusBarChipsModule;
+import com.android.systemui.statusbar.commandline.CommandRegistryModule;
 import com.android.systemui.statusbar.connectivity.ConnectivityModule;
 import com.android.systemui.statusbar.dagger.StatusBarModule;
 import com.android.systemui.statusbar.domain.interactor.StatusBarRegionSamplingInteractorModule;
@@ -180,6 +187,7 @@ import com.android.systemui.temporarydisplay.dagger.TemporaryDisplayModule;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.topui.TopUiModule;
 import com.android.systemui.touchpad.TouchpadModule;
+import com.android.systemui.tunable.TunableModule;
 import com.android.systemui.tuner.dagger.TunerModule;
 import com.android.systemui.uimode.data.UiModeModule;
 import com.android.systemui.usb.UsbModule;
@@ -237,6 +245,7 @@ import javax.inject.Named;
         ActivityModule.class,
         AmbientModule.class,
         AppOpsModule.class,
+        AppsDataModule.class, //TODO(528377614) remove from SystemUIModule
         AssistModule.class,
         AuthenticationModule.class,
         BiometricsModule.class,
@@ -245,16 +254,20 @@ import javax.inject.Named;
         BouncerRepositoryModule.class,
         BouncerViewModule.class,
         CameraProtectionModule.class,
+        ChargingRippleModule.class,
         ClipboardOverlayModule.class,
         ClockRegistryModule.class,
         CommunalModule.class,
         CommonDataLayerModule.class,
+        CommonDomainLayerModule.class,
         ComposeModule.class,
         ConfigurationModule.class,
         ConfigurationRepositoryModule.class,
+        CommandRegistryModule.class,
         CommonUsageStatsDataLayerModule.class,
         ConfigurationControllerModule.class,
         ConnectivityModule.class,
+        ContextualCursorInteractorModule.class,
         ControlsModule.class,
         DemoModeModule.class,
         DesktopModule.class,
@@ -275,7 +288,7 @@ import javax.inject.Named;
         InputMethodModule.class,
         KeyEventRepositoryModule.class,
         KeyboardModule.class,
-        KeyguardDataQuickAffordanceModule.class,
+        KeyguardDataQuickAffordanceModule.class, //TODO(528377614) remove from SystemUIModule
         LetterboxModule.class,
         CustomModule.class,
         LogModule.class,
@@ -289,6 +302,7 @@ import javax.inject.Named;
         PeopleHubModule.class,
         PeopleModule.class,
         PersonalContextModuleVisualizer.class,
+        PersonalContextVisualizerTemplatesModule.class,
         PersonalContextModule.class,
         PersonalContextModuleCompat.class,
         PluginModule.class,
@@ -325,6 +339,7 @@ import javax.inject.Named;
         ShadeDisplayAwareModule.class,
         TopUiModule.class,
         TouchpadModule.class,
+        TunableModule.class,
         TunerModule.class,
         UsbModule.class,
         UiModeModule.class,
@@ -396,6 +411,9 @@ public abstract class SystemUIModule {
     static BackupManager provideBackupManager(@Application Context context) {
         return new BackupManager(context);
     }
+
+    @BindsOptionalOf
+    abstract ClockAssetManager optionalClockAssetManager();
 
     @BindsOptionalOf
     abstract CommandQueue optionalCommandQueue();

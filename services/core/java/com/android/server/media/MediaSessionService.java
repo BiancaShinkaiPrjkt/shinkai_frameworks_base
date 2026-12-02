@@ -72,6 +72,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.PowerExemptionManager;
@@ -89,6 +90,7 @@ import android.service.notification.StatusBarNotification;
 import android.speech.RecognizerIntent;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.view.KeyEvent;
@@ -96,16 +98,18 @@ import android.view.ViewConfiguration;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
+import com.android.media.mediasession.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
 import com.android.server.Watchdog.Monitor;
+import com.android.server.media.router.MediaRouter2ServiceImpl;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -149,8 +153,7 @@ public class MediaSessionService extends SystemService implements Monitor {
 
     /**
      * {@code AudioAttributes.USAGE_} types that are ignored by the 'recent audio playback' tracking
-     * in {@link AudioPlayerStateMonitor} if {@link
-     * com.android.media.mediasession.flags.Flags#filterSessionAudioPlaybackByUsage()} is true.
+     * in {@link AudioPlayerStateMonitor}.
      */
     private static final Set<Integer> IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING =
             Set.of(
@@ -186,7 +189,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private AudioManager mAudioManager;
     private NotificationListener mNotificationListener;
     private boolean mHasFeatureLeanback;
-    private boolean mHasFeatureDesktop;
     private ActivityManagerInternal mActivityManagerInternal;
     private UsageStatsManagerInternal mUsageStatsManagerInternal;
 
@@ -279,10 +281,8 @@ public class MediaSessionService extends SystemService implements Monitor {
         Watchdog.getInstance().addMonitor(this);
         mKeyguardManager = (KeyguardManager) mContext.getSystemService(Context.KEYGUARD_SERVICE);
         mAudioPlayerStateMonitor =
-                com.android.media.mediasession.flags.Flags.filterSessionAudioPlaybackByUsage()
-                        ? AudioPlayerStateMonitor.getInstance(
-                                mContext, IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING)
-                        : AudioPlayerStateMonitor.getInstance(mContext);
+                AudioPlayerStateMonitor.getInstance(
+                        mContext, IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING);
         mAudioPlayerStateMonitor.registerListener(
                 (config, isRemoved) -> {
                     if (DEBUG) {
@@ -304,8 +304,6 @@ public class MediaSessionService extends SystemService implements Monitor {
                 }, null /* handler */);
         mHasFeatureLeanback = mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_LEANBACK);
-        mHasFeatureDesktop = mContext.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_PC);
 
         updateUser();
 
@@ -332,15 +330,13 @@ public class MediaSessionService extends SystemService implements Monitor {
                 mCommunicationManager = mContext.getSystemService(MediaCommunicationManager.class);
                 mCommunicationManager.registerSessionCallback(new HandlerExecutor(mHandler),
                         mSession2TokenCallback);
-                if (Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-                    try {
-                        mNotificationListener.registerAsSystemService(
-                                mContext,
-                                new ComponentName(mContext, NotificationListener.class),
-                                UserHandle.USER_ALL);
-                    } catch (RemoteException e) {
-                        // Intra-process call, should never happen.
-                    }
+                try {
+                    mNotificationListener.registerAsSystemService(
+                            mContext,
+                            new ComponentName(mContext, NotificationListener.class),
+                            UserHandle.USER_ALL);
+                } catch (RemoteException e) {
+                    // Intra-process call, should never happen.
                 }
                 break;
             case PHASE_ACTIVITY_MANAGER_READY:
@@ -447,9 +443,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void notifyGlobalPrioritySessionActiveChanged() {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             boolean isGlobalPriorityActive = isGlobalPriorityActiveLocked();
             for (Set<MediaSessionRecordImpl> records : mUserEngagedSessionsForFgs.values()) {
@@ -552,6 +545,13 @@ public class MediaSessionService extends SystemService implements Monitor {
                 Log.d(TAG, "Unknown session changed playback type. Ignoring.");
                 return;
             }
+            Log.d(
+                    TAG,
+                    "onSessionPlaybackTypeChanged:"
+                            + " record="
+                            + record
+                            + " playbackType="
+                            + record.getVolumeTypeString());
             pushRemoteVolumeUpdateLocked(record.getUserId());
         }
     }
@@ -727,9 +727,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void addUserEngagedSession(MediaSessionRecordImpl mediaSessionRecord) {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             int uid = mediaSessionRecord.getUid();
             mUserEngagedSessionsForFgs.putIfAbsent(uid, new HashSet<>());
@@ -738,9 +735,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void removeUserEngagedSession(MediaSessionRecordImpl mediaSessionRecord) {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             int uid = mediaSessionRecord.getUid();
             Set<MediaSessionRecordImpl> mUidUserEngagedSessionsForFgs =
@@ -759,9 +753,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private void setFgsActiveIfSessionIsLinkedToNotification(
             MediaSessionRecordImpl mediaSessionRecord) {
         Log.d(TAG, "setFgsIfSessionIsLinkedToNotification: record=" + mediaSessionRecord);
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         if (!mediaSessionRecord.hasLinkedNotificationSupport()) {
             return;
         }
@@ -814,9 +805,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private void setFgsInactiveIfNoSessionIsLinkedToNotification(
             MediaSessionRecordImpl mediaSessionRecord) {
         Log.d(TAG, "setFgsIfNoSessionIsLinkedToNotification: record=" + mediaSessionRecord);
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         if (!mediaSessionRecord.hasLinkedNotificationSupport()) {
             return;
         }
@@ -894,7 +882,8 @@ public class MediaSessionService extends SystemService implements Monitor {
             int callingPid, int callingUid, String callingPackage, String reason) {
         final long token = Binder.clearCallingIdentity();
         try {
-            MediaServerUtils.enforcePackageName(mContext, callingPackage, callingUid);
+            callingPackage =
+                    MediaServerUtils.enforcePackageName(mContext, callingPackage, callingUid);
             if (targetUid != callingUid) {
                 boolean canAllowWhileInUse =
                         mActivityManagerInternal.canAllowWhileInUsePermissionInFgs(
@@ -1317,16 +1306,12 @@ public class MediaSessionService extends SystemService implements Monitor {
 
     private int getLongPressTimeoutMillis() {
         int longPressTimeoutMillis =
-                android.companion.virtualdevice.flags.Flags.viewconfigurationApis()
-                        ? ViewConfiguration.get(mContext).getLongPressTimeoutMillis()
-                        : ViewConfiguration.getLongPressTimeout();
+                ViewConfiguration.get(mContext).getLongPressTimeoutMillis();
         return longPressTimeoutMillis + /* Buffer for delayed delivery of key event */ 50;
     }
 
     private int getMultiPressTimeoutMillis() {
-        return android.companion.virtualdevice.flags.Flags.viewconfigurationApis()
-                ? ViewConfiguration.get(mContext).getMultiPressTimeoutMillis()
-                : ViewConfiguration.getMultiPressTimeout();
+        return ViewConfiguration.get(mContext).getMultiPressTimeoutMillis();
     }
 
     /**
@@ -1351,9 +1336,14 @@ public class MediaSessionService extends SystemService implements Monitor {
 
         private IOnVolumeKeyLongPressListener mOnVolumeKeyLongPressListener;
         private int mOnVolumeKeyLongPressListenerUid;
+        private IBinder.DeathRecipient mOnVolumeKeyLongPressListenerDeathRecipient;
 
         private IOnMediaKeyListener mOnMediaKeyListener;
         private int mOnMediaKeyListenerUid;
+        private IBinder.DeathRecipient mOnMediaKeyListenerDeathRecipient;
+
+        private final SessionManagerImpl.MediaKeyResultReceiverQueue mMediaKeyResultReceiverQueue =
+                new SessionManagerImpl.MediaKeyResultReceiverQueue(mHandler.getLooper());
 
         private boolean mAdaptivePlaybackEnabled;
 
@@ -1400,7 +1390,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventDispatchedListenerRecord cr =
                     mOnMediaKeyEventDispatchedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void addOnMediaKeyEventSessionChangedListenerLocked(
@@ -1415,6 +1407,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                 Log.w(TAG, "Failed to add listener", e);
                 mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
             }
+            if (Flags.pushMediaKeyEventSessionFromServiceOnAdd()) {
+                pushAddressedPlayerChangedLocked(listener);
+            }
         }
 
         public void removeOnMediaKeyEventSessionChangedListener(
@@ -1422,7 +1417,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventSessionChangedListenerRecord cr =
                     mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void dumpLocked(PrintWriter pw, String prefix) {
@@ -1692,7 +1689,7 @@ public class MediaSessionService extends SystemService implements Monitor {
             final int uid = Binder.getCallingUid();
             final long token = Binder.clearCallingIdentity();
             try {
-                MediaServerUtils.enforcePackageName(mContext, packageName, uid);
+                packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
                 int resolvedUserId = handleIncomingUser(pid, uid, userId, packageName);
                 if (cb == null) {
                     throw new IllegalArgumentException("Controller callback cannot be null");
@@ -1763,14 +1760,14 @@ public class MediaSessionService extends SystemService implements Monitor {
         }
 
         @Override
-        public MediaSession.Token getMediaKeyEventSession(final String packageName) {
+        public MediaSession.Token getMediaKeyEventSession(String packageName) {
             final int pid = Binder.getCallingPid();
             final int uid = Binder.getCallingUid();
             final UserHandle userHandle = UserHandle.getUserHandleForUid(uid);
             final int userId = userHandle.getIdentifier();
             final long token = Binder.clearCallingIdentity();
             try {
-                MediaServerUtils.enforcePackageName(mContext, packageName, uid);
+                packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
                 enforceMediaPermissions(packageName, pid, uid, userId);
 
                 MediaSessionRecordImpl record;
@@ -1794,14 +1791,14 @@ public class MediaSessionService extends SystemService implements Monitor {
         }
 
         @Override
-        public String getMediaKeyEventSessionPackageName(final String packageName) {
+        public String getMediaKeyEventSessionPackageName(String packageName) {
             final int pid = Binder.getCallingPid();
             final int uid = Binder.getCallingUid();
             final UserHandle userHandle = UserHandle.getUserHandleForUid(uid);
             final int userId = userHandle.getIdentifier();
             final long token = Binder.clearCallingIdentity();
             try {
-                MediaServerUtils.enforcePackageName(mContext, packageName, uid);
+                packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
                 enforceMediaPermissions(packageName, pid, uid, userId);
 
                 MediaSessionRecordImpl record;
@@ -2041,19 +2038,62 @@ public class MediaSessionService extends SystemService implements Monitor {
                                 + "to the global priority session.");
                         return;
                     }
+                    // TODO(b/535927965): Simplify this if/if/else logic when
+                    // enable_media_key_listener_fifo_queue flag is cleaned up.
                     if (!isGlobalPriorityActive) {
-                        if (mCurrentFullUserRecord.mOnMediaKeyListener != null) {
+                        FullUserRecord user = mCurrentFullUserRecord;
+                        if (user.mOnMediaKeyListener != null) {
                             if (DEBUG_KEY_EVENT) {
                                 Log.d(TAG, "Send " + keyEvent + " to the media key listener");
                             }
+                            Runnable drainQueueRunnable =
+                                    Flags.enableMediaKeyListenerFifoQueue()
+                                            ? user.mMediaKeyResultReceiverQueue::drain
+                                            : null;
+                            MediaKeyListenerResultReceiver receiver =
+                                    new MediaKeyListenerResultReceiver(
+                                            packageName,
+                                            pid,
+                                            uid,
+                                            asSystemService,
+                                            keyEvent,
+                                            needWakeLock,
+                                            drainQueueRunnable);
+                            if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                mHandler.post(
+                                        () -> user.mMediaKeyResultReceiverQueue.enqueue(receiver));
+                            }
                             try {
-                                mCurrentFullUserRecord.mOnMediaKeyListener.onMediaKey(keyEvent,
-                                        new MediaKeyListenerResultReceiver(packageName, pid, uid,
-                                                asSystemService, keyEvent, needWakeLock));
+                                user.mOnMediaKeyListener.onMediaKey(keyEvent, receiver);
                                 return;
                             } catch (RemoteException e) {
-                                Log.w(TAG, "Failed to send " + keyEvent
-                                        + " to the media key listener");
+                                Log.w(
+                                        TAG,
+                                        "Failed to send " + keyEvent + " to the media key listener",
+                                        e);
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    receiver.send(
+                                            MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                            /* resultData= */ null);
+                                    return;
+                                }
+                            } catch (RuntimeException e) {
+                                // TODO(b/535927965): Combine into catch (Exception e) when
+                                // enable_media_key_listener_fifo_queue flag is cleaned up.
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    Log.w(
+                                            TAG,
+                                            "Failed to send "
+                                                    + keyEvent
+                                                    + " to the media key listener",
+                                            e);
+                                    receiver.send(
+                                            MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                            /* resultData= */ null);
+                                    return;
+                                } else {
+                                    throw e;
+                                }
                             }
                         }
                     }
@@ -2174,7 +2214,7 @@ public class MediaSessionService extends SystemService implements Monitor {
         @Override
         public void addOnMediaKeyEventSessionChangedListener(
                 final IOnMediaKeyEventSessionChangedListener listener,
-                final String packageName) {
+                String packageName) {
             if (listener == null) {
                 Log.w(TAG, "addOnMediaKeyEventSessionChangedListener: listener is null, ignoring");
                 return;
@@ -2186,7 +2226,7 @@ public class MediaSessionService extends SystemService implements Monitor {
             final int userId = userHandle.getIdentifier();
             final long token = Binder.clearCallingIdentity();
             try {
-                MediaServerUtils.enforcePackageName(mContext, packageName, uid);
+                packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
                 enforceMediaPermissions(packageName, pid, uid, userId);
 
                 synchronized (mLock) {
@@ -2266,23 +2306,38 @@ public class MediaSessionService extends SystemService implements Monitor {
                         return;
                     }
 
+                    if (user.mOnVolumeKeyLongPressListener != null
+                            && user.mOnVolumeKeyLongPressListenerDeathRecipient != null) {
+                        try {
+                            user.mOnVolumeKeyLongPressListener.asBinder().unlinkToDeath(
+                                    user.mOnVolumeKeyLongPressListenerDeathRecipient,
+                                    /* flags= */ 0);
+                        } catch (Exception e) {
+                            // ignore
+                        }
+                    }
+
                     user.mOnVolumeKeyLongPressListener = listener;
                     user.mOnVolumeKeyLongPressListenerUid = uid;
+                    user.mOnVolumeKeyLongPressListenerDeathRecipient = null;
 
                     Log.d(TAG, "The volume key long-press listener "
                             + listener + " is set by " + getCallingPackageName(uid));
 
                     if (user.mOnVolumeKeyLongPressListener != null) {
+                        IBinder.DeathRecipient deathRecipient = new IBinder.DeathRecipient() {
+                            @Override
+                            public void binderDied() {
+                                synchronized (mLock) {
+                                    user.mOnVolumeKeyLongPressListener = null;
+                                    user.mOnVolumeKeyLongPressListenerDeathRecipient = null;
+                                }
+                            }
+                        };
                         try {
                             user.mOnVolumeKeyLongPressListener.asBinder().linkToDeath(
-                                    new IBinder.DeathRecipient() {
-                                        @Override
-                                        public void binderDied() {
-                                            synchronized (mLock) {
-                                                user.mOnVolumeKeyLongPressListener = null;
-                                            }
-                                        }
-                                    }, 0);
+                                    deathRecipient, /* flags= */ 0);
+                            user.mOnVolumeKeyLongPressListenerDeathRecipient = deathRecipient;
                         } catch (RemoteException e) {
                             Log.w(TAG, "Failed to set death recipient "
                                     + user.mOnVolumeKeyLongPressListener);
@@ -2323,23 +2378,44 @@ public class MediaSessionService extends SystemService implements Monitor {
                         return;
                     }
 
+                    if (user.mOnMediaKeyListener != null
+                            && user.mOnMediaKeyListenerDeathRecipient != null) {
+                        try {
+                            user.mOnMediaKeyListener.asBinder().unlinkToDeath(
+                                    user.mOnMediaKeyListenerDeathRecipient,
+                                    /* flags= */ 0);
+                        } catch (Exception e) {
+                            // ignore
+                        }
+                    }
+
                     user.mOnMediaKeyListener = listener;
                     user.mOnMediaKeyListenerUid = uid;
+                    user.mOnMediaKeyListenerDeathRecipient = null;
+                    if (Flags.enableMediaKeyListenerFifoQueue()) {
+                        mHandler.post(user.mMediaKeyResultReceiverQueue::flush);
+                    }
 
                     Log.d(TAG, "The media key listener " + user.mOnMediaKeyListener
                             + " is set by " + getCallingPackageName(uid));
 
                     if (user.mOnMediaKeyListener != null) {
+                        IBinder.DeathRecipient deathRecipient = new IBinder.DeathRecipient() {
+                            @Override
+                            public void binderDied() {
+                                synchronized (mLock) {
+                                    user.mOnMediaKeyListener = null;
+                                    user.mOnMediaKeyListenerDeathRecipient = null;
+                                }
+                                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                                    mHandler.post(user.mMediaKeyResultReceiverQueue::flush);
+                                }
+                            }
+                        };
                         try {
                             user.mOnMediaKeyListener.asBinder().linkToDeath(
-                                    new IBinder.DeathRecipient() {
-                                        @Override
-                                        public void binderDied() {
-                                            synchronized (mLock) {
-                                                user.mOnMediaKeyListener = null;
-                                            }
-                                        }
-                                    }, 0);
+                                    deathRecipient, /* flags= */ 0);
+                            user.mOnMediaKeyListenerDeathRecipient = deathRecipient;
                         } catch (RemoteException e) {
                             Log.w(TAG, "Failed to set death recipient " + user.mOnMediaKeyListener);
                             user.mOnMediaKeyListener = null;
@@ -2452,10 +2528,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                             asSystemService, stream, direction, flags, musicOnly);
                 } else if (isMute) {
                     if (down && keyEvent.getRepeatCount() == 0) {
-                        int muteDirection = mHasFeatureDesktop
-                                ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_TOGGLE_MUTE;
                         dispatchAdjustVolumeLocked(packageName, opPackageName, pid, uid,
-                                asSystemService, stream, muteDirection, flags, musicOnly);
+                                asSystemService, stream, AudioManager.ADJUST_TOGGLE_MUTE, flags,
+                                musicOnly);
                     }
                 }
             }
@@ -2514,9 +2589,7 @@ public class MediaSessionService extends SystemService implements Monitor {
                                     direction = AudioManager.ADJUST_LOWER;
                                     break;
                                 case KeyEvent.KEYCODE_VOLUME_MUTE:
-                                    direction = mHasFeatureDesktop
-                                            ? AudioManager.ADJUST_MUTE
-                                            : AudioManager.ADJUST_TOGGLE_MUTE;
+                                    direction = AudioManager.ADJUST_TOGGLE_MUTE;
                                     break;
                             }
                             record.adjustVolume(packageName, opPackageName, pid, uid,
@@ -2601,6 +2674,8 @@ public class MediaSessionService extends SystemService implements Monitor {
 
             synchronized (mLock) {
                 pw.println(mSessionsListeners.size() + " sessions listeners.");
+                pw.println("Remote volume controllers:");
+                mRemoteVolumeControllers.dump(pw, "  ");
                 pw.println("Global priority session is " + mGlobalPrioritySession);
                 if (mGlobalPrioritySession != null) {
                     mGlobalPrioritySession.dump(pw, "  ");
@@ -2711,7 +2786,7 @@ public class MediaSessionService extends SystemService implements Monitor {
                 // If they gave us a component name verify they own the
                 // package
                 packageName = componentName.getPackageName();
-                MediaServerUtils.enforcePackageName(mContext, packageName, uid);
+                packageName = MediaServerUtils.enforcePackageName(mContext, packageName, uid);
             }
             // Check that they can make calls on behalf of the user and get the final user id
             int resolvedUserId = handleIncomingUser(pid, uid, userId, packageName);
@@ -2795,9 +2870,7 @@ public class MediaSessionService extends SystemService implements Monitor {
 
             if (session != null
                     && session.getUid() != uid
-                    && (com.android.media.mediasession.flags.Flags.sessionlessVolKeyZeroCooldown()
-                            ? mAudioPlayerStateMonitor.isPlaybackActive(uid)
-                            : mAudioPlayerStateMonitor.hasUidPlayedAudioLast(uid))) {
+                    && mAudioPlayerStateMonitor.isPlaybackActive(uid)) {
                 // We ignore the chosen session so that volume events affect the local music stream
                 // instead. See b/275185436 and b/432003816 for details.
                 Log.d(TAG, "Ignoring session=" + session + " and adjusting suggestedStream="
@@ -3014,9 +3087,6 @@ public class MediaSessionService extends SystemService implements Monitor {
 
         @Override
         public void expireTempEngagedSessions() {
-            if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-                return;
-            }
             synchronized (mLock) {
                 for (Set<MediaSessionRecordImpl> uidSessions :
                         mUserEngagedSessionsForFgs.values()) {
@@ -3027,49 +3097,66 @@ public class MediaSessionService extends SystemService implements Monitor {
             }
         }
 
-        private class MediaKeyListenerResultReceiver extends ResultReceiver implements Runnable {
+        private class MediaKeyListenerResultReceiver extends ResultReceiver {
             private final String mPackageName;
             private final int mPid;
             private final int mUid;
             private final boolean mAsSystemService;
             private final KeyEvent mKeyEvent;
             private final boolean mNeedWakeLock;
-            private boolean mHandled;
+            private final Runnable mDrainQueueRunnable;
+            private final Runnable mTimeoutExpiredRunnable;
+            private boolean mIsComplete;
+            private boolean mIsHandledResult;
 
-            private MediaKeyListenerResultReceiver(String packageName, int pid, int uid,
-                    boolean asSystemService, KeyEvent keyEvent, boolean needWakeLock) {
+            private MediaKeyListenerResultReceiver(
+                    String packageName,
+                    int pid,
+                    int uid,
+                    boolean asSystemService,
+                    KeyEvent keyEvent,
+                    boolean needWakeLock,
+                    Runnable drainQueueRunnable) {
                 super(mHandler);
-                mHandler.postDelayed(this, MEDIA_KEY_LISTENER_TIMEOUT);
                 mPackageName = packageName;
                 mPid = pid;
                 mUid = uid;
                 mAsSystemService = asSystemService;
                 mKeyEvent = keyEvent;
                 mNeedWakeLock = needWakeLock;
-            }
-
-            @Override
-            public void run() {
-                Log.d(TAG, "The media key listener is timed-out for " + mKeyEvent);
-                dispatchMediaKeyEvent();
+                mDrainQueueRunnable = drainQueueRunnable;
+                mTimeoutExpiredRunnable =
+                        () -> {
+                            Log.d(TAG, "The media key listener timed out for " + mKeyEvent);
+                            onReceiveResult(
+                                    MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                    /* resultData= */ null);
+                        };
+                mHandler.postDelayed(mTimeoutExpiredRunnable, MEDIA_KEY_LISTENER_TIMEOUT);
             }
 
             @Override
             protected void onReceiveResult(int resultCode, Bundle resultData) {
-                if (resultCode == MediaSessionManager.RESULT_MEDIA_KEY_HANDLED) {
-                    mHandled = true;
-                    mHandler.removeCallbacks(this);
+                if (mIsComplete) {
                     return;
                 }
-                dispatchMediaKeyEvent();
+                mIsComplete = true;
+                mIsHandledResult = (resultCode == MediaSessionManager.RESULT_MEDIA_KEY_HANDLED);
+                mHandler.removeCallbacks(mTimeoutExpiredRunnable);
+
+                if (Flags.enableMediaKeyListenerFifoQueue()) {
+                    mDrainQueueRunnable.run();
+                } else {
+                    if (!mIsHandledResult) {
+                        dispatchMediaKeyEvent();
+                    }
+                }
             }
 
             private void dispatchMediaKeyEvent() {
-                if (mHandled) {
+                if (mIsHandledResult) {
                     return;
                 }
-                mHandled = true;
-                mHandler.removeCallbacks(this);
                 synchronized (mLock) {
                     if (isGlobalPriorityActiveLocked()) {
                         dispatchMediaKeyEventLocked(mPackageName, mPid, mUid, mAsSystemService,
@@ -3078,6 +3165,56 @@ public class MediaSessionService extends SystemService implements Monitor {
                         mMediaKeyEventHandler.handleMediaKeyEventLocked(mPackageName, mPid, mUid,
                                 mAsSystemService, mKeyEvent, mNeedWakeLock);
                     }
+                }
+            }
+        }
+
+        private static final class MediaKeyResultReceiverQueue {
+            private final ArrayDeque<MediaKeyListenerResultReceiver> mQueue = new ArrayDeque<>();
+            private final Looper mExpectedLooper;
+
+            private MediaKeyResultReceiverQueue(Looper expectedLooper) {
+                mExpectedLooper = expectedLooper;
+            }
+
+            private void enqueue(MediaKeyListenerResultReceiver receiver) {
+                slogWtfIfWrongThread();
+                mQueue.add(receiver);
+            }
+
+            private void drain() {
+                slogWtfIfWrongThread();
+                for (MediaKeyListenerResultReceiver head = mQueue.peek();
+                        head != null && head.mIsComplete;
+                        head = mQueue.peek()) {
+                    mQueue.poll();
+                    head.dispatchMediaKeyEvent();
+                }
+            }
+
+            private void flush() {
+                slogWtfIfWrongThread();
+                while (!mQueue.isEmpty()) {
+                    MediaKeyListenerResultReceiver head = mQueue.peek();
+                    if (head.mIsComplete) {
+                        drain();
+                    } else {
+                        head.onReceiveResult(
+                                MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
+                                /* resultData= */ null);
+                    }
+                }
+            }
+
+            private void slogWtfIfWrongThread() {
+                if (!mExpectedLooper.isCurrentThread()) {
+                    Slog.wtfStack(
+                            TAG,
+                            "Wrong thread! Expected "
+                                    + mExpectedLooper.getThread().getName()
+                                    + " but was "
+                                    + Thread.currentThread().getName()
+                                    + ".");
                 }
             }
         }

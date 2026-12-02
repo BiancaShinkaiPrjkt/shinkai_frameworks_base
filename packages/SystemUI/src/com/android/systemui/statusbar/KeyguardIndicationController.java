@@ -31,7 +31,6 @@ import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FACE_NOT
 import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FACE_NOT_RECOGNIZED;
 import static com.android.keyguard.KeyguardUpdateMonitor.BIOMETRIC_HELP_FINGERPRINT_NOT_RECOGNIZED;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
-import static com.android.systemui.Flags.showLockedByYourWatchKeyguardIndicator;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.IMPORTANT_MSG_MIN_DURATION;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ADAPTIVE_AUTH;
 import static com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController.INDICATION_TYPE_ALIGNMENT;
@@ -112,7 +111,6 @@ import com.android.systemui.dock.DockManager;
 import com.android.systemui.keyguard.KeyguardIndication;
 import com.android.systemui.keyguard.KeyguardIndicationRotateTextViewController;
 import com.android.systemui.keyguard.ScreenLifecycle;
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags;
 import com.android.systemui.keyguard.util.IndicationHelper;
 import com.android.systemui.log.core.LogLevel;
@@ -128,6 +126,7 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor;
 import com.android.systemui.util.AlarmTimeout;
 import com.android.systemui.util.concurrency.DelayableExecutor;
+import com.android.systemui.util.kotlin.DisposableHandles;
 import com.android.systemui.util.wakelock.SettableWakeLock;
 import com.android.systemui.util.wakelock.WakeLock;
 
@@ -181,6 +180,7 @@ public class KeyguardIndicationController {
     private ViewGroup mIndicationArea;
     private KeyguardIndicationTextView mTopIndicationView;
     private KeyguardIndicationTextView mLockScreenIndicationView;
+    private final DisposableHandles mIndicationAreaDisposables;
     private final IBatteryStats mBatteryInfo;
     private final SettableWakeLock mWakeLock;
     private final DockManager mDockManager;
@@ -200,10 +200,9 @@ public class KeyguardIndicationController {
     public KeyguardIndicationRotateTextViewController mRotateTextViewController;
     private BroadcastReceiver mBroadcastReceiver;
     private StatusBarKeyguardViewManager mStatusBarKeyguardViewManager;
-    private KeyguardInteractor mKeyguardInteractor;
     private final BiometricMessageInteractor mBiometricMessageInteractor;
-    private DeviceEntryFingerprintAuthInteractor mDeviceEntryFingerprintAuthInteractor;
-    private DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
+    private final DeviceEntryFingerprintAuthInteractor mDeviceEntryFingerprintAuthInteractor;
+    private final DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
     private final UserLogoutInteractor mUserLogoutInteractor;
     private String mPersistentUnlockMessage;
     private String mAlignmentIndication;
@@ -344,7 +343,6 @@ public class KeyguardIndicationController {
             BouncerMessageInteractor bouncerMessageInteractor,
             IndicationHelper indicationHelper,
             DeviceEntryBiometricSettingsInteractor deviceEntryBiometricSettingsInteractor,
-            KeyguardInteractor keyguardInteractor,
             BiometricMessageInteractor biometricMessageInteractor,
             DeviceEntryFingerprintAuthInteractor deviceEntryFingerprintAuthInteractor,
             DeviceEntryFaceAuthInteractor deviceEntryFaceAuthInteractor,
@@ -361,6 +359,7 @@ public class KeyguardIndicationController {
         mWakeLock = new SettableWakeLock(
                 wakeLockBuilder.setTag("Doze:KeyguardIndication").build(), TAG);
         mBatteryInfo = iBatteryStats;
+        mIndicationAreaDisposables = new DisposableHandles();
         mUserManager = userManager;
         mExecutor = executor;
         mBackgroundExecutor = bgExecutor;
@@ -378,7 +377,6 @@ public class KeyguardIndicationController {
         mBouncerMessageInteractor = bouncerMessageInteractor;
         mIndicationHelper = indicationHelper;
         mDeviceEntryBiometricSettingsInteractor = deviceEntryBiometricSettingsInteractor;
-        mKeyguardInteractor = keyguardInteractor;
         mBiometricMessageInteractor = biometricMessageInteractor;
         mDeviceEntryFingerprintAuthInteractor = deviceEntryFingerprintAuthInteractor;
         mDeviceEntryFaceAuthInteractor = deviceEntryFaceAuthInteractor;
@@ -444,9 +442,7 @@ public class KeyguardIndicationController {
      */
     public void onConfigurationChanged() {
         // Get new text color in case theme has changed
-        if (Flags.indicationTextA11yFix()) {
-            setIndicationColorToThemeColor();
-        }
+        setIndicationColorToThemeColor();
     }
 
     public void setIndicationArea(ViewGroup indicationArea) {
@@ -454,12 +450,7 @@ public class KeyguardIndicationController {
         mTopIndicationView = indicationArea.findViewById(R.id.keyguard_indication_text);
         mLockScreenIndicationView = indicationArea.findViewById(
                 R.id.keyguard_indication_text_bottom);
-        if (Flags.indicationTextA11yFix()) {
-            setIndicationColorToThemeColor();
-        } else {
-            setIndicationTextColor(mTopIndicationView != null
-                    ? mTopIndicationView.getTextColors() : ColorStateList.valueOf(Color.WHITE));
-        }
+        setIndicationColorToThemeColor();
         if (mRotateTextViewController != null) {
             mRotateTextViewController.destroy();
         }
@@ -485,17 +476,25 @@ public class KeyguardIndicationController {
             mBroadcastDispatcher.registerReceiver(mBroadcastReceiver, intentFilter);
         }
 
-        collectFlow(mIndicationArea,
+        mIndicationAreaDisposables.add(collectFlow(mIndicationArea,
                 mBiometricMessageInteractor.getCoExFaceAcquisitionMsgIdsToShow(),
-                mCoExAcquisitionMsgIdsToShowCallback);
-        collectFlow(mIndicationArea, mDeviceEntryFingerprintAuthInteractor.isEngaged(),
-                mIsFingerprintEngagedCallback);
-        collectFlow(mIndicationArea,
+                mCoExAcquisitionMsgIdsToShowCallback));
+        mIndicationAreaDisposables.add(collectFlow(mIndicationArea,
+                mDeviceEntryFingerprintAuthInteractor.isEngaged(),
+                mIsFingerprintEngagedCallback));
+        mIndicationAreaDisposables.add(collectFlow(mIndicationArea,
                 mUserLogoutInteractor.isPolicyManagerLogoutEnabled(),
-                mIsPolicyManagerLogoutEnabledCallback);
-        collectFlow(mIndicationArea,
+                mIsPolicyManagerLogoutEnabledCallback));
+        mIndicationAreaDisposables.add(collectFlow(mIndicationArea,
                 mDeviceEntryBiometricSettingsInteractor.getAuthenticationFlags(),
-                mDeviceEntryBiometricSettingsInteractorCallback);
+                mDeviceEntryBiometricSettingsInteractorCallback));
+    }
+
+    public void dispose() {
+        mIndicationAreaDisposables.dispose();
+        if (mRotateTextViewController != null) {
+            mRotateTextViewController.destroy();
+        }
     }
 
     @NonNull
@@ -505,13 +504,15 @@ public class KeyguardIndicationController {
     }
 
     /**
-     * Cleanup
+     * Cleanup for tests only
      */
+    @VisibleForTesting
     public void destroy() {
         mHandler.removeCallbacksAndMessages(null);
         mHideBiometricMessageHandler.cancel();
         mHideTransientMessageHandler.cancel();
         mBroadcastDispatcher.unregisterReceiver(mBroadcastReceiver);
+        dispose();
     }
 
     public String getPowerChargingString() {
@@ -567,15 +568,13 @@ public class KeyguardIndicationController {
         updateLockScreenLogoutView();
         updateLockScreenPersistentUnlockMsg();
         updateLockScreenAdaptiveAuthMsg(userId);
-        if (showLockedByYourWatchKeyguardIndicator()) {
-            updateLockScreenWatchDisconnectedMsg(userId);
-        }
+        updateLockScreenWatchDisconnectedMsg(userId);
         if (secureLockDevice()) {
             updateLockScreenSecureLockDeviceMsg();
         }
-        updateClickToUnlockMsg();
         updatePressEnterToUnlockMsg();
         updatePressKeyToUnlockMsg();
+        updateClickToUnlockMsg();
     }
 
     private void updateOrganizedOwnedDevice() {
@@ -997,13 +996,13 @@ public class KeyguardIndicationController {
         mIndicationArea.setVisibility(visible ? VISIBLE : GONE);
         if (visible) {
             // If this is called after an error message was already shown, we should not clear it.
-            // Otherwise the error message won't be shown
+            // Otherwise, the error message won't be shown.
             if (!mHideTransientMessageHandler.isScheduled()) {
                 hideTransientIndication();
             }
             updateDeviceEntryIndication(false);
         } else {
-            // If we unlock and return to keyguard quickly, previous error should not be shown
+            // If we unlock and return to keyguard quickly, previous error should not be shown.
             hideTransientIndication();
         }
     }
@@ -1026,7 +1025,7 @@ public class KeyguardIndicationController {
     }
 
     /**
-     * Sets if the device is plugged in
+     * Sets if the device is plugged in.
      */
     @VisibleForTesting
     void setPowerPluggedIn(boolean plugged) {
@@ -1467,14 +1466,6 @@ public class KeyguardIndicationController {
         mInitialTextColorState = wallpaperTextColor();
     }
 
-    /**
-     * @deprecated Use {@link #setIndicationColorToThemeColor}
-     */
-    @Deprecated
-    private void setIndicationTextColor(ColorStateList color) {
-        mInitialTextColorState = color;
-    }
-
     protected class BaseKeyguardCallback extends KeyguardUpdateMonitorCallback {
         @Override
         public void onTimeChanged() {
@@ -1574,12 +1565,22 @@ public class KeyguardIndicationController {
             final boolean isUnlockWithFingerprintPossible = canUnlockWithFingerprint();
             final boolean isCoExFaceAcquisitionMessage =
                     faceAuthSoftError && isUnlockWithFingerprintPossible;
-            if (isCoExFaceAcquisitionMessage && !mCoExFaceAcquisitionMsgIdsToShow.contains(msgId)) {
-                mKeyguardLogger.logBiometricMessage(
-                        "skipped showing help message due to co-ex logic",
-                        msgId,
-                        helpString);
-            } else if (mStatusBarKeyguardViewManager.isBouncerShowing()) {
+            if (isCoExFaceAcquisitionMessage) {
+                if (mCoExFaceAcquisitionMsgIdsToShow == null) {
+                    // don't short circuit, but log a message
+                    mKeyguardLogger.logBiometricMessage(
+                            "mCoExFaceAcquisitionMsgIdsToShow wasn't initialized yet",
+                            msgId,
+                            helpString);
+                } else if (!mCoExFaceAcquisitionMsgIdsToShow.contains(msgId)) {
+                    mKeyguardLogger.logBiometricMessage(
+                            "skipped showing help message due to co-ex logic",
+                            msgId,
+                            helpString);
+                    return;
+                }
+            }
+            if (mStatusBarKeyguardViewManager.isBouncerShowing()) {
                 if (biometricSourceType == FINGERPRINT && !fpAuthFailed) {
                     mBouncerMessageInteractor.setFingerprintAcquisitionMessage(helpString);
                 } else if (faceAuthSoftError) {

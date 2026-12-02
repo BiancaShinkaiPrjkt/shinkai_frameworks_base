@@ -15,6 +15,7 @@
  */
 package com.android.systemui.statusbar.policy.dagger
 
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.res.Resources
 import android.hardware.devicestate.DeviceStateManager
@@ -43,6 +44,8 @@ import com.android.systemui.statusbar.connectivity.AccessPointControllerImpl
 import com.android.systemui.statusbar.connectivity.NetworkController
 import com.android.systemui.statusbar.connectivity.NetworkControllerImpl
 import com.android.systemui.statusbar.connectivity.WifiPickerTrackerFactory
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProviderImpl
 import com.android.systemui.statusbar.phone.ConfigurationControllerImpl
 import com.android.systemui.statusbar.phone.ConfigurationForwarder
 import com.android.systemui.statusbar.policy.BatteryControllerLogger
@@ -180,6 +183,9 @@ interface StatusBarPolicyModule {
     @Binds fun provideNetworkController(controllerImpl: NetworkControllerImpl): NetworkController
 
     /**  */
+    @Binds fun provideMobileContextProvider(impl: MobileContextProviderImpl): MobileContextProvider
+
+    /**  */
     @Binds
     fun provideNextAlarmController(controllerImpl: NextAlarmControllerImpl): NextAlarmController
 
@@ -268,7 +274,9 @@ interface StatusBarPolicyModule {
             userManager: UserManager,
             userTracker: UserTracker,
             @Main mainExecutor: Executor,
+            @Background bgExecutor: Executor,
             wifiPickerTrackerFactory: WifiPickerTrackerFactory,
+            devicePolicyManager: DevicePolicyManager,
         ): AccessPointControllerImpl {
             val controller =
                 AccessPointControllerImpl(
@@ -276,7 +284,9 @@ interface StatusBarPolicyModule {
                     userManager,
                     userTracker,
                     mainExecutor,
+                    bgExecutor,
                     wifiPickerTrackerFactory,
+                    devicePolicyManager,
                 )
             controller.init()
             return controller

@@ -18,6 +18,7 @@ package android.app;
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -64,7 +65,7 @@ public class Application extends ContextWrapper implements ComponentCallbacks2 {
     private final ComponentCallbacksController mCallbacksController =
             new ComponentCallbacksController();
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     @android.ravenwood.annotation.RavenwoodRemove(blockedBy = LoadedApk.class)
     public LoadedApk mLoadedApk;
@@ -211,8 +212,8 @@ public class Application extends ContextWrapper implements ComponentCallbacks2 {
 
         /**
          * Called when the Activity configuration was changed.
-         * @hide
          */
+        @Hide
         default void onActivityConfigurationChanged(@NonNull Activity activity) {
         }
 
@@ -347,9 +348,7 @@ public class Application extends ContextWrapper implements ComponentCallbacks2 {
 
     // ------------------ Internal API ------------------
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     /* package */ final void attach(Context context) {
         attachBaseContext(context);
@@ -629,10 +628,10 @@ public class Application extends ContextWrapper implements ComponentCallbacks2 {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     @android.ravenwood.annotation.RavenwoodIgnore(blockedBy = AutofillManager.class)
-    public AutofillManager.AutofillClient getAutofillClient() {
+    public final AutofillManager.AutofillClient getAutofillClient() {
         final AutofillManager.AutofillClient client = super.getAutofillClient();
         if (client != null) {
             return client;

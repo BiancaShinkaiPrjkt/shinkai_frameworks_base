@@ -70,6 +70,26 @@ public class WifiIcons {
         }
     }
 
+    public static int[] getWifiConnectionStrengthBasedOnFlag() {
+        if (newStatusBarIcons()) {
+            return new int[] {
+                R.string.accessibility_no_wifi,
+                R.string.accessibility_wifi_one_bar,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_signal_full
+            };
+        } else {
+            return new int[] {
+                R.string.accessibility_no_wifi,
+                R.string.accessibility_wifi_one_bar,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_three_bars,
+                R.string.accessibility_wifi_signal_full
+            };
+        }
+    }
+
     public static final int[] WIFI_NO_INTERNET_ICONS = getErrorIconsBasedOnFlag();
 
     private static int [] getErrorIconsBasedOnFlag() {
@@ -118,7 +138,7 @@ public class WifiIcons {
             "Wi-Fi Icons",
             WifiIcons.WIFI_SIGNAL_STRENGTH,
             WifiIcons.QS_WIFI_SIGNAL_STRENGTH,
-            AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH,
+            WifiIcons.getWifiConnectionStrengthBasedOnFlag(),
             WifiIcons.WIFI_NO_NETWORK,
             WifiIcons.QS_WIFI_NO_NETWORK,
             WifiIcons.WIFI_NO_NETWORK,

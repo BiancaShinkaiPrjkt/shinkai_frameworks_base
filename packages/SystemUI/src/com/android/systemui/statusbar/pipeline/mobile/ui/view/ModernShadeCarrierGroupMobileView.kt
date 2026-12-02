@@ -37,10 +37,11 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierG
 import com.android.systemui.util.AutoMarqueeTextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-interface ModernShadeCarrierGroupMobileViewBinding {
+interface ModernShadeCarrierGroupMobileViewBinding : DisposableHandle {
     fun setStyleAndTint(@StyleRes style: Int, fgColor: Int, bgColor: Int)
 }
 
@@ -57,6 +58,10 @@ class ModernShadeCarrierGroupMobileView(context: Context, attrs: AttributeSet?) 
     private var pendingStyle: Int? = null
     private var pendingFgColor: Int? = null
     private var pendingBgColor: Int? = null
+
+    fun cleanUp() {
+        binding.dispose()
+    }
 
     /**
      * Update the appearance of the mobile carrier group. The text itself can use the text
@@ -132,6 +137,10 @@ class ModernShadeCarrierGroupMobileView(context: Context, attrs: AttributeSet?) 
                                 iconView.setStaticDrawableColor(fgColor, bgColor)
                                 shadeCarrierBinding.setTextAppearance(style)
                             }
+
+                            override fun dispose() {
+                                shadeCarrierBinding.dispose()
+                            }
                         }
                     )
                 }
@@ -197,6 +206,10 @@ class ModernShadeCarrierGroupMobileView(context: Context, attrs: AttributeSet?) 
                             override fun setStyleAndTint(style: Int, fgColor: Int, bgColor: Int) {
                                 iconView.setStaticDrawableColor(fgColor, bgColor)
                                 shadeCarrierBinding.setTextAppearance(style)
+                            }
+
+                            override fun dispose() {
+                                shadeCarrierBinding.dispose()
                             }
                         }
                     )

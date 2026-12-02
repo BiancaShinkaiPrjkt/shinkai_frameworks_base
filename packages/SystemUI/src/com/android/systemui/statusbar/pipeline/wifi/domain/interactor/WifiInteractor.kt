@@ -72,6 +72,9 @@ interface WifiInteractor {
     /** True if Dual-Wi-Fi (secondary STA) or Wi-Fi + Mobile Data Boost is active. */
     val isAccelerated: Flow<Boolean>
         get() = kotlinx.coroutines.flow.flowOf(false)
+
+    /** True if auto-join is restricted to a subscription ID. */
+    val isWifiRestricted: Flow<Boolean>
 }
 
 @SysUISingleton
@@ -132,6 +135,8 @@ constructor(
         ) { secondaryNetworks, cellularBoost ->
             cellularBoost || secondaryNetworks.any { it is WifiNetworkModel.Active }
         }
+
+    override val isWifiRestricted: Flow<Boolean> = wifiRepository.isWifiRestricted
 
     private fun anyNonMatchingNetworkExists(
         currentNetwork: WifiNetworkModel.Active,

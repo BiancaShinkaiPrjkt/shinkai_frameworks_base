@@ -22,7 +22,8 @@ import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.os.BatteryManager.EXTRA_PRESENT;
 
 import static com.android.settingslib.fuelgauge.BatterySaverLogging.SAVER_ENABLED_QS;
-import static com.android.systemui.util.DumpUtilsKt.asIndenting;
+import static com.android.systemui.dump.util.DumpUtilsKt.asIndenting;
+import static com.android.systemui.statusbar.pipeline.battery.shared.BatteryValuesKt.BATTERY_FULL;
 
 import android.annotation.WorkerThread;
 import android.content.BroadcastReceiver;
@@ -49,6 +50,7 @@ import com.android.settingslib.fuelgauge.BatterySaverUtils;
 import com.android.settingslib.fuelgauge.Estimate;
 import com.android.settingslib.utils.PowerUtil;
 import com.android.systemui.Dumpable;
+import com.android.systemui.Flags;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -58,6 +60,10 @@ import com.android.systemui.demomode.DemoModeController;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.power.EnhancedEstimates;
 import com.android.systemui.util.Assert;
+
+import dagger.Lazy;
+
+import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
@@ -84,6 +90,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     private static final Uri FLIPENDO_STATE_URI =
             Uri.parse("content://" + FLIPENDO_AUTHORITY + "/" + FLIPENDO_STATE_METHOD);
 
+    private final Lazy<BatteryEstimateProvider> mEstimateProvider;
     private final EnhancedEstimates mEstimates;
     protected final BroadcastDispatcher mBroadcastDispatcher;
     protected final ArrayList<BatteryController.BatteryStateChangeCallback>
@@ -106,6 +113,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     private boolean mCharged;
     protected boolean mPowerSave;
     private boolean mAodPowerSave;
+    private boolean mForceNightModePowerSave;
     private boolean mWirelessCharging;
     private boolean mIsBatteryDefender = false;
     private boolean mIsIncompatibleCharging = false;
@@ -119,10 +127,16 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     private boolean mFetchingEstimate = false;
 
+    // We can get updates more often than when a full % drops (level + scale) which can cause
+    // increase in callback churn for no reason. Don't send callback updates if the values
+    // haven't actually changed.
+    @Nullable
+    private BatteryState mPreviouslyReportedState = null;
+
     // Use AtomicReference because we may request it from a different thread
     // Use WeakReference because we are keeping a reference to an Expandable that's not as long
     // lived as this controller.
-    private AtomicReference<WeakReference<Expandable>> mPowerSaverStartExpandable =
+    private final AtomicReference<WeakReference<Expandable>> mPowerSaverStartExpandable =
             new AtomicReference<>();
 
     @VisibleForTesting
@@ -134,6 +148,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
             DemoModeController demoModeController,
             DumpManager dumpManager,
             BatteryControllerLogger logger,
+            Lazy<BatteryEstimateProvider> estimateProvider,
             @Main Handler mainHandler,
             @Background Handler bgHandler) {
         mContext = context;
@@ -152,6 +167,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                         updateExtremeSaver();
                     }
                 };
+        mEstimateProvider = estimateProvider;
         mLogger.logBatteryControllerInstance(this);
     }
 
@@ -214,6 +230,10 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         ipw.println(mPowerSave);
         ipw.print("mIsExtremeSaver=");
         ipw.println(mIsExtremeSaver);
+        ipw.print("mAodPowerSave=");
+        ipw.println(mAodPowerSave);
+        ipw.print("mForceNightModePowerSave=");
+        ipw.println(mForceNightModePowerSave);
         ipw.print("mStateUnknown=");
         ipw.println(mStateUnknown);
         ipw.println("Callbacks:------------------");
@@ -281,9 +301,17 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                 return;
             }
             mHasReceivedBattery = true;
-            mLevel = (int) (100f
+
+            // Prevent divide-by-0 errors
+            int maximumLevel = intent.getIntExtra(BatteryManager.EXTRA_SCALE, BATTERY_FULL);
+            if (maximumLevel <= 0) {
+                maximumLevel = BATTERY_FULL;
+            }
+
+            mLevel = BATTERY_FULL
                     * intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
-                    / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+                    / maximumLevel;
+
             int previousPluggedChargingSource = mPluggedChargingSource;
             mPluggedChargingSource = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             mPluggedIn = mPluggedChargingSource != 0;
@@ -352,7 +380,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                     if (!mTestMode) return;
 
                     mCurrentLevel += mIncrement;
-                    if (mCurrentLevel == 100) {
+                    if (mCurrentLevel == BATTERY_FULL) {
                         mIncrement *= -1;
                     }
                     mMainHandler.postDelayed(this, 200);
@@ -386,6 +414,8 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     @Override
     public boolean isExtremeSaverOn() {
         return mIsExtremeSaver;
+    public boolean isForceNightModePowerSave() {
+        return mForceNightModePowerSave;
     }
 
     @Override
@@ -445,6 +475,24 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     private void updateEstimateInBackground() {
+        if (Flags.batteryChangeReportDeduplication()) {
+            if (mEstimates.isHybridNotificationEnabled()) {
+                mEstimateProvider.get().getEstimate(estimate -> {
+                    synchronized (mEstimateLock) {
+                        mEstimate = estimate;
+                    }
+                    mMainHandler.post(this::notifyEstimateFetchCallbacks);
+                    return Unit.INSTANCE;
+                });
+            } else {
+                synchronized (mEstimateLock) {
+                    mEstimate = null;
+                }
+                mMainHandler.post(this::notifyEstimateFetchCallbacks);
+            }
+            return;
+        }
+
         if (mFetchingEstimate) {
             // Already dispatched a fetch. It will notify all listeners when finished
             return;
@@ -477,6 +525,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     @WorkerThread
     @GuardedBy("mEstimateLock")
+    @Deprecated
     private void updateEstimate() {
         Assert.isNotMainThread();
         // if the estimate has been cached we can just use that, otherwise get a new one and
@@ -515,12 +564,24 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     private void setPowerSave(boolean powerSave) {
-        if (powerSave == mPowerSave) return;
-        mPowerSave = powerSave;
+        // Power saving setting for policies (i.e. AOD and force night mode) might be different
+        // from PowerManager power saving mode.
+        PowerSaveState aodState = mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD);
+        boolean aodPowerSave = aodState.batterySaverEnabled;
 
-        // AOD power saving setting might be different from PowerManager power saving mode.
-        PowerSaveState state = mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD);
-        mAodPowerSave = state.batterySaverEnabled;
+        PowerSaveState nightModeState =
+                mPowerManager.getPowerSaveState(PowerManager.ServiceType.NIGHT_MODE);
+        boolean forceNightModePowerSave = nightModeState.batterySaverEnabled;
+
+        if (powerSave == mPowerSave
+                && aodPowerSave == mAodPowerSave
+                && forceNightModePowerSave == mForceNightModePowerSave) {
+            return;
+        }
+
+        mPowerSave = powerSave;
+        mAodPowerSave = aodPowerSave;
+        mForceNightModePowerSave = forceNightModePowerSave;
 
         firePowerSaveChanged();
     }
@@ -537,6 +598,14 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     protected void fireBatteryLevelChanged() {
+        if (Flags.batteryChangeReportDeduplication()) {
+            BatteryState newState = new BatteryState(mLevel, mPluggedIn, mCharging);
+            if (newState.equals(mPreviouslyReportedState)) {
+                return;
+            }
+            mPreviouslyReportedState = newState;
+        }
+
         mLogger.logBatteryLevelChangedCallback(mLevel, mPluggedIn, mCharging);
         dispatchSafeChange(
                 (callback) -> callback.onBatteryLevelChanged(mLevel, mPluggedIn, mCharging));
@@ -574,7 +643,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         String defender = args.getString("defender");
         String incompatible = args.getString("incompatible");
         if (level != null) {
-            mLevel = Math.min(Math.max(Integer.parseInt(level), 0), 100);
+            mLevel = Math.min(Math.max(Integer.parseInt(level), 0), BATTERY_FULL);
         }
         if (plugged != null) {
             mPluggedIn = Boolean.parseBoolean(plugged);
@@ -620,4 +689,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     public boolean isChargingSourceDock() {
         return mPluggedChargingSource == BatteryManager.BATTERY_PLUGGED_DOCK;
     }
+
+    /** Represents recorded battery state. */
+    private record BatteryState(int level, boolean pluggedIn, boolean charging) {}
 }
