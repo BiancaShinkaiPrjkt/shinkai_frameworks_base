@@ -167,6 +167,8 @@ import com.android.server.utils.WatchedLongSparseArray;
 import com.android.server.utils.WatchedSparseBooleanArray;
 import com.android.server.utils.WatchedSparseIntArray;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.server.wm.AxSandboxService;
 import com.android.server.LocalServices;
 import android.app.ActivityManagerInternal;
@@ -531,7 +533,9 @@ public class ComputerEngine implements Computer {
 
         if (targetPackage == null) return false;
 
-        if (!AxSandboxService.get().isPackageHidden(targetPackage, targetUserId)) return false;
+        final boolean sandboxHidden = AxSandboxService.get().isPackageHidden(targetPackage, targetUserId);
+        final boolean hmaEnabled = HideAppListPolicy.isEnabled();
+        if (!sandboxHidden && !hmaEnabled) return false;
 
         if (PACKAGES_SHOULD_NOT_HIDE.contains(targetPackage)) return false;
 
@@ -557,11 +561,19 @@ public class ComputerEngine implements Computer {
 
         if (PACKAGES_SHOULD_NOT_HIDE.contains(callingPkg)) return false;
 
-        if (AxSandboxService.BLACKLISTED_PACKAGES.contains(callingPkg)) return false;
-
         if (callingPkg.equals(targetPackage)) return false;
 
-        return true;
+        if (sandboxHidden && !AxSandboxService.BLACKLISTED_PACKAGES.contains(callingPkg)) {
+            return true;
+        }
+
+        if (hmaEnabled) {
+            final PackageStateInternal targetPs = mSettings.getPackage(targetPackage);
+            final boolean targetIsSystem = targetPs != null && targetPs.isSystem();
+            return HideAppListPolicy.shouldHidePackage(callingPkg, targetPackage, targetIsSystem);
+        }
+
+        return false;
     }
 
     private static final int SPOOF_INSTALL_DISABLED = 0;

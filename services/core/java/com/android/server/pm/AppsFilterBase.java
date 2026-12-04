@@ -37,6 +37,8 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.function.QuadFunction;
 import com.android.server.om.OverlayReferenceMapper;
@@ -413,7 +415,7 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
 
     public static boolean shouldHideFromUid(@NonNull Computer snapshot, int callingUid,
             @Nullable String targetPackageName) {
-        if (!isHiddenPackage(targetPackageName)) {
+        if (!HideAppListPolicy.isEnabled() && !isHiddenPackage(targetPackageName)) {
             return false;
         }
         final int callingAppId = UserHandle.getAppId(callingUid);
@@ -424,7 +426,40 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                 snapshot.getPackageOrSharedUser(callingAppId);
         final Object callingSetting = p == null ? null
                 : (p.first != null ? p.first : p.second);
-        return !canAccessHiddenPackages(snapshot, callingUid, callingSetting);
+        if (canAccessHiddenPackages(snapshot, callingUid, callingSetting)) {
+            return false;
+        }
+        if (isHiddenPackage(targetPackageName)) {
+            return true;
+        }
+        final PackageStateInternal targetPs = targetPackageName == null
+                ? null : snapshot.getPackageStateInternal(targetPackageName);
+        final boolean targetIsSystem = targetPs != null && targetPs.isSystem();
+        return shouldHideByUserPolicy(callingSetting, targetPackageName, targetIsSystem);
+    }
+
+    private static boolean shouldHideByUserPolicy(@Nullable Object callingSetting,
+            @Nullable String targetPackageName, boolean targetIsSystem) {
+        if (!HideAppListPolicy.isEnabled() || targetPackageName == null || callingSetting == null) {
+            return false;
+        }
+        if (callingSetting instanceof PackageStateInternal) {
+            return HideAppListPolicy.shouldHidePackage(
+                    ((PackageStateInternal) callingSetting).getPackageName(),
+                    targetPackageName, targetIsSystem);
+        }
+        if (callingSetting instanceof SharedUserApi) {
+            final ArraySet<? extends PackageStateInternal> packageStates =
+                    ((SharedUserApi) callingSetting).getPackageStates();
+            for (int i = packageStates.size() - 1; i >= 0; i--) {
+                if (HideAppListPolicy.shouldHidePackage(
+                        packageStates.valueAt(i).getPackageName(),
+                        targetPackageName, targetIsSystem)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean canAccessHiddenPackages(@NonNull Computer snapshot, int callingUid,
@@ -499,7 +534,9 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                 return false;
             }
             final Computer computer = (Computer) snapshot;
-            if (isHiddenPackage(targetPkgSetting.getPackageName())
+            if ((isHiddenPackage(targetPkgSetting.getPackageName())
+                    || shouldHideByUserPolicy(callingSetting, targetPkgSetting.getPackageName(),
+                            targetPkgSetting.isSystem()))
                     && !canAccessHiddenPackages(computer, callingUid, callingSetting)) {
                 return true;
             }

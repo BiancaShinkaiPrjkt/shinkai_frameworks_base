@@ -658,6 +658,12 @@ public class SettingsProvider extends ContentProvider {
             return null;
         }
 
+        final String hideSetting =
+                android.security.hideapplist.HideAppListPolicy.getSpoofedSetting(callingPackage, name);
+        if (hideSetting != null) {
+            return hideSetting;
+        }
+
         String settings = null;
         try {
             AxSandboxManager sandboxManager =

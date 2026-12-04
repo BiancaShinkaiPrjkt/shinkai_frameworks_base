@@ -31,6 +31,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.security.hideapplist.HideAppListPolicy;
 import android.security.pif.PlayIntegritySpoofService;
 import android.security.trickystore.TrickyStoreService;
 import android.util.Base64;
@@ -196,6 +197,11 @@ public class AxSpoofManager implements IAxSpoofManager {
                     mDuckRkp.onSettingsChanged(true);
                     return;
                 }
+                if (Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED.equals(last)
+                        || Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG.equals(last)) {
+                    reloadHideAppListPolicy();
+                    return;
+                }
                 if (Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX.equals(last)
                         || Settings.Secure.SPOOF_DUCK_RKP_ENABLED.equals(last)) {
                     mDuckRkp.onSettingsChanged(false);
@@ -214,6 +220,13 @@ public class AxSpoofManager implements IAxSpoofManager {
         mResolver.registerContentObserver(Settings.System.getUriFor(TRICKYSTORE_ENABLED_KEY),
                 false, mObserver, UserHandle.USER_SYSTEM);
         mTrickyStoreOn = readTrickyStoreOn();
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        reloadHideAppListPolicy();
 
         mActivated = Settings.Secure.getIntForUser(
                 mResolver, ACTIVATED_KEY, 0, UserHandle.USER_SYSTEM) != 0;
@@ -988,6 +1001,17 @@ public class AxSpoofManager implements IAxSpoofManager {
     private boolean readTrickyStoreOn() {
         return Settings.System.getIntForUser(
                 mResolver, TRICKYSTORE_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
+    }
+
+    private void reloadHideAppListPolicy() {
+        if (mResolver == null) return;
+        final boolean enabled = Settings.Secure.getIntForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED, 0,
+                UserHandle.USER_SYSTEM) != 0;
+        final String json = Settings.Secure.getStringForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
+                UserHandle.USER_SYSTEM);
+        HideAppListPolicy.update(enabled, json);
     }
 
     @Override

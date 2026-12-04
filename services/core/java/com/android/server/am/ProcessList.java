@@ -150,6 +150,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.provider.DeviceConfig;
 import android.system.Os;
 import android.system.OsConstants;
@@ -2512,7 +2513,8 @@ public final class ProcessList extends ProcessListInternal
         boolean sandboxIsolation = false;
         try {
             sandboxIsolation = AxSandboxService.get()
-                    .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid));
+                    .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid))
+                    || HideAppListPolicy.isDataIsolationEnabled(app.info.packageName);
         } catch (Exception e) {
             // ignore
         }
@@ -2549,7 +2551,8 @@ public final class ProcessList extends ProcessListInternal
             boolean sandboxDataIsolation = false;
             try {
                 sandboxDataIsolation = AxSandboxService.get()
-                        .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid));
+                        .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid))
+                        || HideAppListPolicy.isDataIsolationEnabled(app.info.packageName);
             } catch (Exception e) {
                 // ignore
             }

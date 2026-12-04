@@ -14670,6 +14670,16 @@ public final class Settings {
          * @hide
          */
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
+
+        /**
+         * @hide
+         */
+        public static final String SPOOF_HIDE_APPLIST_ENABLED = "spoof_hide_applist_enabled";
+
+        /**
+         * @hide
+         */
+        public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
          * Whether to show led light animation on incoming messages from favorite contact.
          *
          * <p>Type: int (0 for false, 1 for true)
