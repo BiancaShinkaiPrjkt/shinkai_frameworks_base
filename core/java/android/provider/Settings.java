@@ -14680,6 +14680,12 @@ public final class Settings {
          * @hide
          */
         public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
+
+        /**
+         * @hide
+         */
+        public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT =
+                "spoof_hide_applist_blocked_count";
          * Whether to show led light animation on incoming messages from favorite contact.
          *
          * <p>Type: int (0 for false, 1 for true)

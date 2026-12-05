@@ -585,7 +585,10 @@ public class ComputerEngine implements Computer {
         if (!isSystemReady() || targetPackage == null) {
             return SPOOF_INSTALL_DISABLED;
         }
-        if (!AxSandboxService.get().isPackageHidden(targetPackage, targetUserId)) {
+        final boolean sandboxHidden = AxSandboxService.get().isPackageHidden(
+                targetPackage, targetUserId);
+        final boolean hmaEnabled = HideAppListPolicy.isEnabled();
+        if (!sandboxHidden && !hmaEnabled) {
             return SPOOF_INSTALL_DISABLED;
         }
         if (callingUid == Process.SYSTEM_UID || callingUid == Process.ROOT_UID) {
@@ -606,7 +609,13 @@ public class ComputerEngine implements Computer {
         }
 
         final PackageStateInternal ps = mSettings.getPackage(targetPackage);
-        if (ps != null && ps.isSystem()) {
+        final boolean targetIsSystem = ps != null && ps.isSystem();
+        if (!sandboxHidden
+                && !HideAppListPolicy.shouldHideInstallSource(
+                        callingPkg, targetPackage, targetIsSystem)) {
+            return SPOOF_INSTALL_DISABLED;
+        }
+        if (targetIsSystem) {
             return SPOOF_INSTALL_SYSTEM;
         }
         return SPOOF_INSTALL_USER;

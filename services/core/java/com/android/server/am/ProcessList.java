@@ -2510,16 +2510,32 @@ public final class ProcessList extends ProcessListInternal
 
     private boolean needsStorageDataIsolation(StorageManagerInternal storageManagerInternal,
             ProcessRecord app) {
+        if (app == null || app.info == null) {
+            return false;
+        }
+        final String packageName = app.info.packageName;
+        if (HideAppListPolicy.isVoldIsolationExcluded(packageName)) {
+            return false;
+        }
+        final boolean isSystemApp = (app.info.flags
+                & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+        final boolean proplessVold = HideAppListPolicy.isAltVoldAppDataIsolationEnabled()
+                && SystemProperties.getBoolean("persist.sys.fuse", false);
+        if (proplessVold && HideAppListPolicy.isSkipSystemAppDataIsolationEnabled()
+                && isSystemApp) {
+            return false;
+        }
         boolean sandboxIsolation = false;
         try {
             sandboxIsolation = AxSandboxService.get()
-                    .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid))
-                    || HideAppListPolicy.isDataIsolationEnabled(app.info.packageName);
+                    .isSandboxDataIsolationEnabled(packageName, UserHandle.getUserId(app.uid))
+                    || HideAppListPolicy.isDataIsolationEnabled(packageName);
         } catch (Exception e) {
             // ignore
         }
         final int mountMode = app.getMountMode();
-        return (mVoldAppDataIsolationEnabled || sandboxIsolation) && UserHandle.isApp(app.uid)
+        return (mVoldAppDataIsolationEnabled || proplessVold || sandboxIsolation)
+                && UserHandle.isApp(app.uid)
                 && !storageManagerInternal.isExternalStorageService(app.uid)
                 // Special mounting mode doesn't need to have data isolation as they won't
                 // access /mnt/user anyway.
@@ -2556,11 +2572,18 @@ public final class ProcessList extends ProcessListInternal
             } catch (Exception e) {
                 // ignore
             }
-            boolean bindMountAppsData = (mAppDataIsolationEnabled || sandboxDataIsolation)
+            final boolean isSystemApp = app.info != null && (app.info.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            final boolean proplessAppData = HideAppListPolicy.isAltAppDataIsolationEnabled();
+            final boolean forceMountLegacy = app.info != null
+                    && HideAppListPolicy.shouldForceMountDataForApp(
+                            app.info.packageName, app.info.targetSdkVersion, isSystemApp);
+            boolean bindMountAppsData = (mAppDataIsolationEnabled || proplessAppData
+                            || sandboxDataIsolation || forceMountLegacy)
                     && (UserHandle.isApp(app.uid) || UserHandle.isIsolated(app.uid)
                         || app.isSdkSandbox
                         || Process.isPrivateComputeCoreUid(uid))
-                    && (sandboxDataIsolation
+                    && (sandboxDataIsolation || forceMountLegacy
                         || mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info));
 
             // Get all packages belongs to the same shared uid. sharedPackages is empty array

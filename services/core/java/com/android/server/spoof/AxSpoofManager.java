@@ -24,6 +24,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
@@ -54,6 +55,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import org.json.JSONArray;
@@ -165,6 +167,7 @@ public class AxSpoofManager implements IAxSpoofManager {
     private ContentObserver mObserver;
     private volatile boolean mReady = false;
     private volatile DuckRkpManager mDuckRkp;
+    private final AtomicBoolean mBlockedFlushScheduled = new AtomicBoolean(false);
 
     public AxSpoofManager() {
         mHandlerThread = new HandlerThread("AxSpoofManager");
@@ -226,6 +229,10 @@ public class AxSpoofManager implements IAxSpoofManager {
         mResolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG),
                 false, mObserver, UserHandle.USER_SYSTEM);
+        HideAppListPolicy.setBlockedCount(Settings.Secure.getLongForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT, 0L,
+                UserHandle.USER_SYSTEM));
+        HideAppListPolicy.setBlockedCountListener(this::scheduleBlockedCountFlush);
         reloadHideAppListPolicy();
 
         mActivated = Settings.Secure.getIntForUser(
@@ -453,6 +460,45 @@ public class AxSpoofManager implements IAxSpoofManager {
         Settings.Secure.putStringForUser(
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET, updated, UserHandle.USER_SYSTEM);
         Log.i(TAG, "Auto-targeted newly installed package: " + pkg);
+        applyHideAppListDefaultConfig(pkg);
+    }
+
+    private void applyHideAppListDefaultConfig(String pkg) {
+        if (mResolver == null || mContext == null) return;
+        if (!HideAppListPolicy.shouldApplyDefaultConfigForNewApp(pkg)) return;
+        try {
+            final ApplicationInfo ai = mContext.getPackageManager().getApplicationInfo(pkg, 0);
+            final boolean isSystemApp = (ai.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))
+                    != 0;
+            if (isSystemApp) return;
+        } catch (Exception e) {
+            return;
+        }
+        final HideAppListPolicy.Snapshot snap = HideAppListPolicy.getSnapshot();
+        if (snap.defaultConfig == null) return;
+        final HideAppListPolicy.Snapshot updated =
+                HideAppListPolicy.withAppRule(snap, pkg, snap.defaultConfig);
+        Settings.Secure.putStringForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
+                HideAppListPolicy.toJson(updated), UserHandle.USER_SYSTEM);
+        Log.i(TAG, "Applied HMA default config to newly installed package: " + pkg);
+    }
+
+    private void scheduleBlockedCountFlush() {
+        if (mResolver == null || !mBlockedFlushScheduled.compareAndSet(false, true)) {
+            return;
+        }
+        mHandler.postDelayed(() -> {
+            mBlockedFlushScheduled.set(false);
+            if (mResolver != null) {
+                Settings.Secure.putLongForUser(
+                        mResolver,
+                        Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT,
+                        HideAppListPolicy.getBlockedCount(),
+                        UserHandle.USER_SYSTEM);
+            }
+        }, 2000L);
     }
 
     /**
