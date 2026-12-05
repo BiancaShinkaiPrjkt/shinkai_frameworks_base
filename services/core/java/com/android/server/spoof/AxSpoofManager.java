@@ -433,6 +433,7 @@ public class AxSpoofManager implements IAxSpoofManager {
      * to as text either.
      */
     private void onPackageAdded(String pkg) {
+        applyHideAppListDefaultConfig(pkg);
         if (!mActivated) return;
         if (mResolver == null || TrickyStoreService.isAutoTargetExcluded(pkg)) return;
         // The user can switch auto-targeting off and manage the list by hand.
@@ -460,7 +461,6 @@ public class AxSpoofManager implements IAxSpoofManager {
         Settings.Secure.putStringForUser(
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET, updated, UserHandle.USER_SYSTEM);
         Log.i(TAG, "Auto-targeted newly installed package: " + pkg);
-        applyHideAppListDefaultConfig(pkg);
     }
 
     private void applyHideAppListDefaultConfig(String pkg) {
