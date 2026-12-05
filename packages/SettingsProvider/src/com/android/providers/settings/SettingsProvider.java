@@ -664,6 +664,25 @@ public class SettingsProvider extends ContentProvider {
             return hideSetting;
         }
 
+        if (android.security.hideapplist.HideAppListPolicy.isDevSettingsKey(name)
+                && UserHandle.getAppId(Binder.getCallingUid()) >= Process.FIRST_APPLICATION_UID
+                && !android.security.hideapplist.HideAppListPolicy
+                        .isDevSettingsExemptPackage(callingPackage)) {
+            try {
+                final ApplicationInfo ai = getContext().getPackageManager()
+                        .getApplicationInfo(callingPackage, 0);
+                final boolean isSystemApp = (ai.flags
+                        & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))
+                        != 0;
+                if (!isSystemApp && Settings.Secure.getInt(
+                        getContext().getContentResolver(),
+                        "hide_dev_settings_global", 1) == 1) {
+                    return "0";
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
         String settings = null;
         try {
             AxSandboxManager sandboxManager =

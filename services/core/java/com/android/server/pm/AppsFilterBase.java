@@ -121,7 +121,22 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
             "cc.madkite.freedom",
             "com.ramdroid.appquarantine",
             "com.ramdroid.appquarantinepro",
-            "com.zachspong.temprootremovejb"
+            "com.zachspong.temprootremovejb",
+            "com.rifsxd.ksunext",
+            "com.resukisu.resukisu",
+            "com.sukisu.ultra",
+            "me.bmax.apatch",
+            "io.github.vvb2060.magisk",
+            "io.github.vvb2060.magisk.lite",
+            "io.github.huskydg.magisk",
+            "io.github.lsposed.manager",
+            "org.lsposed.corepatch",
+            "org.frknkrc44.hma_oss",
+            "com.tsng.hidemyapplist",
+            "io.github.vvb2060.keyattestation",
+            "io.github.momo.detector",
+            "com.zhenxi.hunter",
+            "com.byxiaorun.detector"
     );
 
     /**
@@ -409,6 +424,8 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                 || packageName.startsWith("org.omnirom.")
                 || packageName.startsWith("com.shinkai.")
                 || packageName.startsWith("org.shinkai.")
+                || packageName.startsWith("com.bianca.")
+                || packageName.startsWith("org.bianca.")
                 || packageName.startsWith("net.pixelos.")
                 || packageName.startsWith("org.protonaosp.");
     }

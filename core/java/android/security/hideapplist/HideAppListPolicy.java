@@ -50,6 +50,14 @@ public final class HideAppListPolicy {
             "adb_wifi_enabled"
     );
 
+    private static final Set<String> DEV_SETTINGS_EXEMPT_PACKAGES = Set.of(
+            "moe.shizuku.privileged.api",
+            "rikka.sui",
+            "com.termux",
+            "com.termux.api",
+            "com.android.shell"
+    );
+
     /** @hide */
     public static final Set<String> PRESET_ROOT_APPS = Set.of(
             "com.topjohnwu.magisk",
@@ -59,6 +67,7 @@ public final class HideAppListPolicy {
             "me.weishu.kernelsu",
             "com.rifsxd.ksunext",
             "com.resukisu.resukisu",
+            "com.sukisu.ultra",
             "me.bmax.apatch"
     );
 
@@ -71,7 +80,8 @@ public final class HideAppListPolicy {
             "io.github.muntashirakon.AppManager",
             "io.github.muntashirakon.AppManager.debug",
             "com.tsng.hidemyapplist",
-            "org.frknkrc44.hma_oss"
+            "org.frknkrc44.hma_oss",
+            "org.lsposed.corepatch"
     );
 
     /** @hide */
@@ -280,6 +290,16 @@ public final class HideAppListPolicy {
             }
         }
         return null;
+    }
+
+    /** @hide */
+    public static boolean isDevSettingsKey(@Nullable String name) {
+        return name != null && DEV_SETTINGS_KEYS.contains(name);
+    }
+
+    /** @hide */
+    public static boolean isDevSettingsExemptPackage(@Nullable String pkg) {
+        return pkg != null && DEV_SETTINGS_EXEMPT_PACKAGES.contains(pkg);
     }
 
     @Nullable
