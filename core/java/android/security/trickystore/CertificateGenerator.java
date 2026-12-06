@@ -21,8 +21,10 @@ import com.android.internal.org.bouncycastle.asn1.DERSet;
 import com.android.internal.org.bouncycastle.asn1.DERTaggedObject;
 import com.android.internal.org.bouncycastle.asn1.DERNull;
 import com.android.internal.org.bouncycastle.asn1.x500.X500Name;
+import com.android.internal.org.bouncycastle.asn1.x509.AuthorityKeyIdentifier;
 import com.android.internal.org.bouncycastle.asn1.x509.Extension;
 import com.android.internal.org.bouncycastle.asn1.x509.KeyUsage;
+import com.android.internal.org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import com.android.internal.org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import com.android.internal.org.bouncycastle.cert.X509CertificateHolder;
 import com.android.internal.org.bouncycastle.cert.X509v3CertificateBuilder;
@@ -37,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.PublicKey;
 import java.security.SecureRandom;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
@@ -137,15 +140,33 @@ public final class CertificateGenerator {
             return null;
         }
 
-        if (keyPair == null || keyPair.getPublic() == null
-                || (params.algorithm != 3 && params.algorithm != 1)) {
-            Log.e(TAG, "Invalid key pair or unsupported requested algorithm");
+        if (keyPair == null || keyPair.getPublic() == null) {
+            Log.e(TAG, "Invalid key pair");
+            return null;
+        }
+        return generateCertificateChainForPublicKey(
+                keyPair.getPublic(), params, securityLevel, uid);
+    }
+
+    public static List<Certificate> generateCertificateChainForPublicKey(
+            PublicKey publicKey,
+            KeyGenParameters params,
+            int securityLevel,
+            int uid) {
+        if (params.attestationChallenge != null
+                && params.attestationChallenge.length > MAX_ATTESTATION_CHALLENGE_SIZE) {
+            Log.e(TAG, "Attestation challenge too large: " + params.attestationChallenge.length +
+                  " bytes (max " + MAX_ATTESTATION_CHALLENGE_SIZE + ")");
+            return null;
+        }
+        if (publicKey == null || (params.algorithm != 3 && params.algorithm != 1)) {
+            Log.e(TAG, "Invalid public key or unsupported requested algorithm");
             return null;
         }
         KeyBoxManager keyboxManager = TrickyStoreService.getInstance().getKeyBoxManager();
         String algorithm = params.algorithm == 3 ? "EC" : "RSA";
-        if (!algorithm.equalsIgnoreCase(keyPair.getPublic().getAlgorithm())) {
-            Log.e(TAG, "Requested algorithm differs from generated key material");
+        if (!algorithm.equalsIgnoreCase(publicKey.getAlgorithm())) {
+            Log.e(TAG, "Requested algorithm differs from public key material");
             return null;
         }
         KeyBoxManager.KeyBox keybox = keyboxManager.getKeyboxForLeaf(algorithm);
@@ -158,7 +179,8 @@ public final class CertificateGenerator {
         try {
             X500Name issuer = keybox.getIssuerSubject();
 
-            X509Certificate leaf = buildCertificate(keyPair, keybox, params, issuer, securityLevel, uid);
+            X509Certificate leaf = buildCertificate(
+                    publicKey, keybox, params, issuer, securityLevel, uid);
 
             List<Certificate> chain = new ArrayList<>();
             chain.add(leaf);
@@ -171,7 +193,7 @@ public final class CertificateGenerator {
     }
 
     private static X509Certificate buildCertificate(
-            KeyPair keyPair,
+            PublicKey publicKey,
             KeyBoxManager.KeyBox keybox,
             KeyGenParameters params,
             X500Name issuer,
@@ -189,7 +211,7 @@ public final class CertificateGenerator {
             X500Name.getInstance(params.certificateSubject.getEncoded()) : new X500Name("CN=Android Keystore Key");
 
         SubjectPublicKeyInfo publicKeyInfo = SubjectPublicKeyInfo.getInstance(
-            keyPair.getPublic().getEncoded());
+            publicKey.getEncoded());
 
         X509v3CertificateBuilder builder = new X509v3CertificateBuilder(
             issuer,
@@ -205,6 +227,19 @@ public final class CertificateGenerator {
             builder.addExtension(Extension.keyUsage, true, new KeyUsage(keyUsage));
         }
         builder.addExtension(buildAttestExtension(params, securityLevel, uid));
+        try {
+            Extension skiExt = new X509CertificateHolder(keybox.certificates.get(0).getEncoded())
+                    .getExtension(Extension.subjectKeyIdentifier);
+            if (skiExt != null) {
+                SubjectKeyIdentifier ski = SubjectKeyIdentifier.getInstance(skiExt.getParsedValue());
+                builder.addExtension(
+                        Extension.authorityKeyIdentifier,
+                        false,
+                        new AuthorityKeyIdentifier(ski.getKeyIdentifier()));
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to add AuthorityKeyIdentifier extension", e);
+        }
 
         // Sign for the keybox's key, which is not the leaf's when the keybox only has the
         // other algorithm (see KeyBoxManager.getKeyboxForLeaf()).

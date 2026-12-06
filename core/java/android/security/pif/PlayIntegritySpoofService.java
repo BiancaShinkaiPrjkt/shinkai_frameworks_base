@@ -432,10 +432,23 @@ public final class PlayIntegritySpoofService {
      *   "1" / "true"          -> use the same FINGERPRINT configured for DroidGuard
      *   anything else          -> treated as a literal custom FINGERPRINT value
      */
+    public static boolean isTargetProcess(String processName) {
+        return DROIDGUARD_PACKAGE.equals(processName) || VENDING_PACKAGE.equals(processName);
+    }
+
+    private static boolean isUncertifiedOrEphemeralRomFingerprint() {
+        String fp = Build.FINGERPRINT;
+        return fp == null || fp.isEmpty() || fp.contains(":CANARY/")
+                || fp.endsWith("test-keys") || fp.endsWith("dev-keys");
+    }
+
     private String resolveVendingFingerprint() {
         String setting = mSpoofVendingFinger;
         if (setting == null || setting.isEmpty()
                 || "0".equals(setting) || "false".equalsIgnoreCase(setting)) {
+            if (isUncertifiedOrEphemeralRomFingerprint()) {
+                return mBuildFields.get("FINGERPRINT");
+            }
             return null;
         }
         if ("1".equals(setting) || "true".equalsIgnoreCase(setting)) {
