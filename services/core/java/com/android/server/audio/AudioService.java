@@ -8381,8 +8381,10 @@ public class AudioService extends IAudioService.Stub
                 true /*canChangeMuteAndUpdateController*/);
     }
 
-    //===================================================================================    // Sound Effects
-    //===================================================================================    private static final class LoadSoundEffectReply
+    //==========================================================================================
+    // Sound Effects
+    //==========================================================================================
+    private static final class LoadSoundEffectReply
             implements SoundEffectsHelper.OnEffectsLoadCompleteHandler {
         private static final int SOUND_EFFECTS_LOADING = 1;
         private static final int SOUND_EFFECTS_LOADED = 0;
