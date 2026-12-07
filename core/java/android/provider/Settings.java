@@ -14317,12 +14317,6 @@ public final class Settings {
          */
         public static final String DOZE_PICK_UP_GESTURE_AMBIENT = "doze_pick_up_gesture_ambient";
 
-        /**
-         * These entries are considered common between the personal and the managed profile,
-         * since the managed profile doesn't get to change them.
-         */
-        private static final Set<String> CLONE_TO_MANAGED_PROFILE = new ArraySet<>();
-
 
         /**
          * Secure settings which can be accessed by instant apps.
