@@ -1155,7 +1155,7 @@ public final class HideAppListPolicy {
             if (obj == null) {
                 continue;
             }
-            apps.put(pkg, parseAppRule(obj, templates));
+            apps.put(pkg, parseAppRule(obj, templates, ignoredForPresets));
         }
         return apps;
     }
