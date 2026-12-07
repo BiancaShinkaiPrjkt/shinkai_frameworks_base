@@ -414,6 +414,8 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     @Override
     public boolean isExtremeSaverOn() {
         return mIsExtremeSaver;
+    }
+
     public boolean isForceNightModePowerSave() {
         return mForceNightModePowerSave;
     }
