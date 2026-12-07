@@ -1607,6 +1607,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             switch (msg.what) {
                 case MSG_UPDATE_STATE:
                     int operationId = sUsbOperationCount.incrementAndGet();
+                    final boolean wasConnected = mConnected;
                     mConnected = (msg.arg1 == 1);
                     mConfigured = (msg.arg2 == 1);
                     if (DEBUG) {
@@ -1646,6 +1647,15 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                             } else {
                                 setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
                             }
+                        } else if (!wasConnected && mConnected
+                                && !mScreenLocked
+                                && mScreenUnlockedFunctions != UsbManager.FUNCTION_NONE
+                                && mCurrentFunctions == UsbManager.FUNCTION_NONE
+                                && !hasMessages(MSG_ACCESSORY_MODE_ENTER_TIMEOUT)
+                                && !hasMessages(MSG_FUNCTION_SWITCH_TIMEOUT)) {
+                            // Apply default screen-unlocked functions on fresh USB plug-in if
+                            // stuck in charging.
+                            setScreenUnlockedFunctions(operationId);
                         }
                         updateUsbFunctions();
                     } else {
@@ -1783,6 +1793,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     } else {
                         setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
                     }
+                    if (mBootCompleted && mConnected) {
+                        updateUsbNotification(false);
+                        updateUsbFunctions();
+                    }
                     break;
                 case MSG_UPDATE_SCREEN_LOCK:
                     operationId = sUsbOperationCount.incrementAndGet();
@@ -1802,6 +1816,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                                 && mCurrentFunctions == UsbManager.FUNCTION_NONE) {
                             // Set the screen unlocked functions if current function is charging.
                             setScreenUnlockedFunctions(operationId);
+                        }
+                        if (mConnected) {
+                            updateUsbNotification(false);
+                            updateUsbFunctions();
                         }
                     }
                     break;
@@ -2936,6 +2954,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             Slog.i(TAG, "notifyCurrentFunction request:" + mRequest + " status:" + status);
             if (status == Status.SUCCESS) {
                 mCurrentFunctionsApplied = true;
+                if (mBootCompleted) {
+                    updateUsbStateBroadcastIfNeeded(getAppliedFunctions(mCurrentFunctions));
+                    updateUsbNotification(false);
+                    updateUsbFunctions();
+                }
             } else if (!mChargingFunctions) {
                 Slog.e(TAG, "Setting default fuctions");
                 sendEmptyMessage(MSG_SET_CHARGING_FUNCTIONS);
@@ -3029,9 +3052,13 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 // Set the new USB configuration.
                 setUsbConfig(functions, chargingFunctions, operationId);
 
-                if (mBootCompleted && isUsbDataTransferActive(functions)) {
-                    // Start up dependent services.
-                    updateUsbStateBroadcastIfNeeded(functions);
+                if (mBootCompleted) {
+                    if (isUsbDataTransferActive(functions)) {
+                        // Start up dependent services.
+                        updateUsbStateBroadcastIfNeeded(functions);
+                    }
+                    updateUsbNotification(false);
+                    updateUsbFunctions();
                 }
             }
         }
