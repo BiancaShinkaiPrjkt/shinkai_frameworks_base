@@ -2205,11 +2205,12 @@ public final class ProcessList extends ProcessListInternal
             }
         }
 
+        final int[] effectiveGids = gids;
         if (mService.mConstants.FLAG_PROCESS_START_ASYNC) {
             if (DEBUG_PROCESSES) Slog.i(TAG_PROCESSES,
                     "Posting procStart msg for " + app.toShortString());
             mService.mProcStartHandler.post(() -> handleProcessStart(
-                    app, entryPoint, gids, runtimeFlags, zygotePolicyFlags, mountExternal,
+                    app, entryPoint, effectiveGids, runtimeFlags, zygotePolicyFlags, mountExternal,
                     requiredAbi, instructionSet, invokeWith, startSeq));
             return true;
         } else {

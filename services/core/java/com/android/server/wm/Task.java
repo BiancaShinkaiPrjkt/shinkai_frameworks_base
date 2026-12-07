@@ -3643,16 +3643,6 @@ class Task extends TaskFragment {
         super.prepareSurfaces();
     }
 
-    @Override
-    void prepareSurfaces() {
-        // Input sink surface is not a part of animation, so apply in a steady state
-        // (non-sync) with pending transaction.
-        if (mTaskInputSink != null && isVisible() && mSyncState == SYNC_STATE_NONE) {
-            mTaskInputSink.applyChangesToSurfaceIfChanged(getPendingTransaction());
-        }
-        super.prepareSurfaces();
-    }
-
     /**
      * Fills in a {@link TaskInfo} with information from this task. Note that the base intent in the
      * task info will not include any extras or clip data.
