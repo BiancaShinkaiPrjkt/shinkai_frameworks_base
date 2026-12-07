@@ -1919,9 +1919,6 @@ public final class SystemServer implements Dumpable {
             mSystemServiceManager.startService(Smart5gService.class);
             t.traceEnd();
 
-            if (!isWatch && !isTv && !isAutomotive
-                    && android.security.Flags.aflApi()) {
-
             if (!isWatch && !isTv && !isAutomotive) {
                 t.traceBegin("StartIntrusionDetectionService");
                 mSystemServiceManager.startService(IntrusionDetectionService.class);
