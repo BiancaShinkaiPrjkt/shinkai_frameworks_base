@@ -5187,8 +5187,10 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //=========================    // Audio Volume Change Dispatcher
-    //=========================    private final AudioVolumeChangeHandler mAudioVolumeChangeHandler;
+    //=========================
+    // Audio Volume Change Dispatcher
+    //=========================
+    private final AudioVolumeChangeHandler mAudioVolumeChangeHandler;
 
     /** @see AudioManager#registerVolumeGroupCallback(executor, callback) */
     public void registerAudioVolumeCallback(IAudioVolumeChangeDispatcher callback) {
@@ -13227,8 +13229,10 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //===================================================================================    // Audio Focus
-    //===================================================================================    /**
+    //===================================================================================
+    // Audio Focus
+    //===================================================================================
+    /**
      * Returns whether a focus request is eligible to force ducking.
      * Will return true if:
      * - the AudioAttributes have a usage of USAGE_ASSISTANCE_ACCESSIBILITY,
@@ -13801,7 +13805,8 @@ public class AudioService extends IAudioService.Stub
         return true;
     }
 
-    //===================================================================================    private final @NonNull SpatializerHelper mSpatializerHelper;
+    //===================================================================================
+    private final @NonNull SpatializerHelper mSpatializerHelper;
     /**
      * Initialized from property ro.audio.spatializer_enabled
      * Should only be 1 when the device ships with a Spatializer effect
@@ -14286,7 +14291,8 @@ public class AudioService extends IAudioService.Stub
         return false;
     }
 
-    //===================================================================================    private final Object mMuteAwaitConnectionLock = new Object();
+    //===================================================================================
+    private final Object mMuteAwaitConnectionLock = new Object();
 
     /**
      * The device that is expected to be connected soon, and causes players to be muted until
@@ -14512,8 +14518,10 @@ public class AudioService extends IAudioService.Stub
         mDeviceVolumeBehaviorDispatchers.finishBroadcast();
     }
 
-    //===================================================================================    // Device orientation
-    //===================================================================================    /**
+    //===================================================================================
+    // Device orientation
+    //===================================================================================
+    /**
      * Handles device configuration changes that may map to a change in rotation.
      * Monitoring rotation is optional, and is defined by the definition and value
      * of the "ro.audio.monitorRotation" system property.
@@ -14741,7 +14749,8 @@ public class AudioService extends IAudioService.Stub
         mSpatializerHelper.handleCsisConnectionState(state);
     }
 
-    //===================================================================================    // Hdmi CEC:
+    //===================================================================================
+    // Hdmi CEC:
     // - System audio mode:
     //     If Hdmi Cec's system audio mode is on, audio service should send the volume change
     //     to HdmiControlService so that the audio receiver can handle it.
@@ -14879,7 +14888,8 @@ public class AudioService extends IAudioService.Stub
         return mHdmiSystemAudioSupported;
     }
 
-    //===================================================================================    // Accessibility
+    //===================================================================================
+    // Accessibility
 
     private void initA11yMonitoring() {
         final AccessibilityManager accessibilityManager =
@@ -14949,7 +14959,8 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //===================================================================================    // Camera shutter sound policy.
+    //===================================================================================
+    // Camera shutter sound policy.
     // config_camera_sound_forced configuration option in config.xml defines if the camera shutter
     // sound is forced (sound even if the device is in silent mode) or not. This option is false by
     // default and can be overridden by country specific overlay in values-mccXXX/config.xml.
@@ -14963,8 +14974,10 @@ public class AudioService extends IAudioService.Stub
         return mCameraSoundForced.get();
     }
 
-    //===================================================================================    // AudioService logging and dumpsys
-    //===================================================================================    static final int LOG_NB_EVENTS_LIFECYCLE = 20;
+    //===================================================================================
+    // AudioService logging and dumpsys
+    //===================================================================================
+    static final int LOG_NB_EVENTS_LIFECYCLE = 20;
     static final int LOG_NB_EVENTS_PHONE_STATE = 20;
     static final int LOG_NB_EVENTS_DEVICE_CONNECTION = 200;
     static final int LOG_NB_EVENTS_FORCE_USE = 20;
@@ -15831,8 +15844,10 @@ public class AudioService extends IAudioService.Stub
         AudioSystem.setA11yServicesUids(accessibilityServiceUids);
     }
 
-    //===================================================================================    // Audio policy management
-    //===================================================================================    public String registerAudioPolicy(AudioPolicyConfig policyConfig, IAudioPolicyCallback pcb,
+    //===================================================================================
+    // Audio policy management
+    //===================================================================================
+    public String registerAudioPolicy(AudioPolicyConfig policyConfig, IAudioPolicyCallback pcb,
             boolean hasFocusListener, boolean isFocusPolicy, boolean isTestFocusPolicy,
             boolean isVolumeController, IMediaProjection projection,
             AttributionSource attributionSource) {
@@ -16674,8 +16689,10 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //===============    // Audio policy callbacks from AudioSystem for dynamic policies
-    //===============    private final AudioSystem.DynamicPolicyCallback mDynPolicyCallback =
+    //===============
+    // Audio policy callbacks from AudioSystem for dynamic policies
+    //===============
+    private final AudioSystem.DynamicPolicyCallback mDynPolicyCallback =
             new AudioSystem.DynamicPolicyCallback() {
         public void onDynamicPolicyMixStateUpdate(String regId, int state) {
             if (!TextUtils.isEmpty(regId)) {
@@ -16704,8 +16721,10 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //===============    // Audio policy callbacks from AudioSystem for recording configuration updates
-    //===============    private final RecordingActivityMonitor mRecordMonitor;
+    //===============
+    // Audio policy callbacks from AudioSystem for recording configuration updates
+    //===============
+    private final RecordingActivityMonitor mRecordMonitor;
 
     public void registerRecordingCallback(IRecordingConfigDispatcher rcdb) {
         final boolean isPrivileged =
@@ -16725,8 +16744,10 @@ public class AudioService extends IAudioService.Stub
         return mRecordMonitor.getActiveRecordingConfigurations(isPrivileged);
     }
 
-    //===============    // Audio recording state notification from clients
-    //===============    /**
+    //===============
+    // Audio recording state notification from clients
+    //===============
+    /**
      * Track a recorder provided by the client
      */
     public int trackRecorder(IBinder recorder) {
@@ -16747,8 +16768,10 @@ public class AudioService extends IAudioService.Stub
         mRecordMonitor.releaseRecorder(riid);
     }
 
-    //===============    // Audio playback notification
-    //===============    private final PlaybackActivityMonitor mPlaybackMonitor;
+    //===============
+    // Audio playback notification
+    //===============
+    private final PlaybackActivityMonitor mPlaybackMonitor;
 
     public void registerPlaybackCallback(IPlaybackConfigDispatcher pcdb) {
         final boolean isPrivileged =
@@ -16877,8 +16900,10 @@ public class AudioService extends IAudioService.Stub
         return mRecordMonitor.isRecordingActiveForUid(uid);
     }
 
-    //===============    // Audio device management
-    //===============    private final AudioDeviceBroker mDeviceBroker;
+    //===============
+    // Audio device management
+    //===============
+    private final AudioDeviceBroker mDeviceBroker;
 
     /*package*/ void addDisabledCallRoutingDevice(@NonNull DeviceIdentity device) {
         mDeviceBroker.addDisabledCallRoutingDevice(device);
@@ -16896,8 +16921,10 @@ public class AudioService extends IAudioService.Stub
         mDeviceBroker.clearDisabledCallRoutingDevices();
     }
 
-    //===============    // Audio policy proxy
-    //===============    private static final class AudioDeviceArray {
+    //===============
+    // Audio policy proxy
+    //===============
+    private static final class AudioDeviceArray {
         final @NonNull int[] mDeviceTypes;
         final @NonNull String[] mDeviceAddresses;
         AudioDeviceArray(@NonNull int[] types,  @NonNull String[] addresses) {
@@ -17330,8 +17357,10 @@ public class AudioService extends IAudioService.Stub
         }
     };
 
-    //===============    // Audio policy: focus
-    //===============    /**  */
+    //===============
+    // Audio policy: focus
+    //===============
+    /**  */
     public int dispatchFocusChange(AudioFocusInfo afi, int focusChange, IAudioPolicyCallback pcb) {
         if (afi == null) {
             throw new IllegalArgumentException("Illegal null AudioFocusInfo");
@@ -17465,8 +17494,10 @@ public class AudioService extends IAudioService.Stub
         mAudioPolicy.setHardeningOverride((byte) hardeningMode);
     }
 
-    //===============    // Audioserver state dispatch
-    //===============    private class AsdProxy implements IBinder.DeathRecipient {
+    //===============
+    // Audioserver state dispatch
+    //===============
+    private class AsdProxy implements IBinder.DeathRecipient {
         private final IAudioServerStateDispatcher mAsd;
 
         AsdProxy(IAudioServerStateDispatcher asd) {
@@ -17532,7 +17563,8 @@ public class AudioService extends IAudioService.Stub
         return (AudioSystem.checkAudioFlinger() == AudioSystem.AUDIO_STATUS_OK);
     }
 
-    //===============    // Audio HAL process dump
+    //===============
+    // Audio HAL process dump
     //===============
     private static final String AUDIO_HAL_SERVICE_PREFIX = "android.hardware.audio";
 
@@ -17585,8 +17617,10 @@ public class AudioService extends IAudioService.Stub
     }
 
     @android.annotation.EnforcePermission(MODIFY_AUDIO_ROUTING)
-    //===============    // Multi Audio Focus
-    //===============    public void setMultiAudioFocusEnabled(boolean enabled) {
+    //===============
+    // Multi Audio Focus
+    //===============
+    public void setMultiAudioFocusEnabled(boolean enabled) {
         super.setMultiAudioFocusEnabled_enforcePermission();
 
         if (mMediaFocusControl != null) {
@@ -17866,14 +17900,18 @@ public class AudioService extends IAudioService.Stub
         return mMusicFxHelper;
     }
 
-    //===============    // misc
-    //===============    private final HashMap<IBinder, AudioPolicyProxy> mAudioPolicies =
+    //===============
+    // misc
+    //===============
+    private final HashMap<IBinder, AudioPolicyProxy> mAudioPolicies =
             new HashMap<IBinder, AudioPolicyProxy>();
     @GuardedBy("mAudioPolicies")
     private int mAudioPolicyCounter = 0;
 
-    //===============    // Helper functions for full and fixed volume device
-    //===============    private boolean isFixedVolumeDevice(int deviceType) {
+    //===============
+    // Helper functions for full and fixed volume device
+    //===============
+    private boolean isFixedVolumeDevice(int deviceType) {
         if (deviceType == AudioSystem.DEVICE_OUT_REMOTE_SUBMIX
                 && mRecordMonitor.isLegacyRemoteSubmixActive()) {
             return false;
@@ -17990,8 +18028,10 @@ public class AudioService extends IAudioService.Stub
         }
     }
 
-    //=============    // Helper functions for {set,get}DeviceVolumeBehavior
-    //=============    private static String getSettingsNameForDeviceVolumeBehavior(int deviceType) {
+    //=============
+    // Helper functions for {set,get}DeviceVolumeBehavior
+    //=============
+    private static String getSettingsNameForDeviceVolumeBehavior(int deviceType) {
         return "AudioService_DeviceVolumeBehavior_" + AudioSystem.getOutputDeviceName(deviceType);
     }
 
@@ -18129,8 +18169,10 @@ public class AudioService extends IAudioService.Stub
         return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
     }
 
-    //=============    // Helper functions for app ops
-    //=============    /**
+    //=============
+    // Helper functions for app ops
+    //=============
+    /**
      * Validates, and notes an app op for a given uid and package name.
      * Validation comes from exception catching: a security exception indicates the package
      * doesn't exist, an IAE indicates the uid and package don't match. The code only checks
