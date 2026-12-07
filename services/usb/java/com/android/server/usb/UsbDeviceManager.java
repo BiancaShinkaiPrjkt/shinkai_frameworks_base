@@ -1467,7 +1467,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             }
         }
 
-        private void updateUsbFunctions() {
+        protected void updateUsbFunctions() {
             updateMidiFunction();
             updateMtpFunction();
         }

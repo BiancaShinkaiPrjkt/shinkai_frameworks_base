@@ -381,8 +381,8 @@ public final class PixelDeviceRepository {
                 "google/tangorpro/tangorpro:17/CP3A.261005.002.A1/16269273:user/release-keys",
                 "CP3A.261005.002.A1", "2026-10-05", 0L, null, false));
         f.add(new PixelProfile("bluejay",   "Pixel 6a",          "google", "bluejay",   "bluejay_beta",
-                "google/bluejay_beta/bluejay:CANARY/ZP11.260918.007/16484274:user/release-keys",
-                "ZP11.260918.007", "2026-10-05", 0L, null, true));
+                "google/bluejay_beta/bluejay:CANARY/ZP11.261016.008/16754936:user/release-keys",
+                "ZP11.261016.008", "2026-11-05", 0L, "2026-11-04", true));
         FALLBACK_PROFILES = Collections.unmodifiableList(f);
     }
 

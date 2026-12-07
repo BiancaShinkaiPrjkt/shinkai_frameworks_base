@@ -33,6 +33,7 @@ import android.os.HandlerThread;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.security.hideapplist.HideAppListPolicy;
+import android.security.hideapplist.PlayStoreDetachPolicy;
 import android.security.pif.PlayIntegritySpoofService;
 import android.security.trickystore.TrickyStoreService;
 import android.util.Base64;
@@ -205,6 +206,11 @@ public class AxSpoofManager implements IAxSpoofManager {
                     reloadHideAppListPolicy();
                     return;
                 }
+                if (Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED.equals(last)
+                        || Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES.equals(last)) {
+                    reloadPlayStoreDetachPolicy();
+                    return;
+                }
                 if ("hide_applist_stats_reset".equals(last)) {
                     HideAppListPolicy.clearBlockedStats();
                     if (mResolver != null) {
@@ -255,6 +261,13 @@ public class AxSpoofManager implements IAxSpoofManager {
                 mResolver, "hide_applist_filter_stats", UserHandle.USER_SYSTEM));
         HideAppListPolicy.setBlockedCountListener(this::scheduleBlockedCountFlush);
         reloadHideAppListPolicy();
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        reloadPlayStoreDetachPolicy();
 
         mActivated = Settings.Secure.getIntForUser(
                 mResolver, ACTIVATED_KEY, 0, UserHandle.USER_SYSTEM) != 0;
@@ -504,6 +517,17 @@ public class AxSpoofManager implements IAxSpoofManager {
                 mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
                 HideAppListPolicy.toJson(updated), UserHandle.USER_SYSTEM);
         Log.i(TAG, "Applied HMA default config to newly installed package: " + pkg);
+    }
+
+    private void reloadPlayStoreDetachPolicy() {
+        if (mResolver == null) return;
+        final boolean enabled = Settings.Secure.getIntForUser(
+                mResolver, Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED, 0,
+                UserHandle.USER_SYSTEM) != 0;
+        final String raw = Settings.Secure.getStringForUser(
+                mResolver, Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES,
+                UserHandle.USER_SYSTEM);
+        PlayStoreDetachPolicy.update(enabled, raw);
     }
 
     private void scheduleBlockedCountFlush() {
