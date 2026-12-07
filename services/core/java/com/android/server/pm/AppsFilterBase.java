@@ -134,9 +134,19 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
             "org.frknkrc44.hma_oss",
             "com.tsng.hidemyapplist",
             "io.github.vvb2060.keyattestation",
+            "io.github.vvb2060.mahoshojo",
             "io.github.momo.detector",
             "com.zhenxi.hunter",
-            "com.byxiaorun.detector"
+            "com.byxiaorun.detector",
+            "io.github.jingmatrix.lsposed",
+            "org.lsposed.lspatch",
+            "io.github.a13e300.ksuwebui",
+            "com.dergoogler.mmrl",
+            "com.fox2code.mmm",
+            "com.reveny.nativecheck",
+            "icu.nullptr.nativetest",
+            "icu.nullptr.applistdetector",
+            "io.github.huskydg.memorydetector"
     );
 
     /**
@@ -409,7 +419,8 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
     }
 
     private static final Set<String> ROM_PACKAGES_EXACT = Set.of(
-            "lineageos.platform"
+            "lineageos.platform",
+            "com.android.applocker"
     );
 
     private static boolean isRomPackage(@NonNull String packageName) {

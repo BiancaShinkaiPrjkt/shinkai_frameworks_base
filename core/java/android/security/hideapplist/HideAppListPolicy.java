@@ -138,6 +138,8 @@ public final class HideAppListPolicy {
     public static final Set<String> PRESET_XPOSED_APPS = Set.of(
             "org.lsposed.manager",
             "io.github.lsposed.manager",
+            "io.github.jingmatrix.lsposed",
+            "org.lsposed.lspatch",
             "org.meowcat.edxposed.manager",
             "de.robv.android.xposed.installer",
             "io.github.muntashirakon.AppManager",
