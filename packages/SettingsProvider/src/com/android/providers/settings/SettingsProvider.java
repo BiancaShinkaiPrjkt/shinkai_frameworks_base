@@ -471,7 +471,16 @@ public class SettingsProvider extends ContentProvider {
         final @CanBeCURRENT @UserIdInt int requestingUserId = getRequestingUserId(args);
         final int callingDeviceId = getDeviceId();
         if (method != null && method.startsWith("GET_")) {
-            String spoofed = getSpoofedValue(name);
+            String table = switch (method) {
+                case Settings.CALL_METHOD_GET_GLOBAL -> "global";
+                case Settings.CALL_METHOD_GET_SECURE -> "secure";
+                case Settings.CALL_METHOD_GET_SYSTEM -> "system";
+                default -> null;
+            };
+            String spoofed = getSpoofedValue(table, name);
+            if (android.security.hideapplist.HideAppListPolicy.UNSET_SENTINEL.equals(spoofed)) {
+                return Bundle.forPair(Settings.NameValueTable.VALUE, null);
+            }
             if (spoofed != null) {
                 return Bundle.forPair(Settings.NameValueTable.VALUE, spoofed);
             }
@@ -649,7 +658,7 @@ public class SettingsProvider extends ContentProvider {
         return null;
     }
 
-    private String getSpoofedValue(String name) {
+    private String getSpoofedValue(String table, String name) {
         String callingPackage = getCallingPackage();
         if (callingPackage == null) return null;
 
@@ -659,7 +668,8 @@ public class SettingsProvider extends ContentProvider {
         }
 
         final String hideSetting =
-                android.security.hideapplist.HideAppListPolicy.getSpoofedSetting(callingPackage, name);
+                android.security.hideapplist.HideAppListPolicy.getSpoofedSetting(
+                        callingPackage, table, name);
         if (hideSetting != null) {
             return hideSetting;
         }
@@ -721,7 +731,10 @@ public class SettingsProvider extends ContentProvider {
         }
 
         if (args.name != null) {
-            String spoofed = getSpoofedValue(args.name);
+            String spoofed = getSpoofedValue(args.table, args.name);
+            if (android.security.hideapplist.HideAppListPolicy.UNSET_SENTINEL.equals(spoofed)) {
+                return new MatrixCursor(normalizedProjection, 0);
+            }
             if (spoofed != null) {
                 synchronized (mLock) {
                     SettingsState state = mSettingsRegistry.getSettingsLocked(

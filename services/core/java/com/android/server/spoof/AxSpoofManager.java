@@ -205,6 +205,22 @@ public class AxSpoofManager implements IAxSpoofManager {
                     reloadHideAppListPolicy();
                     return;
                 }
+                if ("hide_applist_stats_reset".equals(last)) {
+                    HideAppListPolicy.clearBlockedStats();
+                    if (mResolver != null) {
+                        Settings.Secure.putLongForUser(
+                                mResolver,
+                                Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT,
+                                0L,
+                                UserHandle.USER_SYSTEM);
+                        Settings.Secure.putStringForUser(
+                                mResolver,
+                                "hide_applist_filter_stats",
+                                "{}",
+                                UserHandle.USER_SYSTEM);
+                    }
+                    return;
+                }
                 if (Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX.equals(last)
                         || Settings.Secure.SPOOF_DUCK_RKP_ENABLED.equals(last)) {
                     mDuckRkp.onSettingsChanged(false);
@@ -229,9 +245,14 @@ public class AxSpoofManager implements IAxSpoofManager {
         mResolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG),
                 false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor("hide_applist_stats_reset"),
+                false, mObserver, UserHandle.USER_SYSTEM);
         HideAppListPolicy.setBlockedCount(Settings.Secure.getLongForUser(
                 mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT, 0L,
                 UserHandle.USER_SYSTEM));
+        HideAppListPolicy.loadStatsJson(Settings.Secure.getStringForUser(
+                mResolver, "hide_applist_filter_stats", UserHandle.USER_SYSTEM));
         HideAppListPolicy.setBlockedCountListener(this::scheduleBlockedCountFlush);
         reloadHideAppListPolicy();
 
@@ -496,6 +517,11 @@ public class AxSpoofManager implements IAxSpoofManager {
                         mResolver,
                         Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT,
                         HideAppListPolicy.getBlockedCount(),
+                        UserHandle.USER_SYSTEM);
+                Settings.Secure.putStringForUser(
+                        mResolver,
+                        "hide_applist_filter_stats",
+                        HideAppListPolicy.formatStatsJson(),
                         UserHandle.USER_SYSTEM);
             }
         }, 2000L);

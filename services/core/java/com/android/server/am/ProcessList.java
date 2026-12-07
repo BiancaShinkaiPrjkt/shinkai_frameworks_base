@@ -2187,6 +2187,24 @@ public final class ProcessList extends ProcessListInternal
                 || Zygote.getWrapProperty(app.processName) != null);
         mPendingStarts.put(startSeq, app);
 
+        if (app.info != null && gids != null && gids.length > 0) {
+            final java.util.List<Integer> restrictedGids =
+                    HideAppListPolicy.getRestrictedZygoteGids(app.info.packageName);
+            if (!restrictedGids.isEmpty()) {
+                final java.util.List<Integer> filtered = new java.util.ArrayList<>(gids.length);
+                for (int gid : gids) {
+                    if (!restrictedGids.contains(gid)) {
+                        filtered.add(gid);
+                    }
+                }
+                final int[] nextGids = new int[filtered.size()];
+                for (int i = 0; i < filtered.size(); i++) {
+                    nextGids[i] = filtered.get(i);
+                }
+                gids = nextGids;
+            }
+        }
+
         if (mService.mConstants.FLAG_PROCESS_START_ASYNC) {
             if (DEBUG_PROCESSES) Slog.i(TAG_PROCESSES,
                     "Posting procStart msg for " + app.toShortString());

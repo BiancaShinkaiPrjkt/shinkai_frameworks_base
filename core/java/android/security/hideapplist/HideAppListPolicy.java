@@ -45,6 +45,41 @@ public final class HideAppListPolicy {
 
     /** @hide */
     public static final int SCHEMA_VERSION = 95;
+    /** @hide */
+    public static final String UNSET_SENTINEL = "__HMA_UNSET__";
+
+    /** @hide */
+    public static final Map<String, Integer> ZYGOTE_GID_MAP;
+    static {
+        final Map<String, Integer> gids = new java.util.LinkedHashMap<>();
+        gids.put("SDCARD_RW_GID", 1015);
+        gids.put("MEDIA_RW_GID", 1023);
+        gids.put("PACKAGE_INFO_GID", 1032);
+        gids.put("EXTERNAL_STORAGE_GID", 1077);
+        gids.put("EXT_DATA_RW_GID", 1078);
+        gids.put("EXT_OBB_RW_GID", 1079);
+        gids.put("INET_GID", 3003);
+        gids.put("APP_ZYGOTE_GID", 3009);
+        gids.put("SHARED_USER_GID", 9997);
+        ZYGOTE_GID_MAP = Collections.unmodifiableMap(gids);
+    }
+
+    /** @hide */
+    public static final class SettingOverride {
+        /** @hide */
+        public final String name;
+        /** @hide */
+        public final @Nullable String value;
+        /** @hide */
+        public final String database;
+
+        /** @hide */
+        public SettingOverride(String name, @Nullable String value, String database) {
+            this.name = name;
+            this.value = value;
+            this.database = database == null || database.isEmpty() ? "global" : database;
+        }
+    }
 
     /** @hide */
     public static final String PRESET_ID_ROOT = "root_apps";
@@ -305,6 +340,14 @@ public final class HideAppListPolicy {
         public final Set<String> extraOppositeApps;
         /** @hide */
         public final Set<String> resolvedApps;
+        /** @hide */
+        public final boolean unrestricted;
+        /** @hide */
+        public final List<Integer> restrictedZygotePermissions;
+        /** @hide */
+        public final Set<String> applySettingTemplates;
+        /** @hide */
+        public final List<SettingOverride> extraSettings;
 
         /** @hide */
         public AppRule(
@@ -344,6 +387,38 @@ public final class HideAppListPolicy {
                 Set<String> extraApps,
                 Set<String> extraOppositeApps,
                 Set<String> resolvedApps) {
+            this(enabled, whitelist, excludeSystemApps, enforceDataIsolation,
+                    excludeVoldIsolation, invertActivityLaunchProtection,
+                    hideInstallationSource, hideSystemInstallationSource,
+                    excludeTargetInstallationSource, hideDevSettings, hideAccessibility,
+                    hideIme, templates, applyPresets, extraApps, extraOppositeApps,
+                    resolvedApps, false, Collections.emptyList(), Collections.emptySet(),
+                    Collections.emptyList());
+        }
+
+        /** @hide */
+        public AppRule(
+                boolean enabled,
+                boolean whitelist,
+                boolean excludeSystemApps,
+                boolean enforceDataIsolation,
+                boolean excludeVoldIsolation,
+                boolean invertActivityLaunchProtection,
+                boolean hideInstallationSource,
+                boolean hideSystemInstallationSource,
+                boolean excludeTargetInstallationSource,
+                boolean hideDevSettings,
+                boolean hideAccessibility,
+                boolean hideIme,
+                Set<String> templates,
+                Set<String> applyPresets,
+                Set<String> extraApps,
+                Set<String> extraOppositeApps,
+                Set<String> resolvedApps,
+                boolean unrestricted,
+                List<Integer> restrictedZygotePermissions,
+                Set<String> applySettingTemplates,
+                List<SettingOverride> extraSettings) {
             this.enabled = enabled;
             this.whitelist = whitelist;
             this.excludeSystemApps = excludeSystemApps;
@@ -361,6 +436,14 @@ public final class HideAppListPolicy {
             this.extraApps = immutableSet(extraApps);
             this.extraOppositeApps = immutableSet(extraOppositeApps);
             this.resolvedApps = immutableSet(resolvedApps);
+            this.unrestricted = unrestricted;
+            this.restrictedZygotePermissions = restrictedZygotePermissions == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(restrictedZygotePermissions));
+            this.applySettingTemplates = immutableSet(applySettingTemplates);
+            this.extraSettings = extraSettings == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(extraSettings));
         }
 
         /** @hide */
@@ -371,7 +454,8 @@ public final class HideAppListPolicy {
                     hideInstallationSource, hideSystemInstallationSource,
                     excludeTargetInstallationSource, hideDevSettings, hideAccessibility,
                     hideIme, templates, applyPresets, extraApps, extraOppositeApps,
-                    resolvedApps);
+                    resolvedApps, unrestricted, restrictedZygotePermissions,
+                    applySettingTemplates, extraSettings);
         }
 
         private static Set<String> immutableSet(@Nullable Set<String> src) {
@@ -408,6 +492,10 @@ public final class HideAppListPolicy {
         public final Map<String, Template> templates;
         /** @hide */
         public final Map<String, AppRule> apps;
+        /** @hide */
+        public final Set<String> ignoredPackagesForPresets;
+        /** @hide */
+        public final Map<String, List<SettingOverride>> settingsTemplates;
 
         /** @hide */
         public Snapshot(
@@ -437,12 +525,45 @@ public final class HideAppListPolicy {
             this.altVoldAppDataIsolation = altVoldAppDataIsolation;
             this.skipSystemAppDataIsolation = skipSystemAppDataIsolation;
             this.defaultConfig = defaultConfig;
+            this(enabled, configVersion, forceMountData, disableActivityLaunchProtection,
+                    altAppDataIsolation, altVoldAppDataIsolation, skipSystemAppDataIsolation,
+                    defaultConfig, templates, apps, Collections.emptySet(), Collections.emptyMap());
+        }
+
+        /** @hide */
+        public Snapshot(
+                boolean enabled,
+                int configVersion,
+                boolean forceMountData,
+                boolean disableActivityLaunchProtection,
+                boolean altAppDataIsolation,
+                boolean altVoldAppDataIsolation,
+                boolean skipSystemAppDataIsolation,
+                @Nullable AppRule defaultConfig,
+                Map<String, Template> templates,
+                Map<String, AppRule> apps,
+                Set<String> ignoredPackagesForPresets,
+                Map<String, List<SettingOverride>> settingsTemplates) {
+            this.enabled = enabled;
+            this.configVersion = configVersion > 0 ? configVersion : SCHEMA_VERSION;
+            this.forceMountData = forceMountData;
+            this.disableActivityLaunchProtection = disableActivityLaunchProtection;
+            this.altAppDataIsolation = altAppDataIsolation;
+            this.altVoldAppDataIsolation = altVoldAppDataIsolation;
+            this.skipSystemAppDataIsolation = skipSystemAppDataIsolation;
+            this.defaultConfig = defaultConfig;
             this.templates = templates == null
                     ? Collections.emptyMap()
                     : Collections.unmodifiableMap(new HashMap<>(templates));
             this.apps = apps == null
                     ? Collections.emptyMap()
                     : Collections.unmodifiableMap(new HashMap<>(apps));
+            this.ignoredPackagesForPresets = ignoredPackagesForPresets == null
+                    ? Collections.emptySet()
+                    : Collections.unmodifiableSet(new HashSet<>(ignoredPackagesForPresets));
+            this.settingsTemplates = settingsTemplates == null
+                    ? Collections.emptyMap()
+                    : Collections.unmodifiableMap(new HashMap<>(settingsTemplates));
         }
     }
 
@@ -482,11 +603,66 @@ public final class HideAppListPolicy {
         sBlockedCountListener = listener;
     }
 
-    private static void recordBlocked() {
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+            sCallerBlockedCounts = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void recordBlocked(@Nullable String callerPkg) {
         sBlockedCount.incrementAndGet();
+        if (callerPkg != null && !callerPkg.isEmpty()) {
+            sCallerBlockedCounts
+                    .computeIfAbsent(callerPkg, k -> new java.util.concurrent.atomic.AtomicLong(0L))
+                    .incrementAndGet();
+        }
         final Runnable listener = sBlockedCountListener;
         if (listener != null) {
             listener.run();
+        }
+    }
+
+    /** @hide */
+    public static Map<String, Long> getCallerBlockedStatsSnapshot() {
+        final Map<String, Long> out = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, java.util.concurrent.atomic.AtomicLong> e : sCallerBlockedCounts.entrySet()) {
+            out.put(e.getKey(), e.getValue().get());
+        }
+        return out;
+    }
+
+    /** @hide */
+    public static void clearBlockedStats() {
+        sBlockedCount.set(0L);
+        sCallerBlockedCounts.clear();
+    }
+
+    /** @hide */
+    public static String formatStatsJson() {
+        final JSONObject obj = new JSONObject();
+        try {
+            for (Map.Entry<String, java.util.concurrent.atomic.AtomicLong> e : sCallerBlockedCounts.entrySet()) {
+                obj.put(e.getKey(), e.getValue().get());
+            }
+        } catch (JSONException ignored) {
+        }
+        return obj.toString();
+    }
+
+    /** @hide */
+    public static void loadStatsJson(@Nullable String raw) {
+        sCallerBlockedCounts.clear();
+        if (raw == null || raw.trim().isEmpty()) {
+            return;
+        }
+        try {
+            final JSONObject obj = new JSONObject(raw);
+            final java.util.Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                final String k = keys.next();
+                final long v = obj.optLong(k, 0L);
+                if (v > 0L) {
+                    sCallerBlockedCounts.put(k, new java.util.concurrent.atomic.AtomicLong(v));
+                }
+            }
+        } catch (JSONException ignored) {
         }
     }
 
@@ -503,12 +679,12 @@ public final class HideAppListPolicy {
             return false;
         }
         final AppRule rule = snap.apps.get(callerPkg);
-        if (rule == null || !rule.enabled) {
+        if (rule == null || !rule.enabled || rule.unrestricted) {
             return false;
         }
         final boolean hidden = evaluateRuleHidesTarget(rule, targetPkg, targetIsSystem);
         if (hidden) {
-            recordBlocked();
+            recordBlocked(callerPkg);
         }
         return hidden;
     }
@@ -526,7 +702,7 @@ public final class HideAppListPolicy {
             return false;
         }
         final AppRule rule = snap.apps.get(callerPkg);
-        if (rule == null || !rule.enabled) {
+        if (rule == null || !rule.enabled || rule.unrestricted) {
             return false;
         }
         final boolean launchProtectionActive = rule.invertActivityLaunchProtection
@@ -537,7 +713,7 @@ public final class HideAppListPolicy {
         }
         final boolean hidden = evaluateRuleHidesTarget(rule, targetPkg, targetIsSystem);
         if (hidden) {
-            recordBlocked();
+            recordBlocked(callerPkg);
         }
         return hidden;
     }
@@ -650,7 +826,9 @@ public final class HideAppListPolicy {
                 snap.skipSystemAppDataIsolation,
                 snap.defaultConfig,
                 snap.templates,
-                updatedApps);
+                updatedApps,
+                snap.ignoredPackagesForPresets,
+                snap.settingsTemplates);
     }
 
     /** @hide */
@@ -672,8 +850,92 @@ public final class HideAppListPolicy {
     }
 
     /** @hide */
+    public static boolean isUnrestrictedCaller(@Nullable String callerPkg) {
+        final Snapshot snap = sSnapshot;
+        if (!snap.enabled || callerPkg == null) {
+            return false;
+        }
+        final AppRule rule = snap.apps.get(callerPkg);
+        return rule != null && rule.unrestricted;
+    }
+
+    /** @hide */
+    public static List<Integer> getRestrictedZygoteGids(@Nullable String pkg) {
+        final AppRule rule = getActiveRule(pkg);
+        if (rule == null || rule.restrictedZygotePermissions.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return rule.restrictedZygotePermissions;
+    }
+
+    /** @hide */
     @Nullable
     public static String getSpoofedSetting(@Nullable String callerPkg, @Nullable String name) {
+        return getSpoofedSetting(callerPkg, null, name);
+    }
+
+    /** @hide */
+    @Nullable
+    public static String getSpoofedSetting(
+            @Nullable String callerPkg,
+            @Nullable String database,
+            @Nullable String name) {
+        if (callerPkg == null || name == null) {
+            return null;
+        }
+        final Snapshot snap = sSnapshot;
+        if (!snap.enabled) {
+            return null;
+        }
+        final AppRule rule = snap.apps.get(callerPkg);
+        if (rule == null || !rule.enabled || rule.unrestricted) {
+            return null;
+        }
+        for (SettingOverride item : rule.extraSettings) {
+            if (name.equals(item.name) && (database == null || database.equals(item.database))) {
+                return item.value == null ? UNSET_SENTINEL : item.value;
+            }
+        }
+        for (String tplName : rule.applySettingTemplates) {
+            final List<SettingOverride> items = snap.settingsTemplates.get(tplName);
+            if (items == null) continue;
+            for (SettingOverride item : items) {
+                if (name.equals(item.name) && (database == null || database.equals(item.database))) {
+                    return item.value == null ? UNSET_SENTINEL : item.value;
+                }
+            }
+        }
+        if (rule.hideDevSettings
+                && !DEV_SETTINGS_EXEMPT_PACKAGES.contains(callerPkg)) {
+            if ("hidden_api_policy".equals(name) && (database == null || "global".equals(database))) {
+                return UNSET_SENTINEL;
+            }
+            if (DEV_SETTINGS_KEYS.contains(name)) {
+                return "0";
+            }
+        }
+        if (rule.hideAccessibility && (database == null || "secure".equals(database))) {
+            if ("accessibility_enabled".equals(name)) {
+                return "0";
+            }
+            if ("enabled_accessibility_services".equals(name)) {
+                return "";
+            }
+        }
+        if (rule.hideIme && (database == null || "secure".equals(database))) {
+            if ("default_input_method".equals(name)) {
+                return "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME";
+            }
+            if ("tts_default_synth".equals(name)) {
+                return "com.google.android.tts";
+            }
+        }
+        return null;
+    }
+
+    /** @hide */
+    @Nullable
+    private static String getSpoofedSettingLegacyUnused(@Nullable String callerPkg, @Nullable String name) {
         if (callerPkg == null || name == null) {
             return null;
         }
@@ -783,6 +1045,14 @@ public final class HideAppListPolicy {
 
     /** @hide */
     public static AppRule resolveRule(AppRule rule, Map<String, Template> templates) {
+        return resolveRule(rule, templates, Collections.emptySet());
+    }
+
+    /** @hide */
+    public static AppRule resolveRule(
+            AppRule rule,
+            Map<String, Template> templates,
+            Set<String> ignoredForPresets) {
         final Set<String> resolved = new HashSet<>(rule.extraApps);
         for (String tplName : rule.templates) {
             final Template tpl = templates.get(tplName);
@@ -791,7 +1061,11 @@ public final class HideAppListPolicy {
             }
         }
         for (String presetId : rule.applyPresets) {
-            resolved.addAll(getPresetPackages(presetId));
+            for (String p : getPresetPackages(presetId)) {
+                if (!ignoredForPresets.contains(p)) {
+                    resolved.add(p);
+                }
+            }
         }
         return new AppRule(
                 rule.enabled,
@@ -810,7 +1084,11 @@ public final class HideAppListPolicy {
                 rule.applyPresets,
                 rule.extraApps,
                 rule.extraOppositeApps,
-                resolved);
+                resolved,
+                rule.unrestricted,
+                rule.restrictedZygotePermissions,
+                rule.applySettingTemplates,
+                rule.extraSettings);
     }
 
     /** @hide */
@@ -830,16 +1108,20 @@ public final class HideAppListPolicy {
             final boolean altVoldIso = root.optBoolean("altVoldAppDataIsolation", false);
             final boolean skipSysVoldIso = root.optBoolean("skipSystemAppDataIsolation", true);
 
+            final Set<String> ignoredForPresets = readStringSet(
+                    root.optJSONArray("ignoredPackagesForPresets"));
             final Map<String, Template> templates = parseTemplates(root.optJSONObject("templates"));
+            final Map<String, List<SettingOverride>> settingsTemplates =
+                    parseSettingsTemplates(root.optJSONObject("settingsTemplates"));
             final JSONObject defaultObj = root.optJSONObject("defaultConfig");
             final AppRule defaultConfig = defaultObj != null
-                    ? parseAppRule(defaultObj, templates) : null;
+                    ? parseAppRule(defaultObj, templates, ignoredForPresets) : null;
 
             JSONObject appsObj = root.optJSONObject("scope");
             if (appsObj == null) {
                 appsObj = root.optJSONObject("apps");
             }
-            final Map<String, AppRule> apps = parseApps(appsObj, templates);
+            final Map<String, AppRule> apps = parseApps(appsObj, templates, ignoredForPresets);
 
             return new Snapshot(
                     enabled,
@@ -851,7 +1133,9 @@ public final class HideAppListPolicy {
                     skipSysVoldIso,
                     defaultConfig,
                     templates,
-                    apps);
+                    apps,
+                    ignoredForPresets,
+                    settingsTemplates);
         } catch (JSONException e) {
             Log.w(TAG, "Failed to parse Hide My Applist config JSON", e);
             return new Snapshot(
@@ -886,6 +1170,13 @@ public final class HideAppListPolicy {
 
     private static Map<String, AppRule> parseApps(
             @Nullable JSONObject appsObj, Map<String, Template> templates) {
+        return parseApps(appsObj, templates, Collections.emptySet());
+    }
+
+    private static Map<String, AppRule> parseApps(
+            @Nullable JSONObject appsObj,
+            Map<String, Template> templates,
+            Set<String> ignoredForPresets) {
         if (appsObj == null) {
             return Collections.emptyMap();
         }
@@ -902,7 +1193,44 @@ public final class HideAppListPolicy {
         return apps;
     }
 
-    private static AppRule parseAppRule(JSONObject obj, Map<String, Template> templates) {
+    private static Map<String, List<SettingOverride>> parseSettingsTemplates(
+            @Nullable JSONObject stObj) {
+        if (stObj == null || stObj.length() == 0) {
+            return Collections.emptyMap();
+        }
+        final Map<String, List<SettingOverride>> out = new java.util.LinkedHashMap<>();
+        final java.util.Iterator<String> keys = stObj.keys();
+        while (keys.hasNext()) {
+            final String name = keys.next();
+            final JSONObject obj = stObj.optJSONObject(name);
+            if (obj != null) {
+                out.put(name, parseSettingOverrides(obj.optJSONArray("settingsList")));
+            }
+        }
+        return out;
+    }
+
+    private static List<SettingOverride> parseSettingOverrides(@Nullable JSONArray arr) {
+        if (arr == null || arr.length() == 0) {
+            return Collections.emptyList();
+        }
+        final List<SettingOverride> out = new ArrayList<>(arr.length());
+        for (int i = 0; i < arr.length(); i++) {
+            final JSONObject item = arr.optJSONObject(i);
+            if (item == null) continue;
+            final String name = item.optString("name", "").trim();
+            if (name.isEmpty()) continue;
+            final String value = item.isNull("value") ? null : item.optString("value", null);
+            final String db = item.optString("database", "global").trim();
+            out.add(new SettingOverride(name, value, db));
+        }
+        return out;
+    }
+
+    private static AppRule parseAppRule(
+            JSONObject obj,
+            Map<String, Template> templates,
+            Set<String> ignoredForPresets) {
         final boolean ruleEnabled = obj.optBoolean("enabled", true);
         final boolean whitelist = obj.has("useWhitelist")
                 ? obj.optBoolean("useWhitelist", false)
@@ -956,7 +1284,24 @@ public final class HideAppListPolicy {
                 applyPresets,
                 extraApps,
                 extraOppositeApps,
-                Collections.emptySet()), templates);
+                Collections.emptySet(),
+                obj.optBoolean("unrestricted", false),
+                parseIntList(obj.optJSONArray("restrictedZygotePermissions")),
+                readStringSet(obj.optJSONArray("applySettingTemplates")),
+                obj.optJSONObject("extraSettings") != null
+                        ? parseSettingOverrides(obj.optJSONObject("extraSettings").optJSONArray("settingsList"))
+                        : Collections.emptyList()), templates, ignoredForPresets);
+    }
+
+    private static List<Integer> parseIntList(@Nullable JSONArray arr) {
+        if (arr == null || arr.length() == 0) {
+            return Collections.emptyList();
+        }
+        final List<Integer> out = new ArrayList<>(arr.length());
+        for (int i = 0; i < arr.length(); i++) {
+            out.add(arr.optInt(i));
+        }
+        return out;
     }
 
     private static Set<String> readStringSet(@Nullable JSONArray arr) {
@@ -990,7 +1335,7 @@ public final class HideAppListPolicy {
             root.put("skipSystemAppDataIsolation", snapshot.skipSystemAppDataIsolation);
             root.put("defaultConfig", snapshot.defaultConfig != null
                     ? appRuleToJson(snapshot.defaultConfig) : JSONObject.NULL);
-            root.put("ignoredPackagesForPresets", new JSONArray());
+            root.put("ignoredPackagesForPresets", toSortedJsonArray(snapshot.ignoredPackagesForPresets));
 
             final JSONObject templatesObj = new JSONObject();
             for (Map.Entry<String, Template> entry : snapshot.templates.entrySet()) {
@@ -1001,7 +1346,13 @@ public final class HideAppListPolicy {
                 templatesObj.put(entry.getKey(), obj);
             }
             root.put("templates", templatesObj);
-            root.put("settingsTemplates", new JSONObject());
+            final JSONObject stObj = new JSONObject();
+            for (Map.Entry<String, List<SettingOverride>> entry : snapshot.settingsTemplates.entrySet()) {
+                final JSONObject tplObj = new JSONObject();
+                tplObj.put("settingsList", settingOverridesToJson(entry.getValue()));
+                stObj.put(entry.getKey(), tplObj);
+            }
+            root.put("settingsTemplates", stObj);
             root.put("disabledHooks", new JSONArray());
 
             final JSONObject scopeObj = new JSONObject();
@@ -1038,9 +1389,33 @@ public final class HideAppListPolicy {
         if (rule.hideIme) settingsPresets.add("input_method");
         obj.put("applySettingsPresets", toSortedJsonArray(settingsPresets));
 
+        obj.put("unrestricted", rule.unrestricted);
+        final JSONArray gidsJson = new JSONArray();
+        for (Integer gid : rule.restrictedZygotePermissions) {
+            if (gid != null) gidsJson.put(gid.intValue());
+        }
+        obj.put("restrictedZygotePermissions", gidsJson);
+        obj.put("applySettingTemplates", toSortedJsonArray(rule.applySettingTemplates));
+        final JSONObject extraSettingsJson = new JSONObject();
+        extraSettingsJson.put("settingsList", settingOverridesToJson(rule.extraSettings));
+        obj.put("extraSettings", extraSettingsJson);
         obj.put("extraAppList", toSortedJsonArray(rule.extraApps));
         obj.put("extraOppositeAppList", toSortedJsonArray(rule.extraOppositeApps));
         return obj;
+    }
+
+    private static JSONArray settingOverridesToJson(@Nullable List<SettingOverride> items)
+            throws JSONException {
+        final JSONArray arr = new JSONArray();
+        if (items == null) return arr;
+        for (SettingOverride item : items) {
+            final JSONObject o = new JSONObject();
+            o.put("name", item.name);
+            o.put("value", item.value == null ? JSONObject.NULL : item.value);
+            o.put("database", item.database);
+            arr.put(o);
+        }
+        return arr;
     }
 
     private static JSONArray toSortedJsonArray(@Nullable Set<String> values) {
