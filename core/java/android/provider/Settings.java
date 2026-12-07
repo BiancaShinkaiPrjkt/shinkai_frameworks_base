@@ -14698,6 +14698,8 @@ public final class Settings {
          */
         public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES =
                 "spoof_playstore_detach_packages";
+
+        /**
          * Whether to show led light animation on incoming messages from favorite contact.
          *
          * <p>Type: int (0 for false, 1 for true)
