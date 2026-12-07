@@ -310,7 +310,7 @@ public class StatusBarManager {
 
     @Hide
     public static final int CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE = 3;
-    /** @hide */
+    @android.annotation.Hide
     public static final int CAMERA_LAUNCH_SOURCE_SCREEN_GESTURE = 4;
 
     @Hide

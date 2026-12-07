@@ -37,18 +37,17 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * In-memory, lock-free policy store for per-app package visibility hiding,
  * HMA-OSS v95 schema compatibility, and environment isolation.
- *
- * @hide
  */
+@android.annotation.Hide
 public final class HideAppListPolicy {
     private static final String TAG = "HideAppListPolicy";
 
-    /** @hide */
+    @android.annotation.Hide
     public static final int SCHEMA_VERSION = 95;
-    /** @hide */
+    @android.annotation.Hide
     public static final String UNSET_SENTINEL = "__HMA_UNSET__";
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Map<String, Integer> ZYGOTE_GID_MAP;
     static {
         final Map<String, Integer> gids = new java.util.LinkedHashMap<>();
@@ -64,16 +63,16 @@ public final class HideAppListPolicy {
         ZYGOTE_GID_MAP = Collections.unmodifiableMap(gids);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static final class SettingOverride {
-        /** @hide */
+        @android.annotation.Hide
         public final String name;
-        /** @hide */
+        @android.annotation.Hide
         public final @Nullable String value;
-        /** @hide */
+        @android.annotation.Hide
         public final String database;
 
-        /** @hide */
+        @android.annotation.Hide
         public SettingOverride(String name, @Nullable String value, String database) {
             this.name = name;
             this.value = value;
@@ -81,19 +80,19 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_ROOT = "root_apps";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_XPOSED = "xposed";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_DETECTORS = "detector_apps";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_SHIZUKU = "shizuku_dhizuku";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_SUSPICIOUS = "sus_apps";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_CUSTOM_ROM = "custom_rom";
-    /** @hide */
+    @android.annotation.Hide
     public static final String PRESET_ID_ACCESSIBILITY = "accessibility_apps";
 
     private static final Set<String> CORE_IMMUTABLE_SYSTEM_PACKAGES = Set.of(
@@ -115,7 +114,7 @@ public final class HideAppListPolicy {
             "com.android.shell"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_ROOT_APPS = Set.of(
             "com.topjohnwu.magisk",
             "io.github.vvb2060.magisk",
@@ -134,7 +133,7 @@ public final class HideAppListPolicy {
             "me.phh.superuser"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_XPOSED_APPS = Set.of(
             "org.lsposed.manager",
             "io.github.lsposed.manager",
@@ -152,7 +151,7 @@ public final class HideAppListPolicy {
             "io.github.chsbuffer.revancedxposed"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_DETECTOR_APPS = Set.of(
             "io.github.vvb2060.keyattestation",
             "io.github.vvb2060.mahoshojo",
@@ -172,14 +171,14 @@ public final class HideAppListPolicy {
             "rikka.appops"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_SHIZUKU_APPS = Set.of(
             "moe.shizuku.privileged.api",
             "rikka.sui",
             "com.rosan.dhizuku"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_SUSPICIOUS_APPS = Set.of(
             "com.speedsoftware.rootexplorer",
             "me.zhanghai.android.files",
@@ -198,7 +197,7 @@ public final class HideAppListPolicy {
             "com.reveny.vbmetafix.service"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_CUSTOM_ROM_APPS = Set.of(
             "io.chaldeaprjkt.gamespace",
             "powersaver.pro",
@@ -210,13 +209,13 @@ public final class HideAppListPolicy {
             "org.lineageos.settings.device"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> PRESET_ACCESSIBILITY_APPS = Set.of(
             "com.parallelc.micts",
             "io.github.auag0.imnotadeveloper"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static final Set<String> MEOW_TARGET_APPS = Set.of(
             "com.bca",
             "com.bcadigital.blu",
@@ -262,7 +261,7 @@ public final class HideAppListPolicy {
             "com.android.chrome"
     );
 
-    /** @hide */
+    @android.annotation.Hide
     public static Set<String> getPresetPackages(@Nullable String presetId) {
         if (presetId == null) {
             return Collections.emptySet();
@@ -287,16 +286,16 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static final class Template {
-        /** @hide */
+        @android.annotation.Hide
         public final String name;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean whitelist;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> apps;
 
-        /** @hide */
+        @android.annotation.Hide
         public Template(String name, boolean whitelist, Set<String> apps) {
             this.name = name;
             this.whitelist = whitelist;
@@ -306,52 +305,52 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static final class AppRule {
-        /** @hide */
+        @android.annotation.Hide
         public final boolean enabled;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean whitelist;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean excludeSystemApps;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean enforceDataIsolation;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean excludeVoldIsolation;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean invertActivityLaunchProtection;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean hideInstallationSource;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean hideSystemInstallationSource;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean excludeTargetInstallationSource;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean hideDevSettings;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean hideAccessibility;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean hideIme;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> templates;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> applyPresets;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> extraApps;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> extraOppositeApps;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> resolvedApps;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean unrestricted;
-        /** @hide */
+        @android.annotation.Hide
         public final List<Integer> restrictedZygotePermissions;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> applySettingTemplates;
-        /** @hide */
+        @android.annotation.Hide
         public final List<SettingOverride> extraSettings;
 
-        /** @hide */
+        @android.annotation.Hide
         public AppRule(
                 boolean enabled,
                 boolean whitelist,
@@ -370,7 +369,7 @@ public final class HideAppListPolicy {
                     resolvedApps);
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public AppRule(
                 boolean enabled,
                 boolean whitelist,
@@ -398,7 +397,7 @@ public final class HideAppListPolicy {
                     Collections.emptyList());
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public AppRule(
                 boolean enabled,
                 boolean whitelist,
@@ -448,7 +447,7 @@ public final class HideAppListPolicy {
                     : Collections.unmodifiableList(new ArrayList<>(extraSettings));
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public AppRule withEnabled(boolean nextEnabled) {
             return new AppRule(
                     nextEnabled, whitelist, excludeSystemApps, enforceDataIsolation,
@@ -467,39 +466,39 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static final class Snapshot {
-        /** @hide */
+        @android.annotation.Hide
         public static final Snapshot EMPTY = new Snapshot(
                 false, SCHEMA_VERSION, true, false, false, false, true,
                 null, Collections.emptyMap(), Collections.emptyMap());
 
-        /** @hide */
+        @android.annotation.Hide
         public final boolean enabled;
-        /** @hide */
+        @android.annotation.Hide
         public final int configVersion;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean forceMountData;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean disableActivityLaunchProtection;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean altAppDataIsolation;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean altVoldAppDataIsolation;
-        /** @hide */
+        @android.annotation.Hide
         public final boolean skipSystemAppDataIsolation;
-        /** @hide */
+        @android.annotation.Hide
         public final @Nullable AppRule defaultConfig;
-        /** @hide */
+        @android.annotation.Hide
         public final Map<String, Template> templates;
-        /** @hide */
+        @android.annotation.Hide
         public final Map<String, AppRule> apps;
-        /** @hide */
+        @android.annotation.Hide
         public final Set<String> ignoredPackagesForPresets;
-        /** @hide */
+        @android.annotation.Hide
         public final Map<String, List<SettingOverride>> settingsTemplates;
 
-        /** @hide */
+        @android.annotation.Hide
         public Snapshot(
                 boolean enabled,
                 Map<String, Template> templates,
@@ -507,7 +506,7 @@ public final class HideAppListPolicy {
             this(enabled, SCHEMA_VERSION, true, false, false, false, true, null, templates, apps);
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public Snapshot(
                 boolean enabled,
                 int configVersion,
@@ -524,7 +523,7 @@ public final class HideAppListPolicy {
                     defaultConfig, templates, apps, Collections.emptySet(), Collections.emptyMap());
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public Snapshot(
                 boolean enabled,
                 int configVersion,
@@ -567,32 +566,32 @@ public final class HideAppListPolicy {
 
     private HideAppListPolicy() {}
 
-    /** @hide */
+    @android.annotation.Hide
     public static void update(boolean enabled, @Nullable String json) {
         sSnapshot = parse(enabled, json);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static Snapshot getSnapshot() {
         return sSnapshot;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isEnabled() {
         return sSnapshot.enabled;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static long getBlockedCount() {
         return sBlockedCount.get();
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static void setBlockedCount(long count) {
         sBlockedCount.set(Math.max(0L, count));
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static void setBlockedCountListener(@Nullable Runnable listener) {
         sBlockedCountListener = listener;
     }
@@ -613,7 +612,7 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static Map<String, Long> getCallerBlockedStatsSnapshot() {
         final Map<String, Long> out = new java.util.LinkedHashMap<>();
         for (Map.Entry<String, java.util.concurrent.atomic.AtomicLong> e : sCallerBlockedCounts.entrySet()) {
@@ -622,13 +621,13 @@ public final class HideAppListPolicy {
         return out;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static void clearBlockedStats() {
         sBlockedCount.set(0L);
         sCallerBlockedCounts.clear();
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static String formatStatsJson() {
         final JSONObject obj = new JSONObject();
         try {
@@ -640,7 +639,7 @@ public final class HideAppListPolicy {
         return obj.toString();
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static void loadStatsJson(@Nullable String raw) {
         sCallerBlockedCounts.clear();
         if (raw == null || raw.trim().isEmpty()) {
@@ -660,7 +659,7 @@ public final class HideAppListPolicy {
         }
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHidePackage(
             @Nullable String callerPkg,
             @Nullable String targetPkg,
@@ -683,7 +682,7 @@ public final class HideAppListPolicy {
         return hidden;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHideActivityLaunch(
             @Nullable String callerPkg,
             @Nullable String targetPkg,
@@ -729,7 +728,7 @@ public final class HideAppListPolicy {
         return !rule.resolvedApps.contains(targetPkg);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHideInstallSource(
             @Nullable String callerPkg,
             @Nullable String targetPkg,
@@ -748,19 +747,19 @@ public final class HideAppListPolicy {
         return targetIsSystem ? rule.hideSystemInstallationSource : rule.hideInstallationSource;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isDataIsolationEnabled(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         return rule != null && rule.enforceDataIsolation;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isForceMountDataEnabled() {
         final Snapshot snap = sSnapshot;
         return snap.enabled && snap.forceMountData;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldForceMountDataForApp(
             @Nullable String pkg, int targetSdkVersion, boolean isSystemApp) {
         final Snapshot snap = sSnapshot;
@@ -770,30 +769,30 @@ public final class HideAppListPolicy {
         return getActiveRule(pkg) != null;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isAltAppDataIsolationEnabled() {
         final Snapshot snap = sSnapshot;
         return snap.enabled && snap.altAppDataIsolation;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isAltVoldAppDataIsolationEnabled() {
         final Snapshot snap = sSnapshot;
         return snap.enabled && snap.altVoldAppDataIsolation;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isSkipSystemAppDataIsolationEnabled() {
         return sSnapshot.skipSystemAppDataIsolation;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isVoldIsolationExcluded(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         return rule != null && rule.excludeVoldIsolation;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldApplyDefaultConfigForNewApp(@Nullable String pkg) {
         final Snapshot snap = sSnapshot;
         if (!snap.enabled || snap.defaultConfig == null || pkg == null) {
@@ -805,7 +804,7 @@ public final class HideAppListPolicy {
         return !snap.apps.containsKey(pkg);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static Snapshot withAppRule(Snapshot snap, String pkg, AppRule rule) {
         final Map<String, AppRule> updatedApps = new HashMap<>(snap.apps);
         final AppRule resolved = resolveRule(rule, snap.templates, snap.ignoredPackagesForPresets);
@@ -825,25 +824,25 @@ public final class HideAppListPolicy {
                 snap.settingsTemplates);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHideDevSettings(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         return rule != null && rule.hideDevSettings;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHideAccessibility(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         return rule != null && rule.hideAccessibility;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean shouldHideIme(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         return rule != null && rule.hideIme;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isUnrestrictedCaller(@Nullable String callerPkg) {
         final Snapshot snap = sSnapshot;
         if (!snap.enabled || callerPkg == null) {
@@ -853,7 +852,7 @@ public final class HideAppListPolicy {
         return rule != null && rule.unrestricted;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static List<Integer> getRestrictedZygoteGids(@Nullable String pkg) {
         final AppRule rule = getActiveRule(pkg);
         if (rule == null || rule.restrictedZygotePermissions.isEmpty()) {
@@ -862,13 +861,13 @@ public final class HideAppListPolicy {
         return rule.restrictedZygotePermissions;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     @Nullable
     public static String getSpoofedSetting(@Nullable String callerPkg, @Nullable String name) {
         return getSpoofedSetting(callerPkg, null, name);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     @Nullable
     public static String getSpoofedSetting(
             @Nullable String callerPkg,
@@ -927,12 +926,12 @@ public final class HideAppListPolicy {
         return null;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isDevSettingsKey(@Nullable String name) {
         return name != null && DEV_SETTINGS_KEYS.contains(name);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isDevSettingsExemptPackage(@Nullable String pkg) {
         return pkg != null && DEV_SETTINGS_EXEMPT_PACKAGES.contains(pkg);
     }
@@ -947,7 +946,7 @@ public final class HideAppListPolicy {
         return rule != null && rule.enabled && !rule.unrestricted ? rule : null;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static Snapshot createMeowV10Preset(
             boolean enabled, @Nullable Set<String> installedPackages) {
         final Set<String> meowBlacklist = new HashSet<>();
@@ -1011,12 +1010,12 @@ public final class HideAppListPolicy {
                 scoped);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static AppRule resolveRule(AppRule rule, Map<String, Template> templates) {
         return resolveRule(rule, templates, Collections.emptySet());
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static AppRule resolveRule(
             AppRule rule,
             Map<String, Template> templates,
@@ -1059,7 +1058,7 @@ public final class HideAppListPolicy {
                 rule.extraSettings);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static Snapshot parse(boolean enabled, @Nullable String json) {
         if (json == null || json.trim().isEmpty()) {
             return new Snapshot(
@@ -1286,7 +1285,7 @@ public final class HideAppListPolicy {
         return out;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static String toJson(Snapshot snapshot) {
         final JSONObject root = new JSONObject();
         try {

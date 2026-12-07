@@ -828,9 +828,7 @@ public class VpnManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @android.annotation.Hide
     public VpnProfile[] getAllLegacyVpns() {
         try {
             return mService.getAllLegacyVpns();

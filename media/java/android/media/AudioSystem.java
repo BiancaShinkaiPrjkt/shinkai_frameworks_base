@@ -2463,14 +2463,14 @@ public class AudioSystem
                 getDevicesForAttributes(attr, /* uid */ 0, true /* forVolume */)));
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static native int setAppVolume(@NonNull String packageName, float volume);
-    /** @hide */
+    @android.annotation.Hide
     public static native int setAppMute(@NonNull String packageName, boolean mute);
-    /** @hide */
+    @android.annotation.Hide
     public static native int listAppVolumes(ArrayList<AppVolume> volumes);
 
-    /** @hide
+    /**
      * Conversion from a device set to a bit mask.
      *
      * Legacy compatibility method (use a device list instead of a bit mask).

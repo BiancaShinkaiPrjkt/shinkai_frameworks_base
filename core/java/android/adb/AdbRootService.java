@@ -22,9 +22,7 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Slog;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public class AdbRootService {
     private static final String TAG = "AdbRootService";
 
@@ -59,9 +57,7 @@ public class AdbRootService {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @android.annotation.Hide
     public boolean isSupported() {
         try {
             final IAdbRootService svc = getService();
@@ -74,9 +70,7 @@ public class AdbRootService {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @android.annotation.Hide
     public void setEnabled(boolean enable) {
         try {
             final IAdbRootService svc = getService();
@@ -88,9 +82,7 @@ public class AdbRootService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @android.annotation.Hide
     public boolean getEnabled() {
         try {
             final IAdbRootService svc = getService();

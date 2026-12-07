@@ -40,9 +40,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public class TrickyStoreService {
     private static final String TAG = "TrickyStoreService";
 
@@ -251,12 +249,12 @@ public class TrickyStoreService {
 
     private final KeyBoxManager mKeyBoxManager;
 
-    /** @hide */
+    @android.annotation.Hide
     public enum Mode {
         AUTO, LEAF_HACK, GENERATE, SKIP
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static class CustomPatchLevel {
         public final String system;
         public final String vendor;

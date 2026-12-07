@@ -529,7 +529,7 @@ public class AnimationUtils {
         return interpolator;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public final class ActivityAnimations {
 
         private static Animation sOpenEnter;
@@ -543,7 +543,7 @@ public class AnimationUtils {
 
         private ActivityAnimations() {}
 
-        /** @hide */
+        @android.annotation.Hide
         public static void maybeInit(Context context) {
             if (sFastOutExtraSlowInInterpolator == null) {
                 sFastOutExtraSlowInInterpolator = AnimationUtils.loadInterpolator(
@@ -580,7 +580,7 @@ public class AnimationUtils {
             }
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public static Animation getOpenEnter() {
             if (sOpenEnter == null) {
                 sOpenEnter = new ActivityAnimFactory()
@@ -591,7 +591,7 @@ public class AnimationUtils {
             return sOpenEnter;
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public static Animation getOpenExit() {
             if (sOpenExit == null) {
                 sOpenExit = new ActivityAnimFactory()
@@ -602,7 +602,7 @@ public class AnimationUtils {
             return sOpenExit;
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public static Animation getCloseEnter() {
             if (sCloseEnter == null) {
                 sCloseEnter = new ActivityAnimFactory()
@@ -613,7 +613,7 @@ public class AnimationUtils {
             return sCloseEnter;
         }
 
-        /** @hide */
+        @android.annotation.Hide
         public static Animation getCloseExit() {
             if (sCloseExit == null) {
                 sCloseExit = new ActivityAnimFactory()

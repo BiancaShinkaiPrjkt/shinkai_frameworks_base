@@ -52,9 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public final class CertificateHacker {
     private static final String TAG = "CertificateHacker";
 

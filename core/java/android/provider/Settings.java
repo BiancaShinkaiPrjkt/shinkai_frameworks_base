@@ -3206,9 +3206,8 @@ public final class Settings {
      * Input: Nothing
      * <p>
      * Output: Nothing
-     *
-     * @hide
      */
+    @android.annotation.Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PRIVATE_DNS_SETTING =
             "com.android.settings.PRIVATE_DNS_SETTINGS";
@@ -5503,8 +5502,8 @@ public final class Settings {
 
         /**
          * Whether refresh rate should be switched to 60Hz on power save mode.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOW_POWER_REFRESH_RATE = "low_power_rr_switch";
 
         /**
@@ -6225,8 +6224,8 @@ public final class Settings {
          * 4 = 180 degrees (inverted portrait)
          * 8 = 270 degrees (right)
          * Setting to 0 is effectively orientation lock
-         * @hide
          */
+        @android.annotation.Hide
         public static final String ACCELEROMETER_ROTATION_ANGLES = "accelerometer_rotation_angles";
 
         /**
@@ -6797,8 +6796,8 @@ public final class Settings {
          * * Whether user can invert the order of the Alert Slider.
          * 0: Default
          * 1: Inverted
-         * @hide
          */
+        @android.annotation.Hide
         public static final String ALERT_SLIDER_ORDER = "alert_slider_order";
 
         /**
@@ -6825,40 +6824,40 @@ public final class Settings {
         /**
          * Whether charging control should be enabled.
          * The value is boolean (1 or 0).
-         * @hide
          */
+        @android.annotation.Hide
         public static final String CHARGING_CONTROL_ENABLED = "charging_control_enabled";
 
         /**
          * Charging control mode, one of AUTO (1; default), CUSTOM (2), or LIMIT (3).
-         * @hide
          */
+        @android.annotation.Hide
         public static final String CHARGING_CONTROL_MODE = "charging_control_mode";
 
         /**
          * Time when charging control is automatically activated in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String CHARGING_CONTROL_START_TIME = "charging_control_start_time";
 
         /**
          * Target time when battery is fully charged in CUSTOM mode.
          * The value is represented as seconds from midnight.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String CHARGING_CONTROL_TARGET_TIME = "charging_control_target_time";
 
         /**
          * Limit to stop charging.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String CHARGING_CONTROL_LIMIT = "charging_control_charging_limit";
 
         /**
          * Fast charging mode
-         * @hide
          */
+        @android.annotation.Hide
         public static final String FAST_CHARGE_MODE = "fast_charge_mode";
 
         /**
@@ -6914,123 +6913,123 @@ public final class Settings {
                 "screen_flash_notification_color_global";
 
 	/**
-         * Color temperature of the display during the day
-         * @hide
-         */
+	 * Color temperature of the display during the day
+	 */
+	@android.annotation.Hide
         public static final String DISPLAY_TEMPERATURE_DAY = "display_temperature_day";
 
         /**
          * Color temperature of the display at night
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_TEMPERATURE_NIGHT = "display_temperature_night";
 
         /**
          * Display color temperature adjustment mode, one of DAY (default), NIGHT, or AUTO.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_TEMPERATURE_MODE = "display_temperature_mode";
 
         /**
          * Automatic outdoor mode
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_AUTO_OUTDOOR_MODE = "display_auto_outdoor_mode";
 
         /**
          * Reader mode
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_READING_MODE = "display_reading_mode";
 
         /**
          * Use display power saving features such as CABC or CABL
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_CABC = "display_low_power";
 
         /**
          * Use color enhancement feature of display
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_COLOR_ENHANCE = "display_color_enhance";
 
         /**
          * Use auto contrast optimization feature of display
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_AUTO_CONTRAST = "display_auto_contrast";
 
         /**
          * Manual display color adjustments (RGB values as floats, separated by spaces)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_COLOR_ADJUSTMENT = "display_color_adjustment";
 
         /**
          * The current custom picture adjustment values as a delimited string
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_PICTURE_ADJUSTMENT =
                 "display_picture_adjustment";
 
         /**
          * Did we tell about how they can stop breaking their eyes?
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LIVE_DISPLAY_HINTED = "live_display_hinted";
 
         /**
          * Anti flicker
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DISPLAY_ANTI_FLICKER = "display_anti_flicker";
 
         /**
          * Whether or not to vibrate when a touchscreen gesture is detected
-         * @hide
          */
+        @android.annotation.Hide
         public static final String TOUCHSCREEN_GESTURE_HAPTIC_FEEDBACK = "touchscreen_gesture_haptic_feedback";
 
         /**
          * Whether the HighTouchPollingRate is activated or not.
          * 0 = off, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String HIGH_TOUCH_POLLING_RATE_ENABLE =
                 "high_touch_polling_rate_enable";
 
         /**
          * Whether the HighTouchSensitivity is activated or not.
          * 0 = off, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String HIGH_TOUCH_SENSITIVITY_ENABLE =
                 "high_touch_sensitivity_enable";
 
         /**
          * Whether auto brightness is applied one shot when screen is turned on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String AUTO_BRIGHTNESS_ONE_SHOT = "auto_brightness_one_shot";
 
         /**
          * Enable statusbar double tap gesture on to put device to sleep
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DOUBLE_TAP_SLEEP_GESTURE = "double_tap_sleep_gesture";
 
         /**
          * Force full screen for devices with cutout
-         * @hide
          */
+        @android.annotation.Hide
         public static final String FORCE_FULLSCREEN_CUTOUT_APPS = "force_full_screen_cutout_apps";
 
         /**
@@ -7043,118 +7042,116 @@ public final class Settings {
         /**
          * Whether to scramble a pin unlock layout
          * 0 = 0ff, 1 = on
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCKSCREEN_PIN_SCRAMBLE_LAYOUT = "lockscreen_scramble_pin_layout";
 
         /**
          * Whether to show power menu on LockScreen
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCKSCREEN_ENABLE_POWER_MENU = "lockscreen_enable_power_menu";
 
         /**
          * Whether the torch launch gesture when the screen is off should be enabled.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String TORCH_POWER_BUTTON_GESTURE = "torch_power_button_gesture";
 
         /**
          * Whether the phone vibrates on connect
-         * @hide
          */
+        @android.annotation.Hide
         public static final String VIBRATE_ON_CONNECT = "vibrate_on_connect";
 
         /**
          * Whether the phone vibrates on call waiting
-         * @hide
          */
+        @android.annotation.Hide
         public static final String VIBRATE_ON_CALLWAITING = "vibrate_on_callwaiting";
 
         /**
          * Whether the phone vibrates on disconnect
-         * @hide
          */
+        @android.annotation.Hide
         public static final String VIBRATE_ON_DISCONNECT = "vibrate_on_disconnect";
 
         /**
          * GameSpace: List of added games by user
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String GAMESPACE_GAME_LIST = "gamespace_game_list";
 
         /**
          * GameSpace: Whether fullscreen intent will be suppressed while in game session
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String GAMESPACE_SUPPRESS_FULLSCREEN_INTENT = "gamespace_suppress_fullscreen_intent";
 
         /**
          * Whether to enable advanced reboot
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String ADVANCED_REBOOT = "advanced_reboot";
 
          /**
-         * Current status of whether gestures are locked
-         * @hide
-         */
+          * Current status of whether gestures are locked
+          */
+         @android.annotation.Hide
         public static final String LOCK_GESTURE_STATUS = "lock_gesture_status";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SCREENSHOT_SHUTTER_SOUND = "screenshot_shutter_sound";
 
 
         /**
          * Whether to show the battery info on the lockscreen while charging
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCKSCREEN_BATTERY_INFO = "lockscreen_battery_info";
 
 	/**
-         * Adaptive playback
-         * Automatically pause media when the volume is muted and
-         * will resume automatically when volume is restored.
-         *   0 = disabled
-         *   1 = enabled
-         * @hide
-         */
+	 * Adaptive playback
+	 * Automatically pause media when the volume is muted and
+	 * will resume automatically when volume is restored.
+	 *   0 = disabled
+	 *   1 = enabled
+	 */
+	@android.annotation.Hide
         public static final String ADAPTIVE_PLAYBACK_ENABLED = "adaptive_playback_enabled";
 
         /**
          * Adaptive playback's timeout in ms
-         * @hide
          */
+        @android.annotation.Hide
         public static final String ADAPTIVE_PLAYBACK_TIMEOUT = "adaptive_playback_timeout";
         
         /**
          * Show app volume rows in volume panel
-         * @hide
          */
+        @android.annotation.Hide
         public static final String SHOW_APP_VOLUME = "show_app_volume";
 
         /**
          * Whether to show rotation suggestion
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String ENABLE_ROTATION_BUTTON = "enable_rotation_button";
 
         /**
          * Whether to display cross sign for a data disabled connection
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DATA_DISABLED_ICON = "data_disabled_icon";
 
         /**
          * Whether to display 4G icon instead LTE
-         * @hide
          */
+        @android.annotation.Hide
         public static final String SHOW_FOURG_ICON = "show_fourg_icon";
 
         /**
@@ -7170,26 +7167,26 @@ public final class Settings {
 
         /**
          * Whether to enable smart 5G mode
-         * @hide
          */
+        @android.annotation.Hide
         public static final String SMART_5G = "smart_5g";
 
        /**
-         * Whether or not volume button music controls should be enabled to seek media tracks
-         * @hide
-         */
+        * Whether or not volume button music controls should be enabled to seek media tracks
+        */
+       @android.annotation.Hide
         public static final String VOLBTN_MUSIC_CONTROLS = "volbtn_music_controls";
 
         /**
          * Whether to take partial screenshot with volume down + power click.
-         * @hide
-	 */
+         */
+        @android.annotation.Hide
         public static final String CLICK_PARTIAL_SCREENSHOT = "click_partial_screenshot";
 
         /**
          * Three Finger Gesture from Oppo
-         * @hide
          */
+        @android.annotation.Hide
         public static final String THREE_FINGER_GESTURE = "three_finger_gesture";
 
         /**
@@ -9233,20 +9230,20 @@ public final class Settings {
 
         /**
          * Determines the width and height of the LockPatternView widget
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCK_PATTERN_SIZE = "lock_pattern_size";
 
         /**
          * Whether lock pattern will show dots (0 = false, 1 = true)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCK_DOTS_VISIBLE = "lock_pattern_dotsvisible";
 
         /**
          * Whether lockscreen error pattern is visible (0 = false, 1 = true)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String LOCK_SHOW_ERROR_PATH = "lock_pattern_show_error_path";
 
         /**
@@ -12591,8 +12588,6 @@ public final class Settings {
          * Timeout to be used to automatically disconnect the configured remote
          * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
          * session. A value of -1 represents to never unbind.
-         *
-         * @hide
          */
         @Hide
         public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
@@ -13148,7 +13143,7 @@ public final class Settings {
 
         @SystemApi
         public static final int VOLUME_HUSH_MUTE = 2;
-        /** @hide */
+        @android.annotation.Hide
         public static final int VOLUME_HUSH_CYCLE = 3;
 
         /**
@@ -13825,8 +13820,8 @@ public final class Settings {
 
         /**
          * Whether to use black theme for dark mode
-         * @hide
          */
+        @android.annotation.Hide
         public static final String BERRY_BLACK_THEME = "berry_black_theme";
 
         /**
@@ -13834,8 +13829,8 @@ public final class Settings {
          * Use this as intermediate to pass device_config property
          * from our GameSpace to com.android.server.app.GameManagerService
          * so we can set the device_config property from there.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String GAME_OVERLAY = "game_overlay";
 
         /**
@@ -13844,14 +13839,14 @@ public final class Settings {
          * 1 = Display up-stream traffic only
          * 2 = Display down-stream traffic only
          * 3 = Display both up- and down-stream traffic
-         * @hide
          */
+        @android.annotation.Hide
         public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
 
         /**
          * Whether or not to hide the network traffic indicator when there is no activity
-         * @hide
          */
+        @android.annotation.Hide
         public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
 
         /**
@@ -13861,8 +13856,8 @@ public final class Settings {
          * 2 = kByte/s
          * 3 = MByte/s
          * 4 = automatic kByte/s or MByte/s
-         * @hide
          */
+        @android.annotation.Hide
         public static final String NETWORK_TRAFFIC_UNITS = "network_traffic_units";
 
         /**
@@ -14140,8 +14135,8 @@ public final class Settings {
          * Tethering.java
          * packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/
          * UpstreamNetworkMonitor.java
-         * @hide
          */
+        @android.annotation.Hide
         public static final String TETHERING_ALLOW_VPN_UPSTREAMS = "tethering_allow_vpn_upstreams";
 
         /**
@@ -14185,9 +14180,9 @@ public final class Settings {
         public static final String HIDE_PRIVATESPACE_ENTRY_POINT = "hide_privatespace_entry_point";
 
 	/**
-         * Whether touch hovering is enabled on supported hardware
-         * @hide
-         */
+	 * Whether touch hovering is enabled on supported hardware
+	 */
+	@android.annotation.Hide
         public static final String FEATURE_TOUCH_HOVERING = "feature_touch_hovering";
 
         /**
@@ -14300,21 +14295,21 @@ public final class Settings {
 
         /**
          * Whether to trigger doze for new notifications
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DOZE_FOR_NOTIFICATIONS = "doze_for_notifications";
 
         /**
          * Whether to show ambient instead of waking for the tap gesture
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DOZE_TAP_GESTURE_AMBIENT = "doze_tap_gesture_ambient";
 
         /**
          * Whether to show ambient instead of waking for the pickup gesture
          * Do note quick pickup (device sensor) is already configured to do that
-         * @hide
          */
+        @android.annotation.Hide
         public static final String DOZE_PICK_UP_GESTURE_AMBIENT = "doze_pick_up_gesture_ambient";
 
 
@@ -14572,124 +14567,98 @@ public final class Settings {
 
         /**
          * Custom device spoof profiles for per-app spoofing
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String CUSTOM_SPOOF_PROFILES = "custom_spoof_profiles";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF = "per_apps_device_spoof";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_ENABLED = "per_apps_device_spoof_enabled";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_CACHE = "per_apps_device_spoof_cache";
 
         /**
          * Whether to use PixelProps spoof for google apps
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String PI_PP_SPOOF = "pi_pp_spoof";
 
         /**
          * Whether to spoof Tensor features
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String PI_TENSOR_SPOOF = "pi_tensor_spoof";
 
         /**
          * Comma-separated package list of Tensor targets
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String TENSOR_TARGETS = "tensor_targets";
 
         /**
          * Whether to use PIF spoof for Play store
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String PI_VENDING_SPOOF = "pi_vending_spoof";
 
         /**
          * Whether to use spoof for photos
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String PI_PHOTOS_SPOOF = "pi_photos_spoof";
 
         /**
          * Whether to use spoof for snapchat
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String PI_SNAPCHAT_SPOOF = "pi_snapchat_spoof";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_GAMEPROPS_CONFIG = "spoof_gameprops_config";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_TRICKYSTORE_TARGET = "spoof_trickystore_target";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_TRICKYSTORE_KEYBOX = "spoof_trickystore_keybox";
 
-        /** @hide */
+        @android.annotation.Hide
         public static final String SPOOF_DUCK_RKP_ENABLED = "spoof_duck_rkp_enabled";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_HIDE_APPLIST_ENABLED = "spoof_hide_applist_enabled";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT =
                 "spoof_hide_applist_blocked_count";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_PLAYSTORE_DETACH_ENABLED =
                 "spoof_playstore_detach_enabled";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES =
                 "spoof_playstore_detach_packages";
 
@@ -18486,22 +18455,22 @@ public final class Settings {
          * Use FORCE_LTE_CA_1 for SIM slot 1 (second SIM)
          * 
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String FORCE_LTE_CA = "force_lte_ca";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 0
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String FORCE_LTE_CA_0 = "force_lte_ca_0";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 1
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @android.annotation.Hide
         public static final String FORCE_LTE_CA_1 = "force_lte_ca_1";
 
         /**
@@ -20015,9 +19984,8 @@ public final class Settings {
 
         /**
          * A list of uids that are allowed to use restricted networks.
-         *
-         * @hide
          */
+        @android.annotation.Hide
         public static final String UIDS_ALLOWED_ON_RESTRICTED_NETWORKS =
                 "uids_allowed_on_restricted_networks";
 
@@ -21140,14 +21108,14 @@ public final class Settings {
         
         /**
          * Control whether application downgrade is allowed.
-         * @hide
          */
+        @android.annotation.Hide
         public static final String PM_DOWNGRADE_ALLOWED = "pm_downgrade_allowed";
 
         /**
          * Control whether FLAG_SECURE is ignored for all windows.
-         * @hide
          */
+        @android.annotation.Hide
         @Readable
         public static final String WINDOW_IGNORE_SECURE = "window_ignore_secure";
 
@@ -21259,8 +21227,8 @@ public final class Settings {
 
         /**
          * Whether to wake the display when plugging or unplugging the charger
-         * @hide
          */
+        @android.annotation.Hide
         public static final String WAKE_WHEN_PLUGGED_OR_UNPLUGGED =
                 "wake_when_plugged_or_unplugged";
 
@@ -23456,9 +23424,7 @@ public final class Settings {
         public static final String ACTION_VOLUME =
                 "android.settings.panel.action.VOLUME";
 
-        /**
-         * @hide
-         */
+        @android.annotation.Hide
         public static final String ACTION_APP_VOLUME =
                 "android.settings.panel.action.APP_VOLUME";
     }

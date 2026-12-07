@@ -34,9 +34,7 @@ import java.nio.file.Files;
 import java.security.*;
 import java.security.cert.*;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public final class AttestationUtils {
     private static final String TAG = "AttestationUtils";
 

@@ -465,9 +465,7 @@ public class UpdateEngine {
         }
     }
 
-    /**
-     * @hide
-     */
+    @android.annotation.Hide
     public void setPerformanceMode(boolean enable) {
         try {
             mUpdateEngine.setPerformanceMode(enable);

@@ -14,11 +14,10 @@ import java.util.Set;
 /**
  * In-memory policy holder for detaching installed packages from Play Store
  * update checks without requiring Zygisk or root hooks.
- *
- * @hide
  */
+@android.annotation.Hide
 public final class PlayStoreDetachPolicy {
-    /** @hide */
+    @android.annotation.Hide
     public static final String PLAY_STORE_PACKAGE = "com.android.vending";
 
     private static final class Snapshot {
@@ -37,7 +36,7 @@ public final class PlayStoreDetachPolicy {
 
     private PlayStoreDetachPolicy() {}
 
-    /** @hide */
+    @android.annotation.Hide
     public static void update(boolean enabled, @Nullable String rawPackages) {
         if (!enabled || rawPackages == null || rawPackages.trim().isEmpty()) {
             sSnapshot = new Snapshot(enabled, Collections.emptySet());
@@ -53,12 +52,12 @@ public final class PlayStoreDetachPolicy {
         sSnapshot = new Snapshot(true, Collections.unmodifiableSet(parsed));
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isEnabled() {
         return sSnapshot.enabled;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public static boolean isPackageDetached(@Nullable String packageName) {
         final Snapshot snap = sSnapshot;
         if (!snap.enabled || packageName == null || packageName.isEmpty()

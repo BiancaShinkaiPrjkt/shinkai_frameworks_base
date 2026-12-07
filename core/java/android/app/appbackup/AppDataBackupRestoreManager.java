@@ -28,9 +28,7 @@ import android.util.Log;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 @SystemService(Context.APP_DATA_BACKUP_SERVICE)
 public class AppDataBackupRestoreManager {
 

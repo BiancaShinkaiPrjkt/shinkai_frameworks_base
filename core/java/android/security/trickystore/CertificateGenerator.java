@@ -55,9 +55,7 @@ import java.util.Set;
 
 import javax.security.auth.x500.X500Principal;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public final class CertificateGenerator {
     private static final String TAG = "CertificateGenerator";
     private static final int MAX_ATTESTATION_CHALLENGE_SIZE = 128;
@@ -69,7 +67,7 @@ public final class CertificateGenerator {
 
     private CertificateGenerator() {}
 
-    /** @hide */
+    @android.annotation.Hide
     public static class KeyGenParameters {
         public int keySize;
         public int algorithm;

@@ -19,9 +19,7 @@ package android.app.appbackup;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public final class BackupResult implements Parcelable {
 
     public static final int STATUS_OK = 0;

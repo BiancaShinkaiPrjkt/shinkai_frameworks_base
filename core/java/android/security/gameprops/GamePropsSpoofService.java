@@ -52,9 +52,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Source (1) takes priority: if a package has a JSON game-props entry that entry is applied
  * and per-app lookup is skipped for that package.
- *
- * @hide
  */
+@android.annotation.Hide
 public final class GamePropsSpoofService {
 
     private static final String TAG = "GameProps";
@@ -78,7 +77,7 @@ public final class GamePropsSpoofService {
 
     private GamePropsSpoofService() {}
 
-    /** @hide */
+    @android.annotation.Hide
     public static GamePropsSpoofService getInstance() {
         GamePropsSpoofService instance;
         synchronized (GamePropsSpoofService.class) {
@@ -111,9 +110,8 @@ public final class GamePropsSpoofService {
     /**
      * Built-in named profiles. Keys match the profile IDs used by
      * UserSelectedAppSpoofSettings / PerAppsPropsUtils.
-     *
-     * @hide
      */
+    @android.annotation.Hide
     public static final Map<String, Map<String, Object>> BUILTIN_PROFILES;
 
     static {
@@ -164,7 +162,7 @@ public final class GamePropsSpoofService {
     // JSON config loading (source 1)
     // -------------------------------------------------------------------------
 
-    /** @hide */
+    @android.annotation.Hide
     public void loadConfig() {
         // Reset volatile flags first so concurrent readers see a consistent
         // "not loaded" state while we rebuild.
@@ -268,9 +266,8 @@ public final class GamePropsSpoofService {
      * Apply game-props spoofing (source 1) for the given package.
      * Per-app spoofing (source 2) is handled separately via
      * applyPerAppSpoofFromContext() at Instrumentation time.
-     *
-     * @hide
      */
+    @android.annotation.Hide
     public void spoofForPackage(String packageName) {
         if (packageName == null) return;
 
@@ -290,9 +287,8 @@ public final class GamePropsSpoofService {
      * ready and the ContentResolver can safely reach SettingsProvider.
      * Skipped for isolated processes and for packages already handled by the
      * JSON game-props source.
-     *
-     * @hide
      */
+    @android.annotation.Hide
     public void applyPerAppSpoofFromContext(Context context) {
         if (context == null) return;
         if (Process.isIsolated()) return;
@@ -455,22 +451,22 @@ public final class GamePropsSpoofService {
     // Accessors (unchanged public API)
     // -------------------------------------------------------------------------
 
-    /** @hide */
+    @android.annotation.Hide
     public boolean isEnabled() {
         return mEnabled && mConfigLoaded;
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public boolean hasConfigForPackage(String packageName) {
         return mGameConfigs.containsKey(packageName);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public Map<String, Map<String, String>> getAllGameConfigs() {
         return new ConcurrentHashMap<>(mGameConfigs);
     }
 
-    /** @hide */
+    @android.annotation.Hide
     public boolean isConfigLoaded() {
         return mConfigLoaded;
     }

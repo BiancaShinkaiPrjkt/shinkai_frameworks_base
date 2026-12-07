@@ -18,9 +18,7 @@ package android.media;
 
 import android.annotation.NonNull;
 
-/**
- * @hide
- */
+@android.annotation.Hide
 public class AppVolume {
     private final String mPackageName;
     private final float mVolume;
