@@ -8831,6 +8831,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         synchronized (this) {
             return mCutoutFullscreenController.shouldForceCutoutFullscreen(packageName);
         }
+    }
 
     LaunchParamsControllerV2 getLaunchParamsControllerV2() {
         return mLaunchParamsControllerV2;
