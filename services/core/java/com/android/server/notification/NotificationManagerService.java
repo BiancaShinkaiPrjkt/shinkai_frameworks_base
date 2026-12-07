@@ -771,6 +771,8 @@ public class NotificationManagerService extends SystemService {
      */
     @GuardedBy("mNotificationLock")
     private final SparseArray<ArraySet<String>> mAppLockLockedPackages = new SparseArray<>();
+    // Keep locked-app notifications unredacted as normal notifications.
+    private static final boolean REDACT_APP_LOCK_NOTIFICATIONS = false;
 
     final IBinder mForegroundToken = new Binder();
     @VisibleForTesting
@@ -13909,7 +13911,7 @@ public class NotificationManagerService extends SystemService {
 
             String summarization = record.getSummarization();
             ShortcutInfo shortcutInfo = record.getShortcutInfo();
-            if (android.security.Flags.appLockCore()) {
+            if (REDACT_APP_LOCK_NOTIFICATIONS && android.security.Flags.appLockCore()) {
                 StatusBarNotification sbn = record.getSbn();
                 // remove Smart actions/replies if the package is locked and it's not the NAS
                 if (isPackageLockedByAppLockLocked(sbn.getPackageName(), sbn.getNormalizedUserId())
@@ -16253,7 +16255,8 @@ public class NotificationManagerService extends SystemService {
         }
 
         boolean shouldCreateAppLockRedactedSbn(StatusBarNotification sbn) {
-            return android.security.Flags.appLockCore()
+            return REDACT_APP_LOCK_NOTIFICATIONS
+                    && android.security.Flags.appLockCore()
                     && NotificationManagerService.this.isPackageLockedByAppLockLocked(
                     sbn.getPackageName(), sbn.getNormalizedUserId())
                     && !sbn.getNotification().isStyle(Notification.CallStyle.class);
