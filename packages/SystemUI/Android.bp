@@ -604,6 +604,7 @@ android_library {
         "androidx.datastore_datastore-preferences",
         "androidx.datastore_datastore-preferences-core",
         "androidx.dynamicanimation_dynamicanimation",
+        "androidx.fragment_fragment",
         "androidx.exifinterface_exifinterface",
         "androidx.graphics_graphics-core",
         "androidx.graphics_graphics-shapes",
