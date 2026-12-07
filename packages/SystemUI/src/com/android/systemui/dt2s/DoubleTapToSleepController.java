@@ -31,7 +31,6 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.data.repository.InWindowLauncherUnlockAnimationRepository;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
@@ -337,7 +336,7 @@ public final class DoubleTapToSleepController implements CoreStartable {
             mTrackingTouch = false;
 
             mInputMonitorCompat = new InputMonitorCompat(
-                    MONITOR_NAME, Display.DEFAULT_DISPLAY);
+                    MONITOR_NAME, Display.DEFAULT_DISPLAY, mContext);
 
             mInputEventReceiver = mInputMonitorCompat.getInputReceiver(
                     mMainHandler.getLooper(),
@@ -483,9 +482,11 @@ public final class DoubleTapToSleepController implements CoreStartable {
     /** The launcher's At a Glance bounds on screen, or null if it isn't reporting any. */
     private Rect getLauncherSmartspaceBounds() {
         try {
-            final SmartspaceState state = KeyguardWmStateRefactor.isEnabled()
-                    ? mInWindowLauncherRepository.get().getLauncherSmartspaceState().getValue()
-                    : mKeyguardUnlockAnimationController.get().getLauncherSmartspaceState();
+            SmartspaceState state =
+                    mInWindowLauncherRepository.get().getLauncherSmartspaceState().getValue();
+            if (state == null) {
+                state = mKeyguardUnlockAnimationController.get().getLauncherSmartspaceState();
+            }
             if (state == null || !state.getVisibleOnScreen()) return null;
             return state.getBoundsOnScreen();
         } catch (Exception e) {

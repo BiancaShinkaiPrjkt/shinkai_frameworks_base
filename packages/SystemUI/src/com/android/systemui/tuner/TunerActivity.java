@@ -18,9 +18,6 @@ package com.android.systemui.tuner;
 import static android.view.WindowInsets.Type.displayCutout;
 import static android.view.WindowInsets.Type.systemBars;
 
-import android.app.Activity;
-import android.app.Fragment;
-import android.app.FragmentTransaction;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.util.Log;
@@ -31,8 +28,11 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Toolbar;
 
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentTransaction;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceFragment;
+import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 
 import com.android.systemui.Dependency;
@@ -43,9 +43,9 @@ import com.android.systemui.util.settings.GlobalSettings;
 
 import javax.inject.Inject;
 
-public class TunerActivity extends Activity implements
-        PreferenceFragment.OnPreferenceStartFragmentCallback,
-        PreferenceFragment.OnPreferenceStartScreenCallback {
+public class TunerActivity extends FragmentActivity implements
+        PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
+        PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
 
     private static final String TAG_TUNER = "tuner";
 
@@ -89,14 +89,14 @@ public class TunerActivity extends Activity implements
             });
         }
 
-        if (getFragmentManager().findFragmentByTag(TAG_TUNER) == null) {
+        if (getSupportFragmentManager().findFragmentByTag(TAG_TUNER) == null) {
             final String action = getIntent().getAction();
             boolean showDemoMode = action != null && action.equals(
                     "com.android.settings.action.DEMO_MODE");
-            final PreferenceFragment fragment = showDemoMode
+            final PreferenceFragmentCompat fragment = showDemoMode
                     ? new DemoModeFragment(mDemoModeController, mGlobalSettings)
-                    : new TunerFragment(mTunerService);
-            getFragmentManager().beginTransaction().replace(R.id.content_frame,
+                    : new TunerFragment();
+            getSupportFragmentManager().beginTransaction().replace(R.id.content_frame,
                     fragment, TAG_TUNER).commit();
         }
     }
@@ -108,30 +108,30 @@ public class TunerActivity extends Activity implements
     }
 
     @Override
-    public boolean onMenuItemSelected(int featureId, MenuItem item) {
+    public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             onBackPressed();
             return true;
         }
-        return super.onMenuItemSelected(featureId, item);
+        return super.onOptionsItemSelected(item);
     }
 
     @Override
     public void onBackPressed() {
-        if (!getFragmentManager().popBackStackImmediate()) {
+        if (!getSupportFragmentManager().popBackStackImmediate()) {
             super.onBackPressed();
         }
     }
 
     @Override
-    public boolean onPreferenceStartFragment(PreferenceFragment caller, Preference pref) {
+    public boolean onPreferenceStartFragment(PreferenceFragmentCompat caller, Preference pref) {
         try {
             Class<?> cls = Class.forName(pref.getFragment());
             Fragment fragment = (Fragment) cls.newInstance();
             final Bundle b = new Bundle(1);
-            b.putString(PreferenceFragment.ARG_PREFERENCE_ROOT, pref.getKey());
+            b.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, pref.getKey());
             fragment.setArguments(b);
-            FragmentTransaction transaction = getFragmentManager().beginTransaction();
+            FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
             setTitle(pref.getTitle());
             transaction.replace(R.id.content_frame, fragment);
             transaction.addToBackStack("PreferenceFragment");
@@ -144,11 +144,11 @@ public class TunerActivity extends Activity implements
     }
 
     @Override
-    public boolean onPreferenceStartScreen(PreferenceFragment caller, PreferenceScreen pref) {
-        FragmentTransaction transaction = getFragmentManager().beginTransaction();
+    public boolean onPreferenceStartScreen(PreferenceFragmentCompat caller, PreferenceScreen pref) {
+        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         SubSettingsFragment fragment = new SubSettingsFragment();
         final Bundle b = new Bundle(1);
-        b.putString(PreferenceFragment.ARG_PREFERENCE_ROOT, pref.getKey());
+        b.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, pref.getKey());
         fragment.setArguments(b);
         fragment.setTargetFragment(caller, 0);
         transaction.replace(R.id.content_frame, fragment);
@@ -157,13 +157,13 @@ public class TunerActivity extends Activity implements
         return true;
     }
 
-    public static class SubSettingsFragment extends PreferenceFragment {
+    public static class SubSettingsFragment extends PreferenceFragmentCompat {
         private PreferenceScreen mParentScreen;
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             mParentScreen =
-                    (PreferenceScreen) ((PreferenceFragment) getTargetFragment())
+                    (PreferenceScreen) ((PreferenceFragmentCompat) getTargetFragment())
                             .getPreferenceScreen().findPreference(rootKey);
             PreferenceScreen screen =
                     getPreferenceManager().createPreferenceScreen(

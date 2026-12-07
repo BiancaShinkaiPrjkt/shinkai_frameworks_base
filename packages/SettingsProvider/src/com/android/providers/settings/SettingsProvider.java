@@ -2764,8 +2764,7 @@ public class SettingsProvider extends ContentProvider {
      */
     private void enforceWriteSecureSettingsPermission() {
         final int callingUid = Binder.getCallingUid();
-        if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(callingUid)
+        if (Process.isPrivateComputeCoreUid(callingUid)
                 && getContext().checkPermission(Manifest.permission.WRITE_SECURE_SETTINGS, -1,
                         Process.getAppUidForPrivateComputeCoreUid(callingUid))
                         == PackageManager.PERMISSION_GRANTED) {

@@ -533,6 +533,7 @@ android_library {
         "SettingsLibDeviceStateRotationLock",
         "SettingsLibIllustrationPreference",
         "SettingsLibRestrictedLockUtils",
+        "SettingsLibSettingsTheme",
         "SurfaceEffectsComposeLib",
         "SurfaceEffectsCoreLib",
         "SurfaceEffectsViewLib",
