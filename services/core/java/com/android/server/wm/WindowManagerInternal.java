@@ -1461,6 +1461,7 @@ public abstract class WindowManagerInternal {
     public abstract void unregisterDisplaySecureContentListener(
             DisplaySecureContentListener listener);
 
+    /**
      * Checks if the primary home should be placed on that display.
      */
     public abstract boolean shouldPlacePrimaryHomeOnDisplay(int displayId);
