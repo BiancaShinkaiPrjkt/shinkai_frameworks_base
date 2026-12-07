@@ -313,7 +313,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
             NotificationActivityStarter notificationActivityStarter,
             Optional<AnimatedNotificationBackgroundProvider> animatedNotificationBackgroundProvider,
             AnimationStatusRepository animationStatusRepository,
-            NotificationStackScrollLayoutController notificationStackScrollController) ,
+            NotificationStackScrollLayoutController notificationStackScrollController,
             AxAppLockerHelper axAppLockerHelper) {
         mView = view;
         mContext = context;
