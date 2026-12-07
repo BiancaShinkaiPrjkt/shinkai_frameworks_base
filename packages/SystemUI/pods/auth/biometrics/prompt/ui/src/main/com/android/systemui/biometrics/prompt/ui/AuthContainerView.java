@@ -72,7 +72,7 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockPatternView;
 import com.android.systemui.Flags;
-import com.android.systemui.biometrics.AuthController.ScaleFactorProvider;
+import com.android.systemui.biometrics.prompt.ui.ScaleFactorProvider;
 import com.android.systemui.biometrics.AuthPanelController;
 import com.android.systemui.biometrics.Utils;
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor;

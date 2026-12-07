@@ -222,6 +222,7 @@ public class PhoneUdfpsController implements UdfpsController {
     private final UdfpsOverlayInteractor mUdfpsOverlayInteractor;
     @NonNull
     private final PowerInteractor mPowerInteractor;
+    private final BrightnessMirrorShowingInteractor mBrightnessMirrorShowingInteractor;
     @NonNull
     private final CoroutineScope mScope;
     @NonNull
@@ -329,6 +330,7 @@ public class PhoneUdfpsController implements UdfpsController {
                     () ->
                             PhoneUdfpsController.this.showUdfpsOverlay(
                                     new UdfpsControllerOverlay(
+                                            mContext,
                                             mInflater,
                                             mWindowManager,
                                             mAccessibilityManager,
@@ -343,8 +345,10 @@ public class PhoneUdfpsController implements UdfpsController {
                                             mDeviceEntryUdfpsTouchOverlayViewModel,
                                             mDefaultUdfpsTouchOverlayViewModel,
                                             mPromptUdfpsTouchOverlayViewModel,
+                                            mShadeInteractor,
                                             mUdfpsOverlayInteractor,
                                             mPowerInteractor,
+                                            mBrightnessMirrorShowingInteractor,
                                             mScope,
                                             mLegacySceneInteractorLazy,
                                             mUdfpsUiHandler,
@@ -396,7 +400,7 @@ public class PhoneUdfpsController implements UdfpsController {
                         return;
                     }
                     mAcquiredReceived = true;
-                    unconfigureDisplay();
+                    unconfigureDisplay(mOverlay.getTouchOverlay());
                     tryAodSendFingerUp();
                 });
             }
@@ -1222,7 +1226,7 @@ public class PhoneUdfpsController implements UdfpsController {
             }
         }
         mOnFingerDown = false;
-        unconfigureDisplay();
+        unconfigureDisplay(mOverlay != null ? mOverlay.getTouchOverlay() : null);
         cancelAodSendFingerUpAction();
     }
 }
