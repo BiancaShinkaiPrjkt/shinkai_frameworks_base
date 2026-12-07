@@ -517,14 +517,6 @@ public final class HideAppListPolicy {
                 @Nullable AppRule defaultConfig,
                 Map<String, Template> templates,
                 Map<String, AppRule> apps) {
-            this.enabled = enabled;
-            this.configVersion = configVersion > 0 ? configVersion : SCHEMA_VERSION;
-            this.forceMountData = forceMountData;
-            this.disableActivityLaunchProtection = disableActivityLaunchProtection;
-            this.altAppDataIsolation = altAppDataIsolation;
-            this.altVoldAppDataIsolation = altVoldAppDataIsolation;
-            this.skipSystemAppDataIsolation = skipSystemAppDataIsolation;
-            this.defaultConfig = defaultConfig;
             this(enabled, configVersion, forceMountData, disableActivityLaunchProtection,
                     altAppDataIsolation, altVoldAppDataIsolation, skipSystemAppDataIsolation,
                     defaultConfig, templates, apps, Collections.emptySet(), Collections.emptyMap());
@@ -745,7 +737,7 @@ public final class HideAppListPolicy {
             return false;
         }
         final AppRule rule = snap.apps.get(callerPkg);
-        if (rule == null || !rule.enabled) {
+        if (rule == null || !rule.enabled || rule.unrestricted) {
             return false;
         }
         if (rule.excludeTargetInstallationSource && callerPkg.equals(targetPkg)) {
@@ -814,7 +806,7 @@ public final class HideAppListPolicy {
     /** @hide */
     public static Snapshot withAppRule(Snapshot snap, String pkg, AppRule rule) {
         final Map<String, AppRule> updatedApps = new HashMap<>(snap.apps);
-        final AppRule resolved = resolveRule(rule, snap.templates);
+        final AppRule resolved = resolveRule(rule, snap.templates, snap.ignoredPackagesForPresets);
         updatedApps.put(pkg, resolved);
         return new Snapshot(
                 snap.enabled,
@@ -934,32 +926,6 @@ public final class HideAppListPolicy {
     }
 
     /** @hide */
-    @Nullable
-    private static String getSpoofedSettingLegacyUnused(@Nullable String callerPkg, @Nullable String name) {
-        if (callerPkg == null || name == null) {
-            return null;
-        }
-        final AppRule rule = getActiveRule(callerPkg);
-        if (rule == null) {
-            return null;
-        }
-        if (rule.hideDevSettings
-                && DEV_SETTINGS_KEYS.contains(name)
-                && !DEV_SETTINGS_EXEMPT_PACKAGES.contains(callerPkg)) {
-            return "0";
-        }
-        if (rule.hideAccessibility) {
-            if ("accessibility_enabled".equals(name)) {
-                return "0";
-            }
-            if ("enabled_accessibility_services".equals(name)) {
-                return "";
-            }
-        }
-        return null;
-    }
-
-    /** @hide */
     public static boolean isDevSettingsKey(@Nullable String name) {
         return name != null && DEV_SETTINGS_KEYS.contains(name);
     }
@@ -976,7 +942,7 @@ public final class HideAppListPolicy {
             return null;
         }
         final AppRule rule = snap.apps.get(callerPkg);
-        return rule != null && rule.enabled ? rule : null;
+        return rule != null && rule.enabled && !rule.unrestricted ? rule : null;
     }
 
     /** @hide */
