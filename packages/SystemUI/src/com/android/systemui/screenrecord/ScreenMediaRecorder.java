@@ -129,7 +129,7 @@ public class ScreenMediaRecorder {
             @Nullable Uri outputUri,
             ScreenMediaRecorderListener listener) {
         this(context, handler, uid, audioSource, captureRegion,
-                displayId, listener, false, false, false);
+                displayId, outputUri, listener, false, false, false);
     }
 
     public ScreenMediaRecorder(
@@ -139,6 +139,22 @@ public class ScreenMediaRecorder {
             ScreenRecordingAudioSource audioSource,
             MediaProjectionCaptureTarget captureRegion,
             int displayId,
+            ScreenMediaRecorderListener listener,
+            boolean lowQuality,
+            boolean longerDuration,
+            boolean hevc) {
+        this(context, handler, uid, audioSource, captureRegion,
+                displayId, null, listener, lowQuality, longerDuration, hevc);
+    }
+
+    public ScreenMediaRecorder(
+            Context context,
+            Handler handler,
+            int uid,
+            ScreenRecordingAudioSource audioSource,
+            MediaProjectionCaptureTarget captureRegion,
+            int displayId,
+            @Nullable Uri outputUri,
             ScreenMediaRecorderListener listener,
             boolean lowQuality,
             boolean longerDuration,
