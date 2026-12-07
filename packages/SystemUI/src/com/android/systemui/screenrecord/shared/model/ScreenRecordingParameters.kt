@@ -73,10 +73,6 @@ constructor(
             writeInt(displayId)
             writeBoolean(shouldShowTaps)
             writeBoolean(shouldShowSeconds)
-            writeInt(notificationId)
-            writeBoolean(lowQuality)
-            writeBoolean(longerDuration)
-            writeBoolean(hevc)
             if (notificationId != null) {
                 writeInt(1)
                 writeInt(notificationId)
@@ -85,6 +81,9 @@ constructor(
             }
             writeParcelable(recordingStrings, flags)
             writeParcelable(outputUri, flags)
+            writeBoolean(lowQuality)
+            writeBoolean(longerDuration)
+            writeBoolean(hevc)
         }
 
     companion object CREATOR : Parcelable.Creator<ScreenRecordingParameters> {

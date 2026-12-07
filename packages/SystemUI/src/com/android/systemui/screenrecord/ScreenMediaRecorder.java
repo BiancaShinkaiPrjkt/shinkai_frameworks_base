@@ -174,7 +174,7 @@ public class ScreenMediaRecorder {
 
     public void setHEVC(boolean hevc) {
         mHEVC = hevc;
-
+    }
 
     private void prepare() throws IOException, RemoteException, RuntimeException {
         //Setup media projection

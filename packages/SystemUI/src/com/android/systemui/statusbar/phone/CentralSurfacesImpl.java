@@ -965,8 +965,10 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
         }
     }
 
-    // =========================================================================    // Constructing the view
-    // =========================================================================    protected void makeStatusBarView() {
+    // =========================================================================
+    // Constructing the view
+    // =========================================================================
+    protected void makeStatusBarView() {
         updateDisplaySize(); // populates mDisplayMetrics
         updateResources();
         updateTheme();

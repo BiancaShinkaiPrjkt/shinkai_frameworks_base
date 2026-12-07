@@ -46,4 +46,6 @@
 
     <!-- The duration of the glanceable hub edit mode transition, in milliseconds -->
     <integer name="hub_edit_mode_transition_duration_ms">1000</integer>
+    <!-- Default volume dialog gravity (Gravity.RIGHT = 5) -->
+    <integer name="volume_dialog_gravity">5</integer>
 </resources>
