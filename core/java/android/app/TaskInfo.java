@@ -453,6 +453,12 @@ public class TaskInfo {
     @Nullable
     public Rect topActivityMainWindowFrame;
 
+    /**
+     * Compatibility field for prebuilt Pixel Launcher expecting TaskInfo.isAppBubble.
+     */
+    @Hide
+    public boolean isAppBubble;
+
     TaskInfo() {
         // Do nothing
     }
@@ -535,6 +541,7 @@ public class TaskInfo {
                 ? new Rect(other.topActivityMainWindowFrame)
                 : null;
         isInteractive = other.isInteractive;
+        isAppBubble = other.isAppBubble;
     }
 
     @Hide
@@ -676,7 +683,8 @@ public class TaskInfo {
                     == that.topActivityRequestOpenInBrowserEducationTimestamp
                 && appCompatTaskInfo.equalsForTaskOrganizer(that.appCompatTaskInfo)
                 && Objects.equals(topActivityMainWindowFrame, that.topActivityMainWindowFrame)
-                && minWidth == that.minWidth && minHeight == that.minHeight;
+                && minWidth == that.minWidth && minHeight == that.minHeight
+                && isAppBubble == that.isAppBubble;
     }
 
     /**
@@ -759,6 +767,7 @@ public class TaskInfo {
         parentTaskHasNoContent = source.readBoolean();
         topActivityMainWindowFrame = source.readTypedObject(Rect.CREATOR);
         isInteractive = source.readBoolean();
+        isAppBubble = source.readBoolean();
     }
 
     /**
@@ -822,6 +831,7 @@ public class TaskInfo {
         dest.writeBoolean(parentTaskHasNoContent);
         dest.writeTypedObject(topActivityMainWindowFrame, flags);
         dest.writeBoolean(isInteractive);
+        dest.writeBoolean(isAppBubble);
     }
 
     @Override
