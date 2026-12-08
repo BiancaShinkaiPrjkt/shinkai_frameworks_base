@@ -157,6 +157,7 @@
                     android:layoutDirection="ltr"
                     android:gravity="center"
                     android:paddingLeft="2dp"
+                    android:paddingRight="6dp"
                     >
                     <com.android.internal.statusbar.NetworkTraffic
                         android:id="@+id/network_traffic"

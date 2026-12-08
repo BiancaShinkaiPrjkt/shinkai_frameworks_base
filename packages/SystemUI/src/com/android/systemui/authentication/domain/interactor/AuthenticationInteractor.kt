@@ -104,8 +104,14 @@ constructor(
                 repository.hasLockoutOccurred,
             ) { authMethod, featureEnabled, hasLockoutOccurred ->
                 // Disable auto-confirm if lockout occurred since the last successful
-                // authentication attempt.
-                authMethod != AuthenticationMethodModel.Sim && featureEnabled && !hasLockoutOccurred
+                // authentication attempt, or if PIN length is unavailable (e.g. BFU).
+                val pinLengthAvailable =
+                    authMethod != Pin ||
+                        repository.getPinLength() != LockPatternUtils.PIN_LENGTH_UNAVAILABLE
+                authMethod != AuthenticationMethodModel.Sim &&
+                    featureEnabled &&
+                    !hasLockoutOccurred &&
+                    pinLengthAvailable
             }
             .stateIn(
                 scope = applicationScope,
@@ -386,6 +392,10 @@ constructor(
             repository.lockoutEndTime != null -> true
             // Auto-confirm attempt when the feature is not enabled; skip the attempt.
             isAutoConfirmAttempt && !isAutoConfirmEnabled.value -> true
+            // Auto-confirm cannot run before PIN length is known (e.g. BFU).
+            isAutoConfirmAttempt &&
+                authenticationMethod == Pin &&
+                repository.getPinLength() <= 0 -> true
             // The pin is too short; skip only if this is an auto-confirm attempt.
             authenticationMethod == Pin && authenticationMethod.isInputTooShort(inputLength) ->
                 isAutoConfirmAttempt
@@ -399,7 +409,14 @@ constructor(
         return when (this) {
             Pattern -> inputLength < repository.minPatternLength
             Password -> inputLength < repository.minPasswordLength
-            Pin -> inputLength < repository.getPinLength()
+            Pin -> {
+                val pinLength = repository.getPinLength()
+                if (pinLength <= 0) {
+                    inputLength < repository.minPasswordLength
+                } else {
+                    inputLength < pinLength
+                }
+            }
             else -> false
         }
     }

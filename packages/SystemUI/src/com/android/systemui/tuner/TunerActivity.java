@@ -74,6 +74,9 @@ public class TunerActivity extends FragmentActivity implements
         Toolbar toolbar = findViewById(R.id.action_bar);
         if (toolbar != null) {
             setActionBar(toolbar);
+            if (getActionBar() != null) {
+                getActionBar().setDisplayHomeAsUpEnabled(true);
+            }
             toolbar.setOnApplyWindowInsetsListener((v, w) -> {
                 final Insets insets = w.getInsets(displayCutout() | systemBars());
                 v.setPadding(insets.left, insets.top, insets.right, 0);
