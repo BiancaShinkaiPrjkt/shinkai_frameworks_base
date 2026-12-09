@@ -14,19 +14,19 @@
      limitations under the License.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="19.7dp"
-    android:height="14.47dp"
-    android:viewportWidth="18.8"
-    android:viewportHeight="13.8">
+    android:width="19.09dp"
+    android:height="12.58dp"
+    android:viewportWidth="18.2"
+    android:viewportHeight="12.0">
 
-    <group android:translateY="1.6">
+    <group>
         <clip-path android:pathData="
-            M-1,-2
-            H19
+            M-1,-1
+            H19.2
             V13
             H-1
             Z
-            M15.8,4.2A3.0,3.0 0 1,0 15.8,-1.8A3.0,3.0 0 1,0 15.8,4.2Z" />
+            M15.95,5.2A2.95,2.95 0 1,0 15.95,-0.7A2.95,2.95 0 1,0 15.95,5.2Z" />
         <path
             android:fillColor="#000"
             android:pathData="M12.659,7.45C13.199,6.91 13.149,6.01 12.479,5.64C11.179,4.92 9.689,4.51 8.109,4.51C6.529,4.51 5.029,4.92 3.739,5.64C3.069,6.01 3.019,6.91 3.559,7.45C3.999,7.89 4.699,7.94 5.259,7.66C6.119,7.24 7.089,7 8.109,7C9.129,7 10.099,7.24 10.959,7.66C11.519,7.94 12.219,7.89 12.659,7.45Z" />
@@ -40,6 +40,6 @@
 
     <path
         android:fillColor="#000"
-        android:pathData="M15.025,0.75H16.575V2.025H17.85V3.575H16.575V4.85H15.025V3.575H13.75V2.025H15.025Z" />
+        android:pathData="M15.2,0.15H16.7V1.5H18.05V3.0H16.7V4.35H15.2V3.0H13.85V1.5H15.2Z" />
 
 </vector>

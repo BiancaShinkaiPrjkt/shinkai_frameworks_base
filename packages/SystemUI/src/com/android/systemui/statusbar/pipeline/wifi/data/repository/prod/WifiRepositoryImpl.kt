@@ -162,7 +162,9 @@ constructor(
                                                 connectedEntry?.toPrimaryWifiNetworkModel()
                                                     ?: WIFI_NETWORK_DEFAULT,
                                             newSecondaryNetworks = secondaryNetworks,
-                                            newIsDefault = connectedEntry?.isDefaultNetwork ?: false,
+                                            newIsDefault =
+                                            (connectedEntry?.isDefaultNetwork == true) ||
+                                                activeNetworks.any { it.isDefaultNetwork },
                                         )
                                     }
 
@@ -257,7 +259,9 @@ constructor(
                                             connectedEntry?.toPrimaryWifiNetworkModel()
                                                 ?: WIFI_NETWORK_DEFAULT,
                                         newSecondaryNetworks = secondaryNetworks,
-                                        newIsDefault = connectedEntry?.isDefaultNetwork ?: false,
+                                        newIsDefault =
+                                            (connectedEntry?.isDefaultNetwork == true) ||
+                                                activeNetworks.any { it.isDefaultNetwork },
                                     )
                                 }
 
