@@ -108,6 +108,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.os.UserManager;
 import android.os.storage.DiskInfo;
 import android.os.storage.IObbActionListener;
@@ -1800,7 +1801,8 @@ class StorageManagerService extends IStorageManager.Stub
         if (vol.getType() == VolumeInfo.TYPE_EMULATED) {
             if (newState != VolumeInfo.STATE_MOUNTED) {
                 mFuseMountedUser.remove(vol.getMountUserId());
-            } else if (mVoldAppDataIsolationEnabled){
+            } else if (mVoldAppDataIsolationEnabled
+                    || SystemProperties.getBoolean("persist.sys.fuse", false)) {
                 final int userId = vol.getMountUserId();
                 // Async remount app storage so it won't block the main thread.
                 new Thread(() -> {
@@ -1820,6 +1822,11 @@ class StorageManagerService extends IStorageManager.Stub
                         mFuseMountedUser.add(userId);
                     }
 
+                    if (!mVoldAppDataIsolationEnabled
+                            && !HideAppListPolicy.isAltVoldAppDataIsolationEnabled()) {
+                        return;
+                    }
+
                     Map<Integer, String> pidPkgMap = null;
                     // getProcessesWithPendingBindMounts() could fail when a new app process is
                     // starting and it's not planning to mount storage dirs in zygote, but it's
@@ -1835,9 +1842,9 @@ class StorageManagerService extends IStorageManager.Stub
                             SystemClock.sleep(100);
                         }
                     }
-                    if (pidPkgMap != null) {
+                    if (pidPkgMap != null && !pidPkgMap.isEmpty()) {
                         remountAppStorageDirs(pidPkgMap, userId);
-                    } else {
+                    } else if (pidPkgMap == null) {
                         Slog.wtf(TAG, "Not able to getStorageNotOptimizedProcesses() after"
                                 + " 5 retries");
                     }
@@ -2473,10 +2480,27 @@ class StorageManagerService extends IStorageManager.Stub
         for (Entry<Integer, String> entry : pidPkgMap.entrySet()) {
             final int pid = entry.getKey();
             final String packageName = entry.getValue();
+            if (HideAppListPolicy.isVoldIsolationExcluded(packageName)) {
+                continue;
+            }
+            if (HideAppListPolicy.isAltVoldAppDataIsolationEnabled()
+                    && HideAppListPolicy.isSkipSystemAppDataIsolationEnabled()) {
+                final ApplicationInfo ai = mPmInternal.getApplicationInfo(
+                        packageName, 0, Process.SYSTEM_UID, userId);
+                if (ai != null && (ai.flags
+                        & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))
+                        != 0) {
+                    continue;
+                }
+            }
+            final int uid = mPmInternal.getPackageUid(packageName, 0 /* flags */, userId);
+            if (!mVoldAppDataIsolationEnabled
+                    && UserHandle.getAppId(uid) < Process.FIRST_APPLICATION_UID) {
+                continue;
+            }
             Slog.i(TAG, "Remounting storage for pid: " + pid);
             final String[] sharedPackages =
                     mPmInternal.getSharedUserPackagesForPackage(packageName, userId);
-            final int uid = mPmInternal.getPackageUid(packageName, 0 /* flags */, userId);
             final String[] packages =
                     sharedPackages.length != 0 ? sharedPackages : new String[]{packageName};
             try {

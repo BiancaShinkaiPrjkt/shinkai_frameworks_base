@@ -15015,6 +15015,16 @@ public final class Settings {
 
         @Hide
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_ENABLED = "spoof_hide_applist_enabled";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
+
+        @Hide
+        public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT =
+                "spoof_hide_applist_blocked_count";
     }
 
     /**

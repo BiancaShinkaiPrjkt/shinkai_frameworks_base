@@ -105,6 +105,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.text.format.DateUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -847,6 +848,20 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     @Override
     public void enqueueBroadcastLocked(@NonNull BroadcastRecord r) {
+        if (HideAppListPolicy.isEnabled() && r.callerPackage != null && r.targetComp != null
+                && UserHandle.getAppId(r.callingUid) >= Process.FIRST_APPLICATION_UID) {
+            final String targetPkg = r.targetComp.getPackageName();
+            final ApplicationInfo targetAi = mService.mPackageManagerInt.getApplicationInfo(
+                    targetPkg, 0, Process.SYSTEM_UID, r.userId);
+            final boolean targetIsSystem = targetAi != null && (targetAi.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))
+                    != 0;
+            if (HideAppListPolicy.shouldHideActivityLaunch(
+                    r.callerPackage, targetPkg, targetIsSystem)) {
+                return;
+            }
+        }
+
         r.applySingletonPolicy(mService);
         final SparseArray<String> skipReasons = evaluateSkipPolicyAtEnqueueLocked(r);
 
