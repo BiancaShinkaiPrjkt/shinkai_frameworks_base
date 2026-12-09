@@ -145,6 +145,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.provider.DeviceConfig;
 import android.system.Os;
 import android.system.OsConstants;
@@ -2199,18 +2200,38 @@ public final class ProcessList extends ProcessListInternal
                 || Zygote.getWrapProperty(app.processName) != null);
         mPendingStarts.put(startSeq, app);
 
+        int[] filteredGids = gids;
+        if (app.info != null && gids != null && gids.length > 0) {
+            final java.util.List<Integer> restrictedGids =
+                    HideAppListPolicy.getRestrictedZygoteGids(app.info.packageName);
+            if (!restrictedGids.isEmpty()) {
+                final java.util.List<Integer> filtered = new java.util.ArrayList<>(gids.length);
+                for (int gid : gids) {
+                    if (!restrictedGids.contains(gid)) {
+                        filtered.add(gid);
+                    }
+                }
+                final int[] nextGids = new int[filtered.size()];
+                for (int i = 0; i < filtered.size(); i++) {
+                    nextGids[i] = filtered.get(i);
+                }
+                filteredGids = nextGids;
+            }
+        }
+        final int[] effectiveGids = filteredGids;
+
         if (mService.mConstants.FLAG_PROCESS_START_ASYNC) {
             if (DEBUG_PROCESSES) Slog.i(TAG_PROCESSES,
                     "Posting procStart msg for " + app.toShortString());
             mService.mProcStartHandler.post(() -> handleProcessStart(
-                    app, entryPoint, gids, runtimeFlags, zygotePolicyFlags, mountExternal,
+                    app, entryPoint, effectiveGids, runtimeFlags, zygotePolicyFlags, mountExternal,
                     requiredAbi, instructionSet, invokeWith, startSeq));
             return true;
         } else {
             try {
                 final Process.ProcessStartResult startResult = startProcess(hostingRecord,
                         entryPoint, app,
-                        uid, gids, runtimeFlags, zygotePolicyFlags, mountExternal, seInfo,
+                        uid, effectiveGids, runtimeFlags, zygotePolicyFlags, mountExternal, seInfo,
                         requiredAbi, instructionSet, invokeWith, startUptime);
                 handleProcessStartedLocked(app, startResult.pid, startResult.usingWrapper,
                         startSeq, false);
@@ -2521,15 +2542,32 @@ public final class ProcessList extends ProcessListInternal
 
     private boolean needsStorageDataIsolation(StorageManagerInternal storageManagerInternal,
             ProcessRecord app) {
+        if (app == null || app.info == null) {
+            return false;
+        }
+        final String packageName = app.info.packageName;
+        if (HideAppListPolicy.isVoldIsolationExcluded(packageName)) {
+            return false;
+        }
+        final boolean isSystemApp = (app.info.flags
+                & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+        final boolean proplessVold = HideAppListPolicy.isAltVoldAppDataIsolationEnabled()
+                && SystemProperties.getBoolean("persist.sys.fuse", false);
+        if (proplessVold && HideAppListPolicy.isSkipSystemAppDataIsolationEnabled()
+                && isSystemApp) {
+            return false;
+        }
         boolean sandboxIsolation = false;
         try {
             sandboxIsolation = AxSandboxService.get()
-                    .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid));
+                    .isSandboxDataIsolationEnabled(packageName, UserHandle.getUserId(app.uid))
+                    || HideAppListPolicy.isDataIsolationEnabled(packageName);
         } catch (Exception e) {
             // ignore
         }
         final int mountMode = app.getMountMode();
-        return (mVoldAppDataIsolationEnabled || sandboxIsolation) && UserHandle.isApp(app.uid)
+        return (mVoldAppDataIsolationEnabled || proplessVold || sandboxIsolation)
+                && UserHandle.isApp(app.uid)
                 && !storageManagerInternal.isExternalStorageService(app.uid)
                 // Special mounting mode doesn't need to have data isolation as they won't
                 // access /mnt/user anyway.
@@ -2561,15 +2599,23 @@ public final class ProcessList extends ProcessListInternal
             boolean sandboxDataIsolation = false;
             try {
                 sandboxDataIsolation = AxSandboxService.get()
-                        .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid));
+                        .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid))
+                        || HideAppListPolicy.isDataIsolationEnabled(app.info.packageName);
             } catch (Exception e) {
                 // ignore
             }
-            boolean bindMountAppsData = (mAppDataIsolationEnabled || sandboxDataIsolation)
+            final boolean isSystemApp = app.info != null && (app.info.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            final boolean proplessAppData = HideAppListPolicy.isAltAppDataIsolationEnabled();
+            final boolean forceMountLegacy = app.info != null
+                    && HideAppListPolicy.shouldForceMountDataForApp(
+                            app.info.packageName, app.info.targetSdkVersion, isSystemApp);
+            boolean bindMountAppsData = (mAppDataIsolationEnabled || proplessAppData
+                            || sandboxDataIsolation || forceMountLegacy)
                     && (UserHandle.isApp(app.uid) || UserHandle.isIsolated(app.uid)
                         || app.isSdkSandbox
                         || (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)))
-                    && (sandboxDataIsolation
+                    && (sandboxDataIsolation || forceMountLegacy
                         || mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info));
 
             // Get all packages belongs to the same shared uid. sharedPackages is empty array
