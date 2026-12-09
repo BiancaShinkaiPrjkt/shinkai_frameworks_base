@@ -15025,6 +15025,14 @@ public final class Settings {
         @Hide
         public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT =
                 "spoof_hide_applist_blocked_count";
+
+        @Hide
+        public static final String SPOOF_PLAYSTORE_DETACH_ENABLED =
+                "spoof_playstore_detach_enabled";
+
+        @Hide
+        public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES =
+                "spoof_playstore_detach_packages";
     }
 
     /**
