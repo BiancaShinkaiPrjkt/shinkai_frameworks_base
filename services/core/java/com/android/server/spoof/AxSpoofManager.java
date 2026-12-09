@@ -24,6 +24,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
@@ -31,6 +32,8 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.security.hideapplist.HideAppListPolicy;
+import android.security.hideapplist.PlayStoreDetachPolicy;
 import android.security.pif.PlayIntegritySpoofService;
 import android.security.trickystore.TrickyStoreService;
 import android.util.Base64;
@@ -53,6 +56,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import org.json.JSONArray;
@@ -162,6 +166,7 @@ public class AxSpoofManager implements IAxSpoofManager {
     private ContentObserver mObserver;
     private volatile boolean mReady = false;
     private volatile DuckRkpManager mDuckRkp;
+    private final AtomicBoolean mBlockedFlushScheduled = new AtomicBoolean(false);
 
     public AxSpoofManager() {
         mHandlerThread = new HandlerThread("AxSpoofManager");
@@ -193,6 +198,32 @@ public class AxSpoofManager implements IAxSpoofManager {
                     mDuckRkp.onSettingsChanged(true);
                     return;
                 }
+                if (Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED.equals(last)
+                        || Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG.equals(last)) {
+                    reloadHideAppListPolicy();
+                    return;
+                }
+                if (Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED.equals(last)
+                        || Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES.equals(last)) {
+                    reloadPlayStoreDetachPolicy();
+                    return;
+                }
+                if ("hide_applist_stats_reset".equals(last)) {
+                    HideAppListPolicy.clearBlockedStats();
+                    if (mResolver != null) {
+                        Settings.Secure.putLongForUser(
+                                mResolver,
+                                Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT,
+                                0L,
+                                UserHandle.USER_SYSTEM);
+                        Settings.Secure.putStringForUser(
+                                mResolver,
+                                "hide_applist_filter_stats",
+                                "{}",
+                                UserHandle.USER_SYSTEM);
+                    }
+                    return;
+                }
                 if (Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX.equals(last)
                         || Settings.Secure.SPOOF_DUCK_RKP_ENABLED.equals(last)) {
                     mDuckRkp.onSettingsChanged(false);
@@ -210,6 +241,29 @@ public class AxSpoofManager implements IAxSpoofManager {
         }
         mResolver.registerContentObserver(Settings.System.getUriFor(TRICKYSTORE_ENABLED_KEY),
                 false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor("hide_applist_stats_reset"),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        HideAppListPolicy.setBlockedCount(Settings.Secure.getLongForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT, 0L,
+                UserHandle.USER_SYSTEM));
+        HideAppListPolicy.loadStatsJson(Settings.Secure.getStringForUser(
+                mResolver, "hide_applist_filter_stats", UserHandle.USER_SYSTEM));
+        HideAppListPolicy.setBlockedCountListener(this::scheduleBlockedCountFlush);
+        reloadHideAppListPolicy();
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        mResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES),
+                false, mObserver, UserHandle.USER_SYSTEM);
+        reloadPlayStoreDetachPolicy();
 
         mActivated = Settings.Secure.getIntForUser(
                 mResolver, ACTIVATED_KEY, 0, UserHandle.USER_SYSTEM) != 0;
@@ -408,6 +462,7 @@ public class AxSpoofManager implements IAxSpoofManager {
      * to as text either.
      */
     private void onPackageAdded(String pkg) {
+        applyHideAppListDefaultConfig(pkg);
         if (!mActivated) return;
         if (mResolver == null || TrickyStoreService.XPOSED_PACKAGES.contains(pkg)
                 || TrickyStoreService.UNNECESSARY_PACKAGES.contains(pkg)) {
@@ -435,6 +490,60 @@ public class AxSpoofManager implements IAxSpoofManager {
         Settings.Secure.putStringForUser(
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET, updated, UserHandle.USER_SYSTEM);
         Log.i(TAG, "Auto-targeted newly installed package: " + pkg);
+    }
+
+    private void applyHideAppListDefaultConfig(String pkg) {
+        if (mResolver == null || mContext == null) return;
+        if (!HideAppListPolicy.shouldApplyDefaultConfigForNewApp(pkg)) return;
+        try {
+            final ApplicationInfo ai = mContext.getPackageManager().getApplicationInfo(pkg, 0);
+            final boolean isSystemApp = (ai.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP))
+                    != 0;
+            if (isSystemApp) return;
+        } catch (Exception e) {
+            return;
+        }
+        final HideAppListPolicy.Snapshot snap = HideAppListPolicy.getSnapshot();
+        if (snap.defaultConfig == null) return;
+        final HideAppListPolicy.Snapshot updated =
+                HideAppListPolicy.withAppRule(snap, pkg, snap.defaultConfig);
+        Settings.Secure.putStringForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
+                HideAppListPolicy.toJson(updated), UserHandle.USER_SYSTEM);
+        Log.i(TAG, "Applied HMA default config to newly installed package: " + pkg);
+    }
+
+    private void reloadPlayStoreDetachPolicy() {
+        if (mResolver == null) return;
+        final boolean enabled = Settings.Secure.getIntForUser(
+                mResolver, Settings.Secure.SPOOF_PLAYSTORE_DETACH_ENABLED, 0,
+                UserHandle.USER_SYSTEM) != 0;
+        final String raw = Settings.Secure.getStringForUser(
+                mResolver, Settings.Secure.SPOOF_PLAYSTORE_DETACH_PACKAGES,
+                UserHandle.USER_SYSTEM);
+        PlayStoreDetachPolicy.update(enabled, raw);
+    }
+
+    private void scheduleBlockedCountFlush() {
+        if (mResolver == null || !mBlockedFlushScheduled.compareAndSet(false, true)) {
+            return;
+        }
+        mHandler.postDelayed(() -> {
+            mBlockedFlushScheduled.set(false);
+            if (mResolver != null) {
+                Settings.Secure.putLongForUser(
+                        mResolver,
+                        Settings.Secure.SPOOF_HIDE_APPLIST_BLOCKED_COUNT,
+                        HideAppListPolicy.getBlockedCount(),
+                        UserHandle.USER_SYSTEM);
+                Settings.Secure.putStringForUser(
+                        mResolver,
+                        "hide_applist_filter_stats",
+                        HideAppListPolicy.formatStatsJson(),
+                        UserHandle.USER_SYSTEM);
+            }
+        }, 2000L);
     }
 
     /**
@@ -974,6 +1083,17 @@ public class AxSpoofManager implements IAxSpoofManager {
     public String getGamePropsConfig() {
         if (!mActivated) return null;
         return getCached(Settings.Secure.SPOOF_GAMEPROPS_CONFIG);
+    }
+
+    private void reloadHideAppListPolicy() {
+        if (mResolver == null) return;
+        final boolean enabled = Settings.Secure.getIntForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_ENABLED, 0,
+                UserHandle.USER_SYSTEM) != 0;
+        final String json = Settings.Secure.getStringForUser(
+                mResolver, Settings.Secure.SPOOF_HIDE_APPLIST_CONFIG,
+                UserHandle.USER_SYSTEM);
+        HideAppListPolicy.update(enabled, json);
     }
 
     @Override

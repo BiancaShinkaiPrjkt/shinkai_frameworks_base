@@ -56,20 +56,6 @@ public class WifiIcons {
         }
     }
 
-    private static int[] getAccelIconsBasedOnFlag() {
-        if (newStatusBarIcons()) {
-            return new int[] {
-                R.drawable.ic_wifi_0_accel,
-                R.drawable.ic_wifi_1_accel,
-                R.drawable.ic_wifi_2_accel,
-                R.drawable.ic_wifi_2_accel,
-                R.drawable.ic_wifi_3_accel
-            };
-        } else {
-            return getIconsBasedOnFlag();
-        }
-    }
-
     public static final int[] WIFI_NO_INTERNET_ICONS = getErrorIconsBasedOnFlag();
 
     private static int [] getErrorIconsBasedOnFlag() {
@@ -90,6 +76,20 @@ public class WifiIcons {
                 R.drawable.ic_no_internet_wifi_signal_3,
                 R.drawable.ic_no_internet_wifi_signal_4
             };
+        }
+    }
+
+    private static int[] getAccelIconsBasedOnFlag() {
+        if (newStatusBarIcons()) {
+            return new int[] {
+                R.drawable.ic_wifi_0_accel,
+                R.drawable.ic_wifi_1_accel,
+                R.drawable.ic_wifi_2_accel,
+                R.drawable.ic_wifi_2_accel,
+                R.drawable.ic_wifi_3_accel
+            };
+        } else {
+            return getIconsBasedOnFlag();
         }
     }
 

@@ -166,6 +166,8 @@ import com.android.server.utils.WatchedLongSparseArray;
 import com.android.server.utils.WatchedSparseBooleanArray;
 import com.android.server.utils.WatchedSparseIntArray;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.server.wm.AxSandboxService;
 import com.android.server.LocalServices;
 import android.app.ActivityManagerInternal;
@@ -530,7 +532,9 @@ public class ComputerEngine implements Computer {
 
         if (targetPackage == null) return false;
 
-        if (!AxSandboxService.get().isPackageHidden(targetPackage, targetUserId)) return false;
+        final boolean sandboxHidden = AxSandboxService.get().isPackageHidden(targetPackage, targetUserId);
+        final boolean hmaEnabled = HideAppListPolicy.isEnabled();
+        if (!sandboxHidden && !hmaEnabled) return false;
 
         if (PACKAGES_SHOULD_NOT_HIDE.contains(targetPackage)) return false;
 
@@ -556,11 +560,19 @@ public class ComputerEngine implements Computer {
 
         if (PACKAGES_SHOULD_NOT_HIDE.contains(callingPkg)) return false;
 
-        if (AxSandboxService.BLACKLISTED_PACKAGES.contains(callingPkg)) return false;
-
         if (callingPkg.equals(targetPackage)) return false;
 
-        return true;
+        if (sandboxHidden && !AxSandboxService.BLACKLISTED_PACKAGES.contains(callingPkg)) {
+            return true;
+        }
+
+        if (hmaEnabled) {
+            final PackageStateInternal targetPs = mSettings.getPackage(targetPackage);
+            final boolean targetIsSystem = targetPs != null && targetPs.isSystem();
+            return HideAppListPolicy.shouldHidePackage(callingPkg, targetPackage, targetIsSystem);
+        }
+
+        return false;
     }
 
     private static final int SPOOF_INSTALL_DISABLED = 0;
@@ -572,7 +584,10 @@ public class ComputerEngine implements Computer {
         if (!isSystemReady() || targetPackage == null) {
             return SPOOF_INSTALL_DISABLED;
         }
-        if (!AxSandboxService.get().isPackageHidden(targetPackage, targetUserId)) {
+        final boolean sandboxHidden = AxSandboxService.get().isPackageHidden(
+                targetPackage, targetUserId);
+        final boolean hmaEnabled = HideAppListPolicy.isEnabled();
+        if (!sandboxHidden && !hmaEnabled) {
             return SPOOF_INSTALL_DISABLED;
         }
         if (callingUid == Process.SYSTEM_UID || callingUid == Process.ROOT_UID) {
@@ -593,7 +608,13 @@ public class ComputerEngine implements Computer {
         }
 
         final PackageStateInternal ps = mSettings.getPackage(targetPackage);
-        if (ps != null && ps.isSystem()) {
+        final boolean targetIsSystem = ps != null && ps.isSystem();
+        if (!sandboxHidden
+                && !HideAppListPolicy.shouldHideInstallSource(
+                        callingPkg, targetPackage, targetIsSystem)) {
+            return SPOOF_INSTALL_DISABLED;
+        }
+        if (targetIsSystem) {
             return SPOOF_INSTALL_SYSTEM;
         }
         return SPOOF_INSTALL_USER;
@@ -5584,6 +5605,17 @@ public class ComputerEngine implements Computer {
         enforceCrossUserPermission(callingUid, userId, false /* requireFullPermission */,
                 false /* checkShell */, "get enabled");
         try {
+            if (android.security.hideapplist.PlayStoreDetachPolicy.isPackageDetached(packageName)) {
+                final String[] callerPkgs = getPackagesForUid(callingUid);
+                if (callerPkgs != null) {
+                    for (String callerPkg : callerPkgs) {
+                        if (android.security.hideapplist.PlayStoreDetachPolicy.PLAY_STORE_PACKAGE
+                                .equals(callerPkg)) {
+                            throw new IllegalArgumentException("Unknown package: " + packageName);
+                        }
+                    }
+                }
+            }
             if (shouldFilterApplicationIncludingUninstalled(
                     mSettings.getPackage(packageName), callingUid, userId)) {
                 throw new PackageManager.NameNotFoundException(packageName);

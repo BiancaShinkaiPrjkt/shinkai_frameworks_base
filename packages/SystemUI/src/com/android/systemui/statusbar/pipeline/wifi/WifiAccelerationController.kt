@@ -19,10 +19,12 @@ package com.android.systemui.statusbar.pipeline.wifi
 import android.content.Context
 import android.database.ContentObserver
 import android.net.ConnectivityManager
+import android.net.MacAddress
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.ScanResult
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Handler
@@ -58,6 +60,7 @@ constructor(
 
     private var dualWifiCallback: ConnectivityManager.NetworkCallback? = null
     private var requestedDualBand: Int = ScanResult.UNSPECIFIED
+    private var requestedDualBssid: String? = null
     private var cellularBoostCallback: ConnectivityManager.NetworkCallback? = null
     private var lastPrimaryActive: Boolean = false
 
@@ -71,6 +74,16 @@ constructor(
             }
         resolver.registerContentObserver(
             Settings.Global.getUriFor(KEY_DUAL_WIFI),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(KEY_DUAL_WIFI_SECONDARY_SSID),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(KEY_DUAL_WIFI_SECONDARY_BSSID),
             false,
             observer,
         )
@@ -128,8 +141,10 @@ constructor(
             return
         }
 
-        @Suppress("DEPRECATION")
-        val primaryFreq = wm.connectionInfo?.frequency ?: 0
+        val primaryFreq = getPrimaryWifiFrequency(wm)
+        if (primaryFreq < 0) {
+            return
+        }
         val targetBand =
             when {
                 primaryFreq in 2400..2500 -> ScanResult.WIFI_BAND_5_GHZ
@@ -140,12 +155,29 @@ constructor(
             releaseDualWifiRequest()
             return
         }
-        if (dualWifiCallback != null && requestedDualBand == targetBand) {
+        val resolver = context.contentResolver
+        val preferredSsid =
+            Settings.Global.getString(resolver, KEY_DUAL_WIFI_SECONDARY_SSID)?.trim().orEmpty()
+        val storedBssid =
+            Settings.Global.getString(resolver, KEY_DUAL_WIFI_SECONDARY_BSSID)?.trim().orEmpty()
+        val targetBssid = resolveSecondaryBssid(wm, targetBand, preferredSsid, storedBssid)
+
+        if (dualWifiCallback != null &&
+                requestedDualBand == targetBand &&
+                requestedDualBssid == targetBssid) {
             return
         }
 
         releaseDualWifiRequest()
-        val specifier = WifiNetworkSpecifier.Builder().setBand(targetBand).build()
+        val specifierBuilder = WifiNetworkSpecifier.Builder().setBand(targetBand)
+        if (!targetBssid.isNullOrEmpty()) {
+            try {
+                specifierBuilder.setBssid(MacAddress.fromString(targetBssid))
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Ignoring invalid secondary BSSID: $targetBssid", e)
+            }
+        }
+        val specifier = specifierBuilder.build()
         val request =
             NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -154,11 +186,30 @@ constructor(
                 .build()
         val callback =
             object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    val caps = connectivityManager.getNetworkCapabilities(network)
+                    if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) != true &&
+                            network != getPrimaryWifiNetwork()) {
+                        _isDualWifiActive.value = true
+                        Log.d(TAG, "Secondary Multi-Internet Wi-Fi available: net=$network band=$targetBand")
+                    }
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                            network != getPrimaryWifiNetwork()) {
+                        _isDualWifiActive.value = true
+                    }
+                }
+
                 override fun onLost(network: Network) {
+                    _isDualWifiActive.value = false
                     Log.d(TAG, "Secondary Multi-Internet Wi-Fi lost")
                 }
 
                 override fun onUnavailable() {
+                    _isDualWifiActive.value = false
                     Log.d(TAG, "Secondary Multi-Internet Wi-Fi unavailable for band=$targetBand")
                 }
             }
@@ -166,6 +217,7 @@ constructor(
             connectivityManager.requestNetwork(request, callback)
             dualWifiCallback = callback
             requestedDualBand = targetBand
+            requestedDualBssid = targetBssid
         } catch (e: RuntimeException) {
             Log.w(TAG, "Failed to request secondary Wi-Fi network", e)
         }
@@ -181,6 +233,91 @@ constructor(
         }
         dualWifiCallback = null
         requestedDualBand = ScanResult.UNSPECIFIED
+        requestedDualBssid = null
+        _isDualWifiActive.value = false
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getPrimaryWifiNetwork(): Network? {
+        val activeNet = connectivityManager.activeNetwork
+        val activeCaps = activeNet?.let { connectivityManager.getNetworkCapabilities(it) }
+        if (activeCaps != null) {
+            if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    !activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                return activeNet
+            }
+            if (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                activeCaps.underlyingNetworks?.firstOrNull { underlying ->
+                    val uc = connectivityManager.getNetworkCapabilities(underlying)
+                    uc != null &&
+                        uc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                        !uc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                }?.let { return it }
+            }
+        }
+        var fallbackWifi: Network? = null
+        for (net in connectivityManager.allNetworks) {
+            val caps = connectivityManager.getNetworkCapabilities(net) ?: continue
+            if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+                    !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                continue
+            }
+            val info = caps.transportInfo as? WifiInfo
+            if (info?.isPrimary == true) {
+                return net
+            }
+            if (fallbackWifi == null) {
+                fallbackWifi = net
+            }
+        }
+        return fallbackWifi
+    }
+
+    private fun getPrimaryWifiFrequency(wm: WifiManager): Int {
+        val primaryNet = getPrimaryWifiNetwork()
+        val caps = primaryNet?.let { connectivityManager.getNetworkCapabilities(it) }
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            val info = caps.transportInfo as? WifiInfo
+            if (info != null && info.frequency > 0) {
+                return info.frequency
+            }
+        }
+        // Keep current request stable if primary WifiInfo is temporarily unavailable while dual-STA is active.
+        if (dualWifiCallback != null) {
+            return -1
+        }
+        @Suppress("DEPRECATION")
+        return wm.connectionInfo?.frequency ?: 0
+    }
+
+    @Suppress("DEPRECATION")
+    private fun resolveSecondaryBssid(
+        wm: WifiManager,
+        targetBand: Int,
+        preferredSsid: String,
+        storedBssid: String,
+    ): String? {
+        if (preferredSsid.isEmpty()) return null
+        val match =
+            try {
+                wm.scanResults
+                    ?.asSequence()
+                    ?.filter { sr ->
+                        val ssid = sr.SSID?.trim('"') ?: ""
+                        val inTargetBand =
+                            when (targetBand) {
+                                ScanResult.WIFI_BAND_24_GHZ -> sr.frequency in 2400..2500
+                                ScanResult.WIFI_BAND_5_GHZ -> sr.frequency >= 4900
+                                else -> false
+                            }
+                        ssid == preferredSsid && inTargetBand && !sr.BSSID.isNullOrEmpty()
+                    }
+                    ?.maxByOrNull { it.level }
+            } catch (e: SecurityException) {
+                null
+            }
+        return match?.BSSID ?: storedBssid.takeIf { it.isNotEmpty() }
     }
 
     private fun reconcileCellularBoost(shouldEnable: Boolean) {
@@ -235,6 +372,11 @@ constructor(
         private const val TAG = "WifiAccelerationCtrl"
         const val KEY_DUAL_WIFI = "wifi_acceleration_dual_wifi"
         const val KEY_CELLULAR_BOOST = "wifi_acceleration_cellular_boost"
+        const val KEY_DUAL_WIFI_SECONDARY_SSID = "wifi_acceleration_dual_wifi_secondary_ssid"
+        const val KEY_DUAL_WIFI_SECONDARY_BSSID = "wifi_acceleration_dual_wifi_secondary_bssid"
+
+        private val _isDualWifiActive = MutableStateFlow(false)
+        val isDualWifiActive: StateFlow<Boolean> = _isDualWifiActive.asStateFlow()
 
         private val _isCellularBoostActive = MutableStateFlow(false)
         val isCellularBoostActive: StateFlow<Boolean> = _isCellularBoostActive.asStateFlow()

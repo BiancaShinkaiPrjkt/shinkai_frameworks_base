@@ -100,7 +100,18 @@ constructor(
 
     override val isEnabled: Flow<Boolean> = wifiRepository.isWifiEnabled
 
-    override val isDefault: Flow<Boolean> = wifiRepository.isWifiDefault
+    override val isDefault: Flow<Boolean> =
+        combine(
+            wifiRepository.isWifiDefault,
+            wifiRepository.wifiNetwork,
+            connectivityRepository.defaultConnections,
+        ) { isWifiDefault, wifiNet, defaultConn ->
+            isWifiDefault ||
+                defaultConn.wifi.isDefault ||
+                (wifiNet is WifiNetworkModel.Active &&
+                    !defaultConn.mobile.isDefault &&
+                    !defaultConn.ethernet.isDefault)
+        }
 
     override val wifiNetwork: Flow<WifiNetworkModel> = wifiRepository.wifiNetwork
 
@@ -128,9 +139,10 @@ constructor(
     override val isAccelerated: Flow<Boolean> =
         combine(
             wifiRepository.secondaryNetworks,
+            WifiAccelerationController.isDualWifiActive,
             WifiAccelerationController.isCellularBoostActive,
-        ) { secondaryNetworks, cellularBoost ->
-            cellularBoost || secondaryNetworks.any { it is WifiNetworkModel.Active }
+        ) { secondaryNetworks, dualWifi, cellularBoost ->
+            cellularBoost || dualWifi || secondaryNetworks.any { it is WifiNetworkModel.Active }
         }
 
     private fun anyNonMatchingNetworkExists(
