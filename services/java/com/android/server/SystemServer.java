@@ -1691,6 +1691,15 @@ public final class SystemServer implements Dumpable {
             SQLiteCompatibilityWalFlags.reset();
             t.traceEnd();
 
+            t.traceBegin("StartPowerInsightService");
+            try {
+                ServiceManager.addService(Context.POWER_INSIGHT_SERVICE,
+                        new com.android.server.powerinsight.PowerInsightService(mSystemContext));
+            } catch (Throwable e) {
+                reportWtf("starting PowerInsightService", e);
+            }
+            t.traceEnd();
+
             if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_NEURAL_PROCESSING_UNIT)
                     && com.android.npumanager.Flags.npumanagerEnabled()) {
                 t.traceBegin("StartNpuManagerService");
