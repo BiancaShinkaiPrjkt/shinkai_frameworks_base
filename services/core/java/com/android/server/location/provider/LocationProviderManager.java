@@ -1046,6 +1046,11 @@ public class LocationProviderManager extends
                     } else {
                         deliverLocationResult = locationResult;
                     }
+                    if (com.android.server.location.BiancaMockHideHelper.getInstance(mContext)
+                            .shouldHideMock(getIdentity(), getRequest().getWorkSource())) {
+                        deliverLocationResult = com.android.server.location.BiancaMockHideHelper
+                                .sanitizeLocationResult(deliverLocationResult);
+                    }
 
                     listener.deliverOnLocationChanged(deliverLocationResult,
                             useWakeLock ? mWakeLockReleaser : null);
@@ -1393,6 +1398,12 @@ public class LocationProviderManager extends
                     } else {
                         deliverLocationResult = locationResult;
                     }
+                    if (deliverLocationResult != null
+                            && com.android.server.location.BiancaMockHideHelper.getInstance(mContext)
+                                    .shouldHideMock(getIdentity(), getRequest().getWorkSource())) {
+                        deliverLocationResult = com.android.server.location.BiancaMockHideHelper
+                                .sanitizeLocationResult(deliverLocationResult);
+                    }
 
                     // we currently don't hold a wakelock for getCurrentLocation deliveries
                     listener.deliverOnLocationChanged(deliverLocationResult, null);
@@ -1561,6 +1572,7 @@ public class LocationProviderManager extends
             @Nullable PassiveLocationProviderManager passiveManager,
             Collection<String> requiredPermissions) {
         mContext = context;
+        com.android.server.location.BiancaMockHideHelper.getInstance(context);
         mName = Objects.requireNonNull(name);
         mPassiveManager = passiveManager;
         mState = STATE_STOPPED;
@@ -1876,6 +1888,11 @@ public class LocationProviderManager extends
             // location is mutable)
             if (identity.getPid() == Process.myPid()) {
                 location = new Location(location);
+            }
+            if (com.android.server.location.BiancaMockHideHelper.getInstance(mContext)
+                    .shouldHideMock(identity, null)) {
+                location = com.android.server.location.BiancaMockHideHelper
+                        .sanitizeLocation(location);
             }
         }
 
