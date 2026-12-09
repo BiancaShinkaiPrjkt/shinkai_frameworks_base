@@ -2977,6 +2977,12 @@ public class AppOpsService extends IAppOpsService.Stub {
     @Override
     public int checkOperationRaw(int code, int uid, String packageName,
             @Nullable String attributionTag) {
+        if (code == AppOpsManager.OP_MOCK_LOCATION
+                && Binder.getCallingPid() != Process.myPid()
+                && com.android.server.location.BiancaMockHideHelper.shouldHideMockAppOp(
+                        Binder.getCallingUid(), mContext)) {
+            return AppOpsManager.MODE_ERRORED;
+        }
         if (Binder.getCallingPid() != Process.myPid()
                 && Flags.appopAccessTrackingLoggingEnabled()) {
             FrameworkStatsLog.write(
@@ -2991,6 +2997,12 @@ public class AppOpsService extends IAppOpsService.Stub {
     @Override
     public int checkOperationRawForDevice(int code, int uid, @Nullable String packageName,
             @Nullable String attributionTag, int virtualDeviceId) {
+        if (code == AppOpsManager.OP_MOCK_LOCATION
+                && Binder.getCallingPid() != Process.myPid()
+                && com.android.server.location.BiancaMockHideHelper.shouldHideMockAppOp(
+                        Binder.getCallingUid(), mContext)) {
+            return AppOpsManager.MODE_ERRORED;
+        }
         if (Binder.getCallingPid() != Process.myPid()
                 && Flags.appopAccessTrackingLoggingEnabled()) {
             FrameworkStatsLog.write(
@@ -3004,6 +3016,12 @@ public class AppOpsService extends IAppOpsService.Stub {
 
     @Override
     public int checkOperation(int code, int uid, String packageName) {
+        if (code == AppOpsManager.OP_MOCK_LOCATION
+                && Binder.getCallingPid() != Process.myPid()
+                && com.android.server.location.BiancaMockHideHelper.shouldHideMockAppOp(
+                        Binder.getCallingUid(), mContext)) {
+            return AppOpsManager.MODE_ERRORED;
+        }
         if (Binder.getCallingPid() != Process.myPid()
                 && Flags.appopAccessTrackingLoggingEnabled()) {
             FrameworkStatsLog.write(
@@ -3018,6 +3036,12 @@ public class AppOpsService extends IAppOpsService.Stub {
     @Override
     public int checkOperationForDevice(int code, int uid, String packageName,
             @Nullable String attributionTag, int virtualDeviceId) {
+        if (code == AppOpsManager.OP_MOCK_LOCATION
+                && Binder.getCallingPid() != Process.myPid()
+                && com.android.server.location.BiancaMockHideHelper.shouldHideMockAppOp(
+                        Binder.getCallingUid(), mContext)) {
+            return AppOpsManager.MODE_ERRORED;
+        }
         if (Binder.getCallingPid() != Process.myPid()
                 && Flags.appopAccessTrackingLoggingEnabled()) {
             FrameworkStatsLog.write(
