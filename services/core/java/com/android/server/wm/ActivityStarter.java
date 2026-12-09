@@ -131,7 +131,9 @@ import android.os.OperationCanceledException;
 import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.Trace;
+import android.os.Process;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.os.UserManager;
 import android.service.voice.IVoiceInteractionSession;
 import android.text.TextUtils;
@@ -1162,6 +1164,23 @@ class ActivityStarter {
                 Slog.w(TAG, "Unable to find app for caller " + caller + " (pid=" + callingPid
                         + ") when starting: " + intent.toString());
                 err = START_PERMISSION_DENIED;
+            }
+        }
+
+        if (err == ActivityManager.START_SUCCESS && HideAppListPolicy.isEnabled()
+                && UserHandle.getAppId(callingUid) >= Process.FIRST_APPLICATION_UID) {
+            final String callerPkg = callingPackage != null ? callingPackage
+                    : (callerApp != null && callerApp.mInfo != null
+                            ? callerApp.mInfo.packageName : null);
+            final String targetPkg = (aInfo != null && aInfo.applicationInfo != null)
+                    ? aInfo.applicationInfo.packageName
+                    : (intent != null && intent.getComponent() != null
+                            ? intent.getComponent().getPackageName() : null);
+            final boolean targetIsSystem = aInfo != null && aInfo.applicationInfo != null
+                    && (aInfo.applicationInfo.flags & (ApplicationInfo.FLAG_SYSTEM
+                            | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            if (HideAppListPolicy.shouldHideActivityLaunch(callerPkg, targetPkg, targetIsSystem)) {
+                return ActivityManager.START_INTENT_NOT_RESOLVED;
             }
         }
 

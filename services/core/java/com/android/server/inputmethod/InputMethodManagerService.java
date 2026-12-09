@@ -191,6 +191,8 @@ import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal.InputMethodListListener;
 import com.android.server.inputmethod.InputMethodSubtypeSwitchingController.ImeSubtypeListItem;
 import com.android.server.pm.UserManagerInternal;
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.PriorityDump;
 import com.android.server.wm.AxSandboxService;
@@ -1834,7 +1836,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final int callingUserId = UserHandle.getUserId(callingUid);
         String[] clientPackages = mContext.getPackageManager().getPackagesForUid(callingUid);
         if (clientPackages != null && clientPackages.length > 0) {
-            if (AxSandboxService.get().isPackageSandboxed(clientPackages[0], callingUserId)) {
+            if (AxSandboxService.get().isPackageSandboxed(clientPackages[0], callingUserId)
+                    || HideAppListPolicy.shouldHideIme(clientPackages[0])) {
                 final var settings = InputMethodSettingsRepository.get(userId);
                 for (InputMethodInfo imi : settings.getMethodList()) {
                     if (imi.isSystem()) return imi;
@@ -6084,7 +6087,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         String[] callingPackages = mContext.getPackageManager().getPackagesForUid(callingUid);
         if (callingPackages != null && callingPackages.length > 0) {
             String callingPackage = callingPackages[0];
-            if (AxSandboxService.get().isPackageSandboxed(callingPackage, userId)) {
+            if (AxSandboxService.get().isPackageSandboxed(callingPackage, userId)
+                    || HideAppListPolicy.shouldHideIme(callingPackage)) {
                 if (callingPackage.equals(targetPkgName)) {
                     return true;
                 }
@@ -6094,6 +6098,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     }
                 }
                 return false;
+            }
+            if (HideAppListPolicy.isEnabled()) {
+                boolean isSystemIme = false;
+                for (InputMethodInfo imi : settings.getMethodList()) {
+                    if (imi.getPackageName().equals(targetPkgName)) {
+                        isSystemIme = imi.isSystem();
+                        break;
+                    }
+                }
+                if (HideAppListPolicy.shouldHidePackage(callingPackage, targetPkgName, isSystemIme)) {
+                    return false;
+                }
             }
         }
 
