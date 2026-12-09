@@ -6185,6 +6185,12 @@ public abstract class Context {
     public static final String BATTERY_SERVICE = "batterymanager";
 
     /**
+     * System service name for the PowerInsightService.
+     */
+    @Hide
+    public static final String POWER_INSIGHT_SERVICE = "power_insight";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.nfc.NfcManager} for using NFC.
      *
