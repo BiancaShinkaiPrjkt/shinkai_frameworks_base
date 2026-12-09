@@ -131,9 +131,10 @@ constructor(
     override val isAccelerated: Flow<Boolean> =
         combine(
             wifiRepository.secondaryNetworks,
+            WifiAccelerationController.isDualWifiActive,
             WifiAccelerationController.isCellularBoostActive,
-        ) { secondaryNetworks, cellularBoost ->
-            cellularBoost || secondaryNetworks.any { it is WifiNetworkModel.Active }
+        ) { secondaryNetworks, dualWifi, cellularBoost ->
+            cellularBoost || dualWifi || secondaryNetworks.any { it is WifiNetworkModel.Active }
         }
 
     override val isWifiRestricted: Flow<Boolean> = wifiRepository.isWifiRestricted

@@ -24,6 +24,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.ScanResult
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
 import android.os.Handler
@@ -140,8 +141,10 @@ constructor(
             return
         }
 
-        @Suppress("DEPRECATION")
-        val primaryFreq = wm.connectionInfo?.frequency ?: 0
+        val primaryFreq = getPrimaryWifiFrequency(wm)
+        if (primaryFreq < 0) {
+            return
+        }
         val targetBand =
             when {
                 primaryFreq in 2400..2500 -> ScanResult.WIFI_BAND_5_GHZ
@@ -183,11 +186,27 @@ constructor(
                 .build()
         val callback =
             object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    if (network != connectivityManager.activeNetwork) {
+                        _isDualWifiActive.value = true
+                        Log.d(TAG, "Secondary Multi-Internet Wi-Fi available: net=$network band=$targetBand")
+                    }
+                }
+
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    if (network != connectivityManager.activeNetwork &&
+                            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                        _isDualWifiActive.value = true
+                    }
+                }
+
                 override fun onLost(network: Network) {
+                    _isDualWifiActive.value = false
                     Log.d(TAG, "Secondary Multi-Internet Wi-Fi lost")
                 }
 
                 override fun onUnavailable() {
+                    _isDualWifiActive.value = false
                     Log.d(TAG, "Secondary Multi-Internet Wi-Fi unavailable for band=$targetBand")
                 }
             }
@@ -212,6 +231,24 @@ constructor(
         dualWifiCallback = null
         requestedDualBand = ScanResult.UNSPECIFIED
         requestedDualBssid = null
+        _isDualWifiActive.value = false
+    }
+
+    private fun getPrimaryWifiFrequency(wm: WifiManager): Int {
+        val activeNet = connectivityManager.activeNetwork
+        val caps = activeNet?.let { connectivityManager.getNetworkCapabilities(it) }
+        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            val info = caps.transportInfo as? WifiInfo
+            if (info != null && info.frequency > 0) {
+                return info.frequency
+            }
+        }
+        // Keep current request stable if activeNetwork lacked WifiInfo while dual-STA is active.
+        if (dualWifiCallback != null) {
+            return -1
+        }
+        @Suppress("DEPRECATION")
+        return wm.connectionInfo?.frequency ?: 0
     }
 
     @Suppress("DEPRECATION")
@@ -297,6 +334,9 @@ constructor(
         const val KEY_CELLULAR_BOOST = "wifi_acceleration_cellular_boost"
         const val KEY_DUAL_WIFI_SECONDARY_SSID = "wifi_acceleration_dual_wifi_secondary_ssid"
         const val KEY_DUAL_WIFI_SECONDARY_BSSID = "wifi_acceleration_dual_wifi_secondary_bssid"
+
+        private val _isDualWifiActive = MutableStateFlow(false)
+        val isDualWifiActive: StateFlow<Boolean> = _isDualWifiActive.asStateFlow()
 
         private val _isCellularBoostActive = MutableStateFlow(false)
         val isCellularBoostActive: StateFlow<Boolean> = _isCellularBoostActive.asStateFlow()
