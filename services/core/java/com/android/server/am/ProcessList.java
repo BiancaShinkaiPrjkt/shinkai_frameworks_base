@@ -1832,6 +1832,15 @@ public final class ProcessList extends ProcessListInternal
     boolean startProcessLocked(ProcessRecord app, HostingRecord hostingRecord,
             int zygotePolicyFlags, boolean disableHiddenApiChecks, boolean disableTestApiChecks,
             String abiOverride) {
+        if (hostingRecord != null && hostingRecord.usesAppZygote()
+                && app != null && app.info != null
+                && mService != null && mService.mContext != null
+                && IsolationPolicyHelper.getInstance(mService.mContext)
+                        .shouldBlockAppZygote(app.info.packageName)) {
+            Slog.i(TAG, "IsolationPolicy: accepted startProcessLocked without app zygote fork for "
+                    + app.info.packageName);
+            return true;
+        }
         if (app.isPendingStart()) {
             return true;
         }
@@ -2170,6 +2179,15 @@ public final class ProcessList extends ProcessListInternal
             int uid, int[] gids, int runtimeFlags, int zygotePolicyFlags, int mountExternal,
             String seInfo, String requiredAbi, String instructionSet, String invokeWith,
             long startUptime, long startElapsedTime) {
+        if (hostingRecord != null && hostingRecord.usesAppZygote()
+                && app != null && app.info != null
+                && mService != null && mService.mContext != null
+                && IsolationPolicyHelper.getInstance(mService.mContext)
+                        .shouldBlockAppZygote(app.info.packageName)) {
+            Slog.i(TAG, "IsolationPolicy: accepted startProcessLocked without app zygote fork for "
+                    + app.info.packageName);
+            return true;
+        }
         app.setPendingStart(true);
         app.setRemoved(false);
         synchronized (mProcLock) {
