@@ -18,6 +18,7 @@ package com.android.systemui.dagger
 
 import com.android.keyguard.KeyguardBiometricLockoutLogger
 import com.android.systemui.CoreStartable
+import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.android.systemui.LatencyTester
 import com.android.systemui.SliceBroadcastRelayHandler
 import com.android.systemui.accessibility.Magnification
@@ -64,7 +65,6 @@ import com.android.systemui.util.NotificationChannels
 import com.android.systemui.wmshell.WMShell
 import com.google.android.systemui.ambientmusic.AmbientIndicationService
 import com.google.android.systemui.ambientmusic.NowPlayingController
-import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.axion.applocker.AxAppLockerHelper
 import dagger.Binds
 import dagger.Module
@@ -368,8 +368,10 @@ abstract class SystemUICoreStartableModule {
     @ClassKey(AxAppLockerHelper::class)
     abstract fun bindAxAppLockerHelper(impl: AxAppLockerHelper): CoreStartable
 
+    /** Injects WifiAccelerationController. */
     @Binds
     @IntoMap
     @ClassKey(WifiAccelerationController::class)
     abstract fun bindWifiAccelerationController(impl: WifiAccelerationController): CoreStartable
+
 }
