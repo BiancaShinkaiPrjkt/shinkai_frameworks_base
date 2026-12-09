@@ -15033,6 +15033,14 @@ public final class Settings {
         @Hide
         public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES =
                 "spoof_playstore_detach_packages";
+
+        @Hide
+        public static final String SPOOF_ISOLATION_POLICY_ENABLED =
+                "spoof_isolation_policy_enabled";
+
+        @Hide
+        public static final String SPOOF_ISOLATION_POLICY_PACKAGES =
+                "spoof_isolation_policy_packages";
     }
 
     /**
