@@ -5605,6 +5605,17 @@ public class ComputerEngine implements Computer {
         enforceCrossUserPermission(callingUid, userId, false /* requireFullPermission */,
                 false /* checkShell */, "get enabled");
         try {
+            if (android.security.hideapplist.PlayStoreDetachPolicy.isPackageDetached(packageName)) {
+                final String[] callerPkgs = getPackagesForUid(callingUid);
+                if (callerPkgs != null) {
+                    for (String callerPkg : callerPkgs) {
+                        if (android.security.hideapplist.PlayStoreDetachPolicy.PLAY_STORE_PACKAGE
+                                .equals(callerPkg)) {
+                            throw new IllegalArgumentException("Unknown package: " + packageName);
+                        }
+                    }
+                }
+            }
             if (shouldFilterApplicationIncludingUninstalled(
                     mSettings.getPackage(packageName), callingUid, userId)) {
                 throw new PackageManager.NameNotFoundException(packageName);
