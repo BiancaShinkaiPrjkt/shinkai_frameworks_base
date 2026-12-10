@@ -323,6 +323,17 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
         }
     }
 
+    internal fun isAdjacentGroupBoundary(position: Int): Boolean {
+        if (position <= 0 || position >= mItemPositionStates.size) return false
+        val curr = mItemPositionStates[position]
+        val prev = mItemPositionStates[position - 1]
+        val currStartsGroup =
+            curr == android.R.attr.state_first || curr == android.R.attr.state_single
+        val prevEndsGroup =
+            prev == android.R.attr.state_last || prev == android.R.attr.state_single
+        return currStartsGroup && prevEndsGroup
+    }
+
     protected fun isGroupDivider(preference: Preference) =
         preference is GroupSectionDividerMixin || preference is PreferenceCategory
                 || preference is SpacePreference
