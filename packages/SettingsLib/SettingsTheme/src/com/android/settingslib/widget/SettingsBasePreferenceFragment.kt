@@ -275,9 +275,10 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
             val viewHolder = parent.getChildViewHolder(view)
             val position = viewHolder.bindingAdapterPosition
 
+            val adapter = parent.adapter as? SettingsPreferenceGroupAdapter
             val dimensionResId =
-                (parent.adapter as? SettingsPreferenceGroupAdapter)?.let { adapter ->
-                    if (adapter.getItem(position) is ChainedMixin) {
+                adapter?.let {
+                    if (it.getItem(position) is ChainedMixin) {
                         R.dimen.settingslib_expressive_space_none
                     } else {
                         R.dimen.settingslib_expressive_space_extrasmall1
@@ -285,7 +286,14 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
                 }
                     ?: R.dimen.settingslib_expressive_space_extrasmall1 // Default if adapter is null or wrong type
 
+            val topResId = if (adapter?.isAdjacentGroupBoundary(position) == true) {
+                R.dimen.settingslib_expressive_space_extrasmall6
+            } else {
+                R.dimen.settingslib_expressive_space_none
+            }
+
             with(outRect) {
+                top = view.resources.getDimensionPixelSize(topResId)
                 bottom = view.resources.getDimensionPixelSize(dimensionResId)
             }
         }
