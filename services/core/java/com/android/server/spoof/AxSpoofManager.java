@@ -153,6 +153,7 @@ public class AxSpoofManager implements IAxSpoofManager {
     // the config getters below return null, the refresh never starts and GMS is
     // left alone. Set once by enableSpoofing() and persisted in ACTIVATED_KEY.
     private volatile boolean mActivated;
+    private volatile boolean mTrickyStoreOn = true;
     private TaskStackListener mTaskListener;
     private final Runnable mRefreshAfterClear = this::refreshNow;
 
@@ -202,6 +203,7 @@ public class AxSpoofManager implements IAxSpoofManager {
                     return;
                 }
                 if (TRICKYSTORE_ENABLED_KEY.equals(last)) {
+                    mTrickyStoreOn = readTrickyStoreOn();
                     mDuckRkp.onSettingsChanged(true);
                     syncKeyboxAlerts();
                     updateChainKind();
@@ -284,6 +286,7 @@ public class AxSpoofManager implements IAxSpoofManager {
         reloadPlayStoreDetachPolicy();
         mResolver.registerContentObserver(Settings.Secure.getUriFor(KeyboxAlerts.ENABLED_KEY),
                 false, mObserver, UserHandle.USER_SYSTEM);
+        mTrickyStoreOn = readTrickyStoreOn();
         mHandler.post(this::updateChainKind);
 
         mActivated = Settings.Secure.getIntForUser(
@@ -405,9 +408,7 @@ public class AxSpoofManager implements IAxSpoofManager {
         String value = null;
         try {
             DuckRkpManager duck = mDuckRkp;
-            final boolean trickyStoreOn = Settings.System.getIntForUser(
-                    mResolver, TRICKYSTORE_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
-            if (trickyStoreOn) {
+            if (mTrickyStoreOn) {
                 if (duck != null && duck.getState().getBoolean("active")) {
                     value = "1";
                 } else {
@@ -702,9 +703,7 @@ public class AxSpoofManager implements IAxSpoofManager {
      * none or it isn't the one in use (TrickyStore off, Duck RKP generates its own).
      */
     private String alertKeyboxXml() {
-        final boolean trickyStoreOn = Settings.System.getIntForUser(
-                mResolver, TRICKYSTORE_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
-        if (!mActivated || !trickyStoreOn || isDuckRkpEnabled()) return null;
+        if (!mActivated || !mTrickyStoreOn || isDuckRkpEnabled()) return null;
         String stored = getCached(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX);
         return stored == null || stored.trim().isEmpty()
                 ? null : TrickyStoreService.decodeKeybox(stored);
@@ -1192,15 +1191,20 @@ public class AxSpoofManager implements IAxSpoofManager {
         HideAppListPolicy.update(enabled, json);
     }
 
+    private boolean readTrickyStoreOn() {
+        return Settings.System.getIntForUser(
+                mResolver, TRICKYSTORE_ENABLED_KEY, 1, UserHandle.USER_SYSTEM) != 0;
+    }
+
     @Override
     public String getTrickyStoreTarget() {
-        if (!mActivated) return null;
+        if (!mActivated || !mTrickyStoreOn) return null;
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_TARGET);
     }
 
     @Override
     public String getTrickyStoreKeyBox() {
-        if (!mActivated) return null;
+        if (!mActivated || !mTrickyStoreOn) return null;
         if (!canReadTrickyStoreKeybox()) return null;
         DuckRkpManager duck = mDuckRkp;
         if (duck == null) return getCached(Settings.Secure.SPOOF_TRICKYSTORE_KEYBOX);
@@ -1286,7 +1290,7 @@ public class AxSpoofManager implements IAxSpoofManager {
 
     @Override
     public String getTrickyStorePatch() {
-        if (!mActivated) return null;
+        if (!mActivated || !mTrickyStoreOn) return null;
         return getCached(Settings.Secure.SPOOF_TRICKYSTORE_PATCH);
     }
 }
