@@ -1861,7 +1861,7 @@ public class AudioService extends IAudioService.Stub
                 audioFocusDesktop() && mContext.getResources().getBoolean(
                         com.android.internal.R.bool.config_multi_audio_focus_enabled_default);
         return Settings.System.getIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
-                multiAudioFocusEnabledDefault ? 1 : 0, cr.getUserId()) != 0;
+                multiAudioFocusEnabledDefault ? 1 : 0, UserHandle.USER_CURRENT) != 0;
     }
 
     private void initVolumeStreamStates() {
@@ -12226,6 +12226,9 @@ public class AudioService extends IAudioService.Stub
                     Settings.System.MASTER_BALANCE), false, this, UserHandle.USER_ALL);
             mContentResolver.registerContentObserver(Settings.System.getUriFor(
                     Settings.System.SHOW_APP_VOLUME), false, this);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.MULTI_AUDIO_FOCUS_ENABLED), false, this,
+                    UserHandle.USER_ALL);
 
             mEncodedSurroundMode = mSettings.getGlobalInt(
                     mContentResolver, Settings.Global.ENCODED_SURROUND_OUTPUT,
@@ -12260,6 +12263,7 @@ public class AudioService extends IAudioService.Stub
                 updateMasterMono(mContentResolver);
                 updateMasterBalance(mContentResolver);
                 updateShowAppVolume(mContentResolver);
+                updateMultiAudioFocus(mContentResolver);
             }
 
             synchronized (mSurroundLock) {
@@ -12279,6 +12283,22 @@ public class AudioService extends IAudioService.Stub
                 mShowAppVolume = showAppVolume;
                 if (mShowAppVolume == 0) {
                     resetAppVolumes();
+                }
+            }
+        }
+
+        private void updateMultiAudioFocus(ContentResolver cr) {
+            final boolean enabled = isMultiFocus();
+            if (mMediaFocusControl != null
+                    && mMediaFocusControl.getMultiAudioFocusEnabled() != enabled) {
+                mMediaFocusControl.updateMultiAudioFocus(enabled);
+                synchronized (mFocusEnvironmentsLock) {
+                    for (MediaFocusControl mfc : mFocusEnvironmentsMap.values()) {
+                        mfc.updateMultiAudioFocus(enabled);
+                    }
+                }
+                if (!enabled) {
+                    mDeviceBroker.postBroadcastBecomingNoisy();
                 }
             }
         }
@@ -17029,9 +17049,14 @@ public class AudioService extends IAudioService.Stub
             if (mafEnabled != enabled) {
                 final ContentResolver cr = mContext.getContentResolver();
                 Settings.System.putIntForUser(cr, Settings.System.MULTI_AUDIO_FOCUS_ENABLED,
-                        enabled ? 1 : 0, cr.getUserId());
+                        enabled ? 1 : 0, UserHandle.USER_CURRENT);
 
                 mMediaFocusControl.updateMultiAudioFocus(enabled);
+                synchronized (mFocusEnvironmentsLock) {
+                    for (MediaFocusControl mfc : mFocusEnvironmentsMap.values()) {
+                        mfc.updateMultiAudioFocus(enabled);
+                    }
+                }
                 if (!enabled) {
                     mDeviceBroker.postBroadcastBecomingNoisy();
                 }
