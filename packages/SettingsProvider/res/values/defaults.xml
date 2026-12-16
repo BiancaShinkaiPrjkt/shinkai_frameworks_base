@@ -366,4 +366,7 @@
 
     <!-- Default for Settings.Global.AIRPLANE_MODE_SYNC -->
     <bool name="def_airplane_mode_sync_enabled">true</bool>
+
+    <!-- Default for Settings.Secure.selected_search_engine (Pixel Launcher QSB) -->
+    <string name="def_selected_search_engine" translatable="false">com.google.android.googlequicksearchbox</string>
 </resources>
