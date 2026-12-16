@@ -122,6 +122,8 @@ public class SecureSettings {
         Settings.Secure.CAMERA_DOUBLE_TWIST_TO_FLIP_ENABLED,
         Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE_ENABLED,
         Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE,
+        Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE_CUSTOM_APP,
+
         Settings.Secure.NOW_PLAYING_ENABLED,
         Settings.Secure.NOW_PLAYING_AUTO_DETECT,
         Settings.Secure.NOW_PLAYING_SCREEN_OFF_AUTO_DETECT,
