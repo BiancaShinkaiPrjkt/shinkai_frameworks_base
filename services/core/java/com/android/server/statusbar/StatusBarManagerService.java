@@ -461,6 +461,11 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
             runWithStatusBarIfPresent(IStatusBar::onWalletLaunchGestureDetected);
         }
 
+        @Override
+        public void onCustomAppLaunchGestureDetected(String packageName) {
+            runWithStatusBarIfPresent(bar -> bar.onCustomAppLaunchGestureDetected(packageName));
+        }
+
         /**
          * Notifies the status bar that a Emergency Action launch gesture has been detected.
          *

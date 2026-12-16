@@ -31,9 +31,11 @@ import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.view.HapticFeedbackConstants;
@@ -129,8 +131,10 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
     private QuickAccessWalletController mWalletController;
 
      enum PowerButtonLaunchGestureTarget {
-        LAUNCH_CAMERA_ON_GESTURE, LAUNCH_WALLET_ON_GESTURE
+        LAUNCH_CAMERA_ON_GESTURE, LAUNCH_WALLET_ON_GESTURE, LAUNCH_CUSTOM_APP_ON_GESTURE
     }
+
+    @Nullable private String mPendingCustomAppPackage;
 
     @Inject
     CentralSurfacesCommandQueueCallbacks(
@@ -442,6 +446,18 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
     }
 
     @Override
+    public void onCustomAppLaunchGestureDetected(String packageName) {
+        if (TextUtils.isEmpty(packageName)) {
+            return;
+        }
+        mPendingCustomAppPackage = packageName;
+        mCentralSurfaces.setLastCustomAppLaunchPackage(packageName);
+        onPowerButtonLaunchGestureTriggered(
+                PowerButtonLaunchGestureTarget.LAUNCH_CUSTOM_APP_ON_GESTURE,
+                /* cameraLaunchSource=*/ -1);
+    }
+
+    @Override
     public void onEmergencyActionLaunchGestureDetected() {
         Intent emergencyIntent = mEmergencyGestureIntentFactory.invoke(
                 EmergencyGesture.ACTION_LAUNCH_EMERGENCY);
@@ -622,7 +638,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
             return;
         }
 
-        if (!canAppBeLaunched(PowerButtonLaunchGestureTarget.LAUNCH_CAMERA_ON_GESTURE)) {
+        if (!canAppBeLaunched(target)) {
             if (CentralSurfaces.DEBUG_POWER_BUTTON_GESTURE) {
                 Slog.d(CentralSurfaces.TAG, "Can't launch app via power button gesture right "
                         + "now");
@@ -653,6 +669,9 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
                     mWalletController.startGestureUiIntent(mActivityStarter,
                             /* animationController=*/ null);
                     break;
+                case LAUNCH_CUSTOM_APP_ON_GESTURE:
+                    startCustomAppIntent(mPendingCustomAppPackage);
+                    break;
             }
         } else {
             if (!mCentralSurfaces.isDeviceInteractive()) {
@@ -678,6 +697,9 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
                     case LAUNCH_WALLET_ON_GESTURE:
                         mWalletController.startGestureUiIntent(mActivityStarter,
                                 /* animationController=*/ null);
+                        break;
+                    case LAUNCH_CUSTOM_APP_ON_GESTURE:
+                        startCustomAppIntent(mPendingCustomAppPackage);
                         break;
                 }
                 mCentralSurfaces.updateScrimController();
@@ -708,6 +730,10 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
                 Slog.d(CentralSurfaces.TAG, "setLaunchWalletOnFinishedGoingToSleep");
                 mCentralSurfaces.setLaunchWalletOnFinishedGoingToSleep(true);
                 break;
+            case LAUNCH_CUSTOM_APP_ON_GESTURE:
+                Slog.d(CentralSurfaces.TAG, "setLaunchCustomAppOnFinishedGoingToSleep");
+                mCentralSurfaces.setLaunchCustomAppOnFinishedGoingToSleep(true);
+                break;
 
         }
     }
@@ -736,6 +762,34 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
                 mUserTracker.getUserHandle());
     }
 
+    void startCustomAppIntent(@Nullable String packageName) {
+        if (TextUtils.isEmpty(packageName)) {
+            return;
+        }
+        final UserHandle userHandle = mUserTracker.getUserHandle();
+        final Intent launchIntent;
+        try {
+            final Context userContext = mContext.createContextAsUser(userHandle, 0);
+            launchIntent = userContext.getPackageManager()
+                    .getLaunchIntentForPackage(packageName);
+        } catch (Exception e) {
+            Slog.e(CentralSurfaces.TAG, "Failed to resolve custom app intent for "
+                    + packageName, e);
+            return;
+        }
+        if (launchIntent == null) {
+            Slog.w(CentralSurfaces.TAG, "No launch intent found for custom app: " + packageName);
+            return;
+        }
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        mActivityStarter.startActivityDismissingKeyguard(launchIntent,
+                /* onlyProvisioned=*/ false, /* dismissShade=*/ true,
+                /* disallowEnterPictureInPictureWhileLaunching=*/ true,
+                /* callback=*/ null, /* flags=*/ 0, /* animationController=*/ null,
+                userHandle);
+    }
+
     private void setLaunchAppOnFinishedWaking(PowerButtonLaunchGestureTarget target) {
         switch (target) {
             case LAUNCH_CAMERA_ON_GESTURE:
@@ -744,6 +798,9 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
             case LAUNCH_WALLET_ON_GESTURE:
                 mCentralSurfaces.setLaunchWalletOnFinishedWaking(true);
                 break;
+            case LAUNCH_CUSTOM_APP_ON_GESTURE:
+                mCentralSurfaces.setLaunchCustomAppOnFinishedWaking(true);
+                break;
         }
     }
 
@@ -751,8 +808,11 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
         if (!mCentralSurfaces.isDeviceInteractive()) {
             int reason = appLaunch == PowerButtonLaunchGestureTarget.LAUNCH_CAMERA_ON_GESTURE ?
                     PowerManager.WAKE_REASON_CAMERA_LAUNCH : PowerManager.WAKE_REASON_GESTURE;
-            String details = appLaunch ==  PowerButtonLaunchGestureTarget.LAUNCH_CAMERA_ON_GESTURE ?
-                    "com.android.systemui:CAMERA_GESTURE" : "com.android.systemui:WALLET_GESTURE";
+            String details = switch (appLaunch) {
+                case LAUNCH_CAMERA_ON_GESTURE -> "com.android.systemui:CAMERA_GESTURE";
+                case LAUNCH_WALLET_ON_GESTURE -> "com.android.systemui:WALLET_GESTURE";
+                case LAUNCH_CUSTOM_APP_ON_GESTURE -> "com.android.systemui:CUSTOM_APP_GESTURE";
+            };
             mPowerManager.wakeUp(SystemClock.uptimeMillis(), reason, details);
         }
     }

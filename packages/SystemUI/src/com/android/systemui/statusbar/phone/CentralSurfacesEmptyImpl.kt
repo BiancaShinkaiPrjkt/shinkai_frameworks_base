@@ -143,6 +143,12 @@ abstract class CentralSurfacesEmptyImpl : CentralSurfaces {
 
     override fun setLaunchWalletOnFinishedWaking(launch: Boolean) {}
 
+    override fun setLastCustomAppLaunchPackage(packageName: String?) {}
+
+    override fun setLaunchCustomAppOnFinishedGoingToSleep(launch: Boolean) {}
+
+    override fun setLaunchCustomAppOnFinishedWaking(launch: Boolean) {}
+
     override fun setLaunchEmergencyActionOnFinishedGoingToSleep(launch: Boolean) {}
 
     override fun setLaunchEmergencyActionOnFinishedWaking(launch: Boolean) {}

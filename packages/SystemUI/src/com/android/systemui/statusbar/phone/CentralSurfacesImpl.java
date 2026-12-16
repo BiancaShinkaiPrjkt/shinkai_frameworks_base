@@ -58,6 +58,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.text.TextUtils;
 import android.provider.Settings;
 import android.service.dreams.IDreamManager;
 import android.service.notification.StatusBarNotification;
@@ -318,6 +319,21 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
     }
 
     @Override
+    public void setLastCustomAppLaunchPackage(String packageName) {
+        mLastCustomAppLaunchPackage = packageName;
+    }
+
+    @Override
+    public void setLaunchCustomAppOnFinishedGoingToSleep(boolean launch) {
+        mLaunchCustomAppOnFinishedGoingToSleep = launch;
+    }
+
+    @Override
+    public void setLaunchCustomAppOnFinishedWaking(boolean launch) {
+        mLaunchCustomAppWhenFinishedWaking = launch;
+    }
+
+    @Override
     public void setLaunchEmergencyActionOnFinishedGoingToSleep(boolean launch) {
         mLaunchEmergencyActionOnFinishedGoingToSleep = launch;
     }
@@ -449,6 +465,9 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
     private boolean mLaunchCameraOnFinishedGoingToSleep;
     private boolean mLaunchWalletWhenFinishedWaking;
     private boolean mLaunchWalletOnFinishedGoingToSleep;
+    private boolean mLaunchCustomAppWhenFinishedWaking;
+    private boolean mLaunchCustomAppOnFinishedGoingToSleep;
+    private String mLastCustomAppLaunchPackage;
     private boolean mLaunchEmergencyActionWhenFinishedWaking;
     private boolean mLaunchEmergencyActionOnFinishedGoingToSleep;
     private int mLastCameraLaunchSource;
@@ -2137,6 +2156,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
             releaseGestureWakeLock();
             mLaunchCameraWhenFinishedWaking = false;
             mLaunchWalletWhenFinishedWaking = false;
+            mLaunchCustomAppWhenFinishedWaking = false;
             mDeviceInteractive = false;
 
             updateNotificationPanelTouchState();
@@ -2157,6 +2177,14 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                 // This gets executed before we will show Keyguard, so post it in order that the
                 // state is correct.
                 mMainExecutor.execute(() -> mCommandQueueCallbacks.onWalletLaunchGestureDetected());
+            }
+
+            if (mLaunchCustomAppOnFinishedGoingToSleep
+                    && !TextUtils.isEmpty(mLastCustomAppLaunchPackage)) {
+                mLaunchCustomAppOnFinishedGoingToSleep = false;
+                final String packageName = mLastCustomAppLaunchPackage;
+                mMainExecutor.execute(
+                        () -> mCommandQueueCallbacks.onCustomAppLaunchGestureDetected(packageName));
             }
 
             if (mLaunchEmergencyActionOnFinishedGoingToSleep) {
@@ -2264,6 +2292,11 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                 mLaunchWalletWhenFinishedWaking = false;
                 mWalletController.startGestureUiIntent(mActivityStarter,
                         /*animationController=*/ null);
+            }
+            if (mLaunchCustomAppWhenFinishedWaking
+                    && !TextUtils.isEmpty(mLastCustomAppLaunchPackage)) {
+                mLaunchCustomAppWhenFinishedWaking = false;
+                mCommandQueueCallbacks.startCustomAppIntent(mLastCustomAppLaunchPackage);
             }
             if (mLaunchEmergencyActionWhenFinishedWaking) {
                 mLaunchEmergencyActionWhenFinishedWaking = false;

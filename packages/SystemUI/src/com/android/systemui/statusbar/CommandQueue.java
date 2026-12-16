@@ -205,6 +205,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_GET_AGENT_STATE_SCREEN_LOCATION = 98 << MSG_SHIFT;
     private static final int MSG_NOTE_PCC_EGRESS_FROM_APP = 99 << MSG_SHIFT;
     private static final int MSG_TOGGLE_CAMERA_FLASH = 100 << MSG_SHIFT;
+    private static final int MSG_CUSTOM_APP_LAUNCH_GESTURE = 101 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -374,6 +375,11 @@ public class CommandQueue extends IStatusBar.Stub implements
          * Notifies SysUI that the wallet launch gesture was detected.
          */
         default void onWalletLaunchGestureDetected() {}
+
+        /**
+         * Notifies SysUI that the custom app launch gesture was detected.
+         */
+        default void onCustomAppLaunchGestureDetected(String packageName) {}
 
         /**
          * Notifies SysUI that the emergency action gesture was detected.
@@ -1043,6 +1049,18 @@ public class CommandQueue extends IStatusBar.Stub implements
 
             mHandler.removeMessages(MSG_WALLET_ACTION_LAUNCH_GESTURE);
             mHandler.obtainMessage(MSG_WALLET_ACTION_LAUNCH_GESTURE).sendToTarget();
+        }
+    }
+
+    @Override
+    public void onCustomAppLaunchGestureDetected(String packageName) {
+        synchronized (mLock) {
+            if (mPowerInteractor != null) {
+                mPowerInteractor.get().onWalletLaunchGestureDetected();
+            }
+
+            mHandler.removeMessages(MSG_CUSTOM_APP_LAUNCH_GESTURE);
+            mHandler.obtainMessage(MSG_CUSTOM_APP_LAUNCH_GESTURE, packageName).sendToTarget();
         }
     }
 
@@ -1780,6 +1798,11 @@ public class CommandQueue extends IStatusBar.Stub implements
                 case MSG_WALLET_ACTION_LAUNCH_GESTURE:
                     for (Callbacks callback : mCallbacks) {
                         callback.onWalletLaunchGestureDetected();
+                    }
+                    break;
+                case MSG_CUSTOM_APP_LAUNCH_GESTURE:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.onCustomAppLaunchGestureDetected((String) msg.obj);
                     }
                     break;
                 case MSG_EMERGENCY_ACTION_LAUNCH_GESTURE:

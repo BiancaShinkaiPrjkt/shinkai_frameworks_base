@@ -124,6 +124,11 @@ public interface StatusBarManagerInternal {
      * Notifies SysUI that the wallet launch gesture has been detected.
      */
     void onWalletLaunchGestureDetected();
+
+    /**
+     * Notifies SysUI that the custom app launch gesture has been detected.
+     */
+    void onCustomAppLaunchGestureDetected(String packageName);
     void setDisableFlags(int displayId, int flags, String cause);
     void toggleSplitScreen();
     void appTransitionFinished(int displayId);

@@ -227,6 +227,12 @@ public interface CentralSurfaces extends Dumpable, LifecycleOwner, CoreStartable
      */
     void setLaunchWalletOnFinishedWaking(boolean launch);
 
+    void setLastCustomAppLaunchPackage(String packageName);
+
+    void setLaunchCustomAppOnFinishedGoingToSleep(boolean launch);
+
+    void setLaunchCustomAppOnFinishedWaking(boolean launch);
+
     void setLaunchEmergencyActionOnFinishedGoingToSleep(boolean launch);
 
     void setLaunchEmergencyActionOnFinishedWaking(boolean launch);

@@ -147,6 +147,11 @@ oneway interface IStatusBar
     void onWalletLaunchGestureDetected();
 
     /**
+     * Notifies the status bar that a custom app launch gesture has been detected.
+     */
+    void onCustomAppLaunchGestureDetected(String packageName);
+
+    /**
      * Notifies the status bar that the Emergency Action launch gesture has been detected.
      *
      * TODO(b/169175022) Update method name and docs when feature name is locked.
