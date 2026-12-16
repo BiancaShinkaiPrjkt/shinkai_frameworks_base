@@ -7191,6 +7191,21 @@ public class SettingsProvider extends ContentProvider {
                             // these devices.
                         }
                     }
+                    final Setting selectedSearchEngine =
+                            secureSettings.getSettingLocked("selected_search_engine");
+                    if (selectedSearchEngine.isNull()) {
+                        final String defaultSearchEngine = getContext().getResources()
+                                .getString(R.string.def_selected_search_engine);
+                        if (!TextUtils.isEmpty(defaultSearchEngine)) {
+                            secureSettings.insertSettingOverrideableByRestoreLocked(
+                                    "selected_search_engine",
+                                    defaultSearchEngine,
+                                    null,
+                                    true,
+                                    SettingsState.SYSTEM_PACKAGE_NAME);
+                        }
+                    }
+
                     currentVersion = 236;
                 }
 
