@@ -35,12 +35,14 @@ import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.data.repository.InWindowLauncherUnlockAnimationRepository;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
+import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.shared.system.InputChannelCompat;
 import com.android.systemui.shared.system.InputMonitorCompat;
 import com.android.systemui.shared.system.TaskStackChangeListener;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
 import com.android.systemui.shared.system.smartspace.SmartspaceState;
 import com.android.systemui.statusbar.CommandQueue;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.ShellTransitions;
 
@@ -101,6 +103,8 @@ public final class DoubleTapToSleepController implements CoreStartable {
     private final LauncherProxyService mLauncherProxyService;
     private final Lazy<KeyguardUnlockAnimationController> mKeyguardUnlockAnimationController;
     private final Lazy<InWindowLauncherUnlockAnimationRepository> mInWindowLauncherRepository;
+    private final PowerInteractor mPowerInteractor;
+    private final JavaAdapter mJavaAdapter;
 
     private InputMonitorCompat mInputMonitorCompat;
     private InputChannelCompat.InputEventReceiver mInputEventReceiver;
@@ -148,7 +152,9 @@ public final class DoubleTapToSleepController implements CoreStartable {
             ShellTransitions shellTransitions,
             LauncherProxyService launcherProxyService,
             Lazy<KeyguardUnlockAnimationController> keyguardUnlockAnimationController,
-            Lazy<InWindowLauncherUnlockAnimationRepository> inWindowLauncherRepository) {
+            Lazy<InWindowLauncherUnlockAnimationRepository> inWindowLauncherRepository,
+            PowerInteractor powerInteractor,
+            JavaAdapter javaAdapter) {
         mContext = context;
         mPowerManager = powerManager;
         mFalsingManager = falsingManager;
@@ -160,6 +166,8 @@ public final class DoubleTapToSleepController implements CoreStartable {
         mLauncherProxyService = launcherProxyService;
         mKeyguardUnlockAnimationController = keyguardUnlockAnimationController;
         mInWindowLauncherRepository = inWindowLauncherRepository;
+        mPowerInteractor = powerInteractor;
+        mJavaAdapter = javaAdapter;
     }
 
     @Override
@@ -168,6 +176,10 @@ public final class DoubleTapToSleepController implements CoreStartable {
                 Settings.System.getUriFor(DOUBLE_TAP_SLEEP_GESTURE),
                 false, mDoubleTapToSleepObserver);
         updateEnabledFromSetting();
+        // The launcher keeps focus while the screen is off; drop the monitor and the window
+        // infos listener until the device is interactive again.
+        mJavaAdapter.alwaysCollectFlow(mPowerInteractor.isInteractive(),
+                interactive -> updateMonitoring());
 
         TaskStackChangeListeners.getInstance().registerTaskStackListener(
                 new TaskStackChangeListener() {
@@ -231,6 +243,7 @@ public final class DoubleTapToSleepController implements CoreStartable {
      */
     private boolean canHandleGesture() {
         return mEnabled.get()
+                && mPowerInteractor.isInteractive().getValue()
                 && mLauncherHomeForeground
                 && !mStatusBarStateController.isDozing()
                 && !mOverviewShown
@@ -239,6 +252,8 @@ public final class DoubleTapToSleepController implements CoreStartable {
     }
 
     private void refreshForegroundState() {
+        // Nothing reads the focused task while the gesture is off; enabling it refreshes again.
+        if (!mEnabled.get()) return;
         mBackgroundExecutor.execute(() -> {
             final boolean home = isLauncherHome(getFocusedTask());
             mMainHandler.post(() -> {
@@ -298,7 +313,12 @@ public final class DoubleTapToSleepController implements CoreStartable {
         mMainHandler.post(() -> {
             if (mEnabled.getAndSet(enabled) == enabled) return;
             Log.d(TAG, "DT2S " + (enabled ? "enabled" : "disabled"));
-            updateMonitoring();
+            if (enabled) {
+                // Focus changes were not tracked while disabled.
+                refreshForegroundState();
+            } else {
+                updateMonitoring();
+            }
         });
     }
 
