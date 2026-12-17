@@ -12392,6 +12392,15 @@ public final class Settings {
                 "now_playing_offset_y";
 
         /**
+         * Whether to disable Quick Settings tiles on a secure lock screen.
+         * 0 = enabled (default), 1 = disabled on secure lock screen.
+         * @hide
+         */
+        @Readable
+        public static final String SECURE_LOCKSCREEN_QS_DISABLED =
+                "secure_lockscreen_qs_disabled";
+
+        /**
          * Whether the camera launch gesture to double tap the power button when the screen is off
          * should be disabled.
          *
