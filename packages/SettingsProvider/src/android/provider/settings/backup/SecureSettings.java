@@ -123,6 +123,7 @@ public class SecureSettings {
         Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE_ENABLED,
         Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE,
         Settings.Secure.DOUBLE_TAP_POWER_BUTTON_GESTURE_CUSTOM_APP,
+        Settings.Secure.SECURE_LOCKSCREEN_QS_DISABLED,
 
         Settings.Secure.NOW_PLAYING_ENABLED,
         Settings.Secure.NOW_PLAYING_AUTO_DETECT,
