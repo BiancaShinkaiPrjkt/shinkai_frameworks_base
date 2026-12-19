@@ -5062,4 +5062,10 @@
     <!-- Accessibility label for the thumbs down button on attribution dialog. [CHAR_LIMIT=NONE] -->
     <string name="ace_attribution_thumbs_down_button_accessibility_description">Thumbs down feedback button</string>
 
+    <!-- Built-in Now Playing strings -->
+    <string name="now_playing_tap_to_identify">Tap to identify song</string>
+    <string name="now_playing_listening">Searching for song..</string>
+    <string name="now_playing_no_song_found">No song found</string>
+    <string name="now_playing_song_format"><xliff:g id="title" example="Bohemian Rhapsody">%1$s</xliff:g> by <xliff:g id="artist" example="Queen">%2$s</xliff:g></string>
+
 </resources>
