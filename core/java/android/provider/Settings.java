@@ -18557,6 +18557,13 @@ public final class Settings {
         public static final String WINDOW_ANIMATION_SCALE = "window_animation_scale";
 
         /**
+         * Per-game custom Vulkan driver assignments
+         */
+        @Hide
+        @Readable
+        public static final String GAME_VULKAN_DRIVERS = "game_vulkan_drivers";
+
+        /**
          * Setting to disable cross-window blurs. This includes window blur behind, (see
          *  {@link LayoutParams#setBlurBehindRadius}) and window background blur (see
          *  {@link Window#setBackgroundBlurRadius}).
