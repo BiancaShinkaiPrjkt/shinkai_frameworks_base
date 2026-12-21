@@ -42,10 +42,12 @@ import com.android.systemui.shared.system.TaskStackChangeListener;
 import com.android.systemui.shared.system.TaskStackChangeListeners;
 import com.android.systemui.shared.system.smartspace.SmartspaceState;
 import com.android.systemui.statusbar.CommandQueue;
+import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.ShellTransitions;
 
+import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -138,7 +140,33 @@ public final class DoubleTapToSleepController implements CoreStartable {
     private boolean mMonitoringActive = false;
     // True while the current touch started inside the allowed region and should reach the detector.
     private boolean mTrackingTouch = false;
+    private String mLastBlockedReason = null;
     private final Runnable mSleepRunnable = this::triggerSleep;
+
+    private final StatusBarStateController.StateListener mStatusBarStateListener =
+            new StatusBarStateController.StateListener() {
+                @Override
+                public void onDozingChanged(boolean isDozing) {
+                    mMainHandler.post(() -> {
+                        if (!isDozing) {
+                            refreshForegroundState();
+                        } else {
+                            updateMonitoring();
+                        }
+                    });
+                }
+
+                @Override
+                public void onStateChanged(int newState) {
+                    mMainHandler.post(() -> {
+                        if (newState == StatusBarState.SHADE) {
+                            refreshForegroundState();
+                        } else {
+                            updateMonitoring();
+                        }
+                    });
+                }
+            };
 
     @Inject
     public DoubleTapToSleepController(
@@ -221,16 +249,20 @@ public final class DoubleTapToSleepController implements CoreStartable {
             }
         });
 
+        mStatusBarStateController.addCallback(mStatusBarStateListener);
+
         mCommandQueue.addCallback(new CommandQueue.Callbacks() {
             @Override
             public void setImeWindowStatus(int displayId, int vis, int backDisposition,
                     boolean showImeSwitcher) {
                 if (displayId != Display.DEFAULT_DISPLAY) return;
                 final boolean visible = (vis & InputMethodService.IME_VISIBLE) != 0;
-                if (visible == mImeVisible) return;
-                mImeVisible = visible;
-                Log.d(TAG, "IME visible=" + visible);
-                updateMonitoring();
+                mMainHandler.post(() -> {
+                    if (visible == mImeVisible) return;
+                    mImeVisible = visible;
+                    Log.d(TAG, "IME visible=" + visible);
+                    updateMonitoring();
+                });
             }
         });
     }
@@ -242,13 +274,21 @@ public final class DoubleTapToSleepController implements CoreStartable {
      * are left alone.
      */
     private boolean canHandleGesture() {
-        return mEnabled.get()
-                && mPowerInteractor.isInteractive().getValue()
-                && mLauncherHomeForeground
-                && !mStatusBarStateController.isDozing()
-                && !mOverviewShown
-                && !mImeVisible
-                && !mBubbleExpanded;
+        return getBlockedReason() == null;
+    }
+
+    private String getBlockedReason() {
+        if (!mEnabled.get()) return "disabled";
+        if (!mPowerInteractor.isInteractive().getValue()) return "not_interactive";
+        if (!mLauncherHomeForeground) return "not_home";
+        if (mStatusBarStateController.isDozing()) return "dozing";
+        if (mStatusBarStateController.getState() != StatusBarState.SHADE) {
+            return "status_bar_state=" + mStatusBarStateController.getState();
+        }
+        if (mOverviewShown) return "overview";
+        if (mImeVisible) return "ime";
+        if (mBubbleExpanded) return "bubble";
+        return null;
     }
 
     private void refreshForegroundState() {
@@ -324,9 +364,16 @@ public final class DoubleTapToSleepController implements CoreStartable {
 
     /** Registers the input monitor only while the gesture is allowed, and drops it otherwise. */
     private void updateMonitoring() {
-        if (canHandleGesture()) {
+        final String blockedReason = getBlockedReason();
+        if (blockedReason == null) {
+            mLastBlockedReason = null;
             startInputMonitoring();
         } else {
+            if (mEnabled.get() && mLauncherHomeForeground
+                    && !blockedReason.equals(mLastBlockedReason)) {
+                Log.d(TAG, "Input monitoring blocked: " + blockedReason);
+            }
+            mLastBlockedReason = blockedReason;
             stopInputMonitoring();
         }
     }
@@ -533,5 +580,18 @@ public final class DoubleTapToSleepController implements CoreStartable {
             Log.e(TAG, "goToSleep denied — check DEVICE_POWER in privapp-permissions: "
                     + e.getMessage());
         }
+    }
+
+    @Override
+    public void dump(PrintWriter pw, String[] args) {
+        pw.println("enabled=" + mEnabled.get());
+        pw.println("launcherHomeForeground=" + mLauncherHomeForeground);
+        pw.println("dozing=" + mStatusBarStateController.isDozing());
+        pw.println("statusBarState=" + mStatusBarStateController.getState());
+        pw.println("overviewShown=" + mOverviewShown);
+        pw.println("imeVisible=" + mImeVisible);
+        pw.println("bubbleExpanded=" + mBubbleExpanded);
+        pw.println("monitoringActive=" + mMonitoringActive);
+        pw.println("blockedReason=" + getBlockedReason());
     }
 }
