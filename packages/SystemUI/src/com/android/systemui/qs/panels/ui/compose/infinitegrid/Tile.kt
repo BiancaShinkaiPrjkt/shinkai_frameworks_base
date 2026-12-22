@@ -177,7 +177,7 @@ fun ContentScope.Tile(
             }
 
         if (tile.spec.spec == "sound" && !iconOnly) {
-            QSTileRingerSlider()
+            QSTileRingerSlider(modifier = modifier)
             return@trace
         }
 
