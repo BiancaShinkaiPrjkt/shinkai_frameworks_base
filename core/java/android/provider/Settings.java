@@ -12322,6 +12322,7 @@ public final class Settings {
         public static final String DOUBLE_TAP_POWER_BUTTON_GESTURE_CUSTOM_APP =
                 "double_tap_power_button_gesture_custom_app";
 
+        /**
          * Whether built-in Now Playing song recognition is enabled.
          * 0 = disabled (default), 1 = enabled.
          * @hide
