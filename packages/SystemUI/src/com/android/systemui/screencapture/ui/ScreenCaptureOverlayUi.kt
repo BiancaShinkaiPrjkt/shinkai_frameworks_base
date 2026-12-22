@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Region
 import android.view.ViewTreeObserver.InternalInsetsInfo
+import android.view.Surface
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.Spring
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -51,10 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -158,9 +162,13 @@ constructor(
     @Composable
     private fun Camera(outTouchableRegion: Region, modifier: Modifier = Modifier) {
         val display = LocalContext.current.display
+        val configuration = LocalConfiguration.current
+        val displayRotation = display.rotation
         val viewModel =
             rememberViewModel("ScreenCaptureCameraViewModel") { cameraViewModelFactory.create() }
-        LightLaunchedEffect(display, viewModel) { viewModel.onDisplayReady(display) }
+        LightLaunchedEffect(display, displayRotation, configuration.orientation, viewModel) {
+            viewModel.onDisplayReady(display)
+        }
         val surfaceSize =
             viewModel.surfaceSize?.let { IntSize(width = it.width, height = it.height) }
         val shouldShowCamera = viewModel.shouldShowCamera
@@ -200,11 +208,30 @@ constructor(
                         .aspectRatio(
                             viewModel.outputStreamSize?.run { width.toFloat() / height } ?: 1f
                         )
+                var overlaySurfaceLayoutSize by remember { mutableStateOf(IntSize.Zero) }
+                val displayRotationTransform =
+                    remember(displayRotation, overlaySurfaceLayoutSize) {
+                        createDisplayRotationMatrix(displayRotation, overlaySurfaceLayoutSize)
+                    }
                 AndroidEmbeddedExternalSurface(
                     surfaceSize = surfaceSize,
                     isOpaque = false,
-                    transform = transformationViewModel.surfaceTransformation,
-                    modifier = sizeModifier.graphicsLayer { alpha = surfaceAlpha },
+                    transform = displayRotationTransform,
+                    modifier =
+                        sizeModifier
+                            .onGloballyPositioned { layoutCoordinates ->
+                                overlaySurfaceLayoutSize = layoutCoordinates.size
+                            }
+                            .graphicsLayer {
+                                translationX = transformationViewModel.offsetX
+                                translationY = transformationViewModel.offsetY
+                                rotationZ = transformationViewModel.rotation
+                                scaleX = transformationViewModel.scale
+                                scaleY = transformationViewModel.scale
+                                shape = RoundedCornerShape(36.dp)
+                                clip = true
+                                alpha = surfaceAlpha
+                            },
                 ) {
                     onSurface { surface, width, height ->
                         viewModel.onSurfaceReady(surface = surface, width = width, height = height)
@@ -340,9 +367,52 @@ private fun ConditionalLaunchedEffect(condition: Boolean, action: suspend () -> 
 }
 
 @Composable
-private fun LightLaunchedEffect(key1: Any?, key2: Any?, action: () -> Unit) {
-    DisposableEffect(key1, key2) {
+private fun LightLaunchedEffect(
+    key1: Any?,
+    key2: Any?,
+    key3: Any?,
+    key4: Any?,
+    action: () -> Unit,
+) {
+    DisposableEffect(key1, key2, key3, key4) {
         action()
         onDispose {}
     }
+}
+
+private fun createDisplayRotationMatrix(
+    @Surface.Rotation displayRotation: Int,
+    layoutSize: IntSize,
+): Matrix {
+    val matrix = Matrix()
+    val w = layoutSize.width.toFloat()
+    val h = layoutSize.height.toFloat()
+    if (w <= 0f || h <= 0f) return matrix
+    val pivotX = w / 2f
+    val pivotY = h / 2f
+    when (displayRotation) {
+        Surface.ROTATION_90 ->
+            matrix.resetToPivotedTransform(
+                pivotX = pivotX,
+                pivotY = pivotY,
+                rotationZ = -90f,
+                scaleX = h / w,
+                scaleY = w / h,
+            )
+        Surface.ROTATION_180 ->
+            matrix.resetToPivotedTransform(
+                pivotX = pivotX,
+                pivotY = pivotY,
+                rotationZ = 180f,
+            )
+        Surface.ROTATION_270 ->
+            matrix.resetToPivotedTransform(
+                pivotX = pivotX,
+                pivotY = pivotY,
+                rotationZ = 90f,
+                scaleX = h / w,
+                scaleY = w / h,
+            )
+    }
+    return matrix
 }
