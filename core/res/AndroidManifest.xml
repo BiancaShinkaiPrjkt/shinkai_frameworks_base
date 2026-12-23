@@ -863,6 +863,10 @@
     <protected-broadcast android:name="android.service.ondeviceintelligence.MODEL_LOADED" />
     <protected-broadcast android:name="android.service.ondeviceintelligence.MODEL_UNLOADED" />
     <protected-broadcast android:name="android.telephony.satellite.action.SATELLITE_START_NON_EMERGENCY_SESSION" />
+    
+    <!-- GameSpace -->
+    <protected-broadcast android:name="com.android.gamespace.action.GAME_START" />
+    <protected-broadcast android:name="com.android.gamespace.action.GAME_STOP" />
 
     <!-- Added in 25Q4 -->
     <protected-broadcast android:name="android.intent.action.STOP_VOICE_COMMAND" />
@@ -1005,6 +1009,10 @@
         android:protectionLevel="internal|role|knownSigner"
         android:knownCerts="@array/config_setContactsDefaultAccountKnownSigners"
         android:featureFlag="android.provider.new_default_account_api_enabled"/>
+
+    <!-- @hide -->
+    <permission android:name="com.libremobileos.permission.START_FREEFORM"
+                android:protectionLevel="signature|privileged" />
 
     <!-- ====================================================================== -->
     <!-- Permissions for accessing user's calendar                              -->
@@ -10965,6 +10973,21 @@
     <permission android:name="android.permission.BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER"
           android:protectionLevel="internal"
           android:featureFlag="android.view.contentcapture.flags.enable_content_capture_processing_service" />
+
+    <!--
+         Only granted to privileged apps that share the platform certificate.
+         @hide
+    -->
+    <permission android:name="android.permission.APP_DATA_BACKUP"
+                android:protectionLevel="signature|privileged" />
+
+    <!--
+         android.permission.APP_DATA_BACKUP.
+         @hide
+    -->
+    <permission android:name="android.permission.APP_DATA_RESTORE"
+                android:protectionLevel="signature|privileged" />
+
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>
     <!-- Attribution for Country Detector. -->

@@ -150,6 +150,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.hideapplist.HideAppListPolicy;
 import android.provider.DeviceConfig;
 import android.system.Os;
 import android.system.OsConstants;
@@ -192,6 +193,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
+import com.android.server.wm.AxSandboxService;
 import com.android.server.wm.WindowManagerService;
 import com.android.server.wm.WindowProcessController;
 
@@ -1797,6 +1799,15 @@ public final class ProcessList extends ProcessListInternal
     boolean startProcessLocked(ProcessRecord app, HostingRecord hostingRecord,
             int zygotePolicyFlags, boolean disableHiddenApiChecks, boolean disableTestApiChecks,
             String abiOverride) {
+        if (hostingRecord != null && hostingRecord.usesAppZygote()
+                && app != null && app.info != null
+                && mService != null && mService.mContext != null
+                && IsolationPolicyHelper.getInstance(mService.mContext)
+                        .shouldBlockAppZygote(app.info.packageName)) {
+            Slog.i(TAG, "IsolationPolicy: accepted startProcessLocked without app zygote fork for "
+                    + app.info.packageName);
+            return true;
+        }
         if (app.isPendingStart()) {
             return true;
         }
@@ -1832,6 +1843,7 @@ public final class ProcessList extends ProcessListInternal
                 AppGlobals.getPackageManager().checkPackageStartable(app.info.packageName, userId);
             } catch (RemoteException e) {
                 throw e.rethrowAsRuntimeException();
+            } catch (SecurityException e) {
             }
 
             int uid = app.uid;
@@ -1873,6 +1885,29 @@ public final class ProcessList extends ProcessListInternal
                 final int[] finalPermGids = ArrayUtils.defeatNullable(permGids);
                 gids = computeGidsForProcess(mountExternal, uid, finalPermGids,
                         externalStorageAccess);
+            }
+            if (gids != null) {
+                try {
+                    int[] restrictedGids = AxSandboxService.get()
+                            .getRestrictedGids(app.info.packageName, UserHandle.getUserId(app.uid));
+                    if (restrictedGids != null && restrictedGids.length > 0) {
+                        java.util.ArrayList<Integer> filtered = new java.util.ArrayList<>();
+                        for (int gid : gids) {
+                            boolean restricted = false;
+                            for (int rg : restrictedGids) {
+                                if (gid == rg) { restricted = true; break; }
+                            }
+                            if (!restricted) filtered.add(gid);
+                        }
+                        if (filtered.size() != gids.length) {
+                            gids = new int[filtered.size()];
+                            for (int i = 0; i < filtered.size(); i++) gids[i] = filtered.get(i);
+                        }
+                    }
+                } catch (Exception e) {
+                    Slog.w(TAG_PROCESSES, "Failed to apply GID restrictions for "
+                            + app.info.packageName, e);
+                }
             }
             app.setMountMode(mountExternal);
             checkSlow(startUptime, "startProcess: building args");
@@ -2129,6 +2164,15 @@ public final class ProcessList extends ProcessListInternal
             int uid, int[] gids, int runtimeFlags, int zygotePolicyFlags, int mountExternal,
             String seInfo, String requiredAbi, String instructionSet, String invokeWith,
             long startUptime, long startElapsedTime) {
+        if (hostingRecord != null && hostingRecord.usesAppZygote()
+                && app != null && app.info != null
+                && mService != null && mService.mContext != null
+                && IsolationPolicyHelper.getInstance(mService.mContext)
+                        .shouldBlockAppZygote(app.info.packageName)) {
+            Slog.i(TAG, "IsolationPolicy: accepted startProcessLocked without app zygote fork for "
+                    + app.info.packageName);
+            return true;
+        }
         app.setPendingStart(true);
         app.setRemoved(false);
         synchronized (mProcLock) {
@@ -2161,18 +2205,38 @@ public final class ProcessList extends ProcessListInternal
                 || Zygote.getWrapProperty(app.processName) != null);
         mPendingStarts.put(startSeq, app);
 
+        int[] filteredGids = gids;
+        if (app.info != null && gids != null && gids.length > 0) {
+            final java.util.List<Integer> restrictedGids =
+                    HideAppListPolicy.getRestrictedZygoteGids(app.info.packageName);
+            if (!restrictedGids.isEmpty()) {
+                final java.util.List<Integer> filtered = new java.util.ArrayList<>(gids.length);
+                for (int gid : gids) {
+                    if (!restrictedGids.contains(gid)) {
+                        filtered.add(gid);
+                    }
+                }
+                final int[] nextGids = new int[filtered.size()];
+                for (int i = 0; i < filtered.size(); i++) {
+                    nextGids[i] = filtered.get(i);
+                }
+                filteredGids = nextGids;
+            }
+        }
+        final int[] effectiveGids = filteredGids;
+
         if (mService.mConstants.FLAG_PROCESS_START_ASYNC) {
             if (DEBUG_PROCESSES) Slog.i(TAG_PROCESSES,
                     "Posting procStart msg for " + app.toShortString());
             mService.mProcStartHandler.post(() -> handleProcessStart(
-                    app, entryPoint, gids, runtimeFlags, zygotePolicyFlags, mountExternal,
+                    app, entryPoint, effectiveGids, runtimeFlags, zygotePolicyFlags, mountExternal,
                     requiredAbi, instructionSet, invokeWith, startSeq));
             return true;
         } else {
             try {
                 final Process.ProcessStartResult startResult = startProcess(hostingRecord,
                         entryPoint, app,
-                        uid, gids, runtimeFlags, zygotePolicyFlags, mountExternal, seInfo,
+                        uid, effectiveGids, runtimeFlags, zygotePolicyFlags, mountExternal, seInfo,
                         requiredAbi, instructionSet, invokeWith, startUptime);
                 handleProcessStartedLocked(app, startResult.pid, startResult.usingWrapper,
                         startSeq, false);
@@ -2405,6 +2469,11 @@ public final class ProcessList extends ProcessListInternal
                     final IsolatedUidRange uidRange =
                         mAppIsolatedUidRangeAllocator.getIsolatedUidRangeLocked(
                                 app.info.processName, uid);
+                    if (uidRange == null) {
+                        Slog.w(TAG_PROCESSES, "Unable to allocate isolated UID range for app "
+                                + "zygote: " + app.info.processName);
+                        return null;
+                    }
                     // Create the app-zygote and provide it with the UID-range it's allowed
                     // to setresuid/setresgid to.
                     firstUid = UserHandle.getUid(userId, uidRange.mFirstUid);
@@ -2484,8 +2553,32 @@ public final class ProcessList extends ProcessListInternal
 
     private boolean needsStorageDataIsolation(StorageManagerInternal storageManagerInternal,
             ProcessRecord app) {
+        if (app == null || app.info == null) {
+            return false;
+        }
+        final String packageName = app.info.packageName;
+        if (HideAppListPolicy.isVoldIsolationExcluded(packageName)) {
+            return false;
+        }
+        final boolean isSystemApp = (app.info.flags
+                & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+        final boolean proplessVold = HideAppListPolicy.isAltVoldAppDataIsolationEnabled()
+                && SystemProperties.getBoolean("persist.sys.fuse", false);
+        if (proplessVold && HideAppListPolicy.isSkipSystemAppDataIsolationEnabled()
+                && isSystemApp) {
+            return false;
+        }
+        boolean sandboxIsolation = false;
+        try {
+            sandboxIsolation = AxSandboxService.get()
+                    .isSandboxDataIsolationEnabled(packageName, UserHandle.getUserId(app.uid))
+                    || HideAppListPolicy.isDataIsolationEnabled(packageName);
+        } catch (Exception e) {
+            // ignore
+        }
         final int mountMode = app.getMountMode();
-        return mVoldAppDataIsolationEnabled && UserHandle.isApp(app.uid)
+        return (mVoldAppDataIsolationEnabled || proplessVold || sandboxIsolation)
+                && UserHandle.isApp(app.uid)
                 && !storageManagerInternal.isExternalStorageService(app.uid)
                 // Special mounting mode doesn't need to have data isolation as they won't
                 // access /mnt/user anyway.
@@ -2514,11 +2607,27 @@ public final class ProcessList extends ProcessListInternal
             Map<String, Pair<String, Long>> pkgDataInfoMap;
             Map<String, Pair<String, Long>> allowlistedAppDataInfoMap;
             boolean bindMountAppStorageDirs = false;
-            boolean bindMountAppsData = mAppDataIsolationEnabled
+            boolean sandboxDataIsolation = false;
+            try {
+                sandboxDataIsolation = AxSandboxService.get()
+                        .isSandboxDataIsolationEnabled(app.info.packageName, UserHandle.getUserId(app.uid))
+                        || HideAppListPolicy.isDataIsolationEnabled(app.info.packageName);
+            } catch (Exception e) {
+                // ignore
+            }
+            final boolean isSystemApp = app.info != null && (app.info.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            final boolean proplessAppData = HideAppListPolicy.isAltAppDataIsolationEnabled();
+            final boolean forceMountLegacy = app.info != null
+                    && HideAppListPolicy.shouldForceMountDataForApp(
+                            app.info.packageName, app.info.targetSdkVersion, isSystemApp);
+            boolean bindMountAppsData = (mAppDataIsolationEnabled || proplessAppData
+                            || sandboxDataIsolation || forceMountLegacy)
                     && (UserHandle.isApp(app.uid) || UserHandle.isIsolated(app.uid)
                         || app.isSdkSandbox
                         || Process.isPrivateComputeCoreUid(uid))
-                    && mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info);
+                    && (sandboxDataIsolation || forceMountLegacy
+                        || mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info));
 
             // Get all packages belongs to the same shared uid. sharedPackages is empty array
             // if it doesn't have shared uid.
@@ -2636,6 +2745,10 @@ public final class ProcessList extends ProcessListInternal
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
             } else if (hostingRecord.usesAppZygote()) {
                 final AppZygote appZygote = createAppZygoteForProcessIfNeeded(app, hostingRecord);
+                if (appZygote == null) {
+                    throw new RuntimeException("Unable to create app zygote for "
+                            + app.processName);
+                }
 
                 if (Flags.useSafesetidUidPolicy2()
                         && UidTransitionPolicy.isEnabled()
@@ -3568,7 +3681,9 @@ public final class ProcessList extends ProcessListInternal
         if (!hostingRecord.usesAppZygote()) {
             // Allocate an isolated UID from the global range
             return mGlobalIsolatedUids;
-        } else if (Flags.useSafesetidUidPolicy2() && UidTransitionPolicy.isEnabled()) {
+        } else if (Flags.useSafesetidUidPolicy2()
+                && UidTransitionPolicy.isEnabled()
+                && getUidTransitionPolicy() != null) {
             return mGlobalAppIsolatedUids;
         } else {
             return mAppIsolatedUidRangeAllocator.getOrCreateIsolatedUidRangeLocked(

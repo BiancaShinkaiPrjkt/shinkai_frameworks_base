@@ -160,7 +160,7 @@ class HighBrightnessModeController {
 
     void onAmbientLuxChange(float ambientLux) {
         mAmbientLux = ambientLux;
-        if (!deviceSupportsHbm() || !mState.isAutoBrightnessEnabled()) {
+        if (!hbmControllerEnabled()) {
             return;
         }
 
@@ -318,18 +318,16 @@ class HighBrightnessModeController {
         // See {@link #getHdrBrightnessValue}.
         if (!hbmControllerEnabled()) {
             // If the controller is disabled (overridden), HBM is managed externally.
-            // As an additional failsafe, we still check core requirements like auto-brightness,
-            // ambient range, and low power mode.
+            // As an additional failsafe, we still check core requirements like
+            // ambient range and low power mode (manual brightness sunlight HBM allowed).
             return mState.getHbmData() != null
                     && !mState.isHdrLayerPresent()
-                    && mState.isAutoBrightnessEnabled()
                     && !mState.isBlockedByLowPowerMode()
                     && mState.isInAllowedAmbientRange();
         }
 
         return mState.isTimeAvailable()
                 && !mState.isHdrLayerPresent()
-                && mState.isAutoBrightnessEnabled()
                 && !mState.isBlockedByLowPowerMode()
                 && mState.isInAllowedAmbientRange();
     }

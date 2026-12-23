@@ -18,6 +18,7 @@ package com.android.systemui.dagger
 
 import com.android.keyguard.KeyguardBiometricLockoutLogger
 import com.android.systemui.CoreStartable
+import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.android.systemui.LatencyTester
 import com.android.systemui.SliceBroadcastRelayHandler
 import com.android.systemui.accessibility.Magnification
@@ -54,6 +55,7 @@ import com.android.systemui.mediaprojection.taskswitcher.MediaProjectionTaskSwit
 import com.android.systemui.shortcut.ShortcutKeyDispatcher
 import com.android.systemui.statusbar.ImmersiveModeConfirmation
 import com.android.systemui.statusbar.gesture.GesturePointerEventListener
+import com.android.systemui.pocket.PocketModeController
 import com.android.systemui.statusbar.notification.InstantAppNotifier
 import com.android.systemui.statusbar.notification.headsup.StatusBarHeadsUpChangeListener
 import com.android.systemui.stylus.StylusUsiPowerStartable
@@ -61,6 +63,10 @@ import com.android.systemui.temporarydisplay.chipbar.ChipbarCoordinator
 import com.android.systemui.usb.StorageNotification
 import com.android.systemui.util.NotificationChannels
 import com.android.systemui.wmshell.WMShell
+import com.google.android.systemui.ambientmusic.AmbientIndicationService
+import com.google.android.systemui.ambientmusic.NowPlayingController
+import com.google.android.systemui.smartspace.KeyguardSmartspaceStartable
+import com.axion.applocker.AxAppLockerHelper
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -309,6 +315,21 @@ abstract class SystemUICoreStartableModule {
     @ClassKey(MSDLCoreStartable::class)
     abstract fun bindMSDLCoreStartable(impl: MSDLCoreStartable): CoreStartable
 
+    @Binds
+    @IntoMap
+    @ClassKey(PocketModeController::class)
+    abstract fun bindPocketModeController(impl: PocketModeController): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(AmbientIndicationService::class)
+    abstract fun bindAmbientIndicationService(impl: AmbientIndicationService): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(NowPlayingController::class)
+    abstract fun bindNowPlayingController(impl: NowPlayingController): CoreStartable
+
     /** Inject into DreamOverlay. */
     @Binds
     @IntoMap
@@ -342,4 +363,21 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardOcclusionStartable::class)
     abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardSmartspaceStartable::class)
+    abstract fun bindKeyguardSmartspaceStartable(impl: KeyguardSmartspaceStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(AxAppLockerHelper::class)
+    abstract fun bindAxAppLockerHelper(impl: AxAppLockerHelper): CoreStartable
+
+    /** Injects WifiAccelerationController. */
+    @Binds
+    @IntoMap
+    @ClassKey(WifiAccelerationController::class)
+    abstract fun bindWifiAccelerationController(impl: WifiAccelerationController): CoreStartable
+
 }

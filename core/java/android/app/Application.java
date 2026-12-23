@@ -33,7 +33,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.autofill.AutofillManager;
-
 import java.util.ArrayList;
 
 /**

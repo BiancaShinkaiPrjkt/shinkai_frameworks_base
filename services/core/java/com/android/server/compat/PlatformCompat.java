@@ -47,6 +47,8 @@ import android.util.Slog;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.compat.AndroidBuildClassifier;
 import com.android.internal.compat.ChangeReporter;
+import android.security.hideapplist.HideAppListPolicy;
+
 import com.android.internal.compat.CompatibilityChangeConfig;
 import com.android.internal.compat.CompatibilityChangeInfo;
 import com.android.internal.compat.CompatibilityOverrideConfig;
@@ -57,6 +59,7 @@ import com.android.internal.compat.IOverrideValidator;
 import com.android.internal.compat.IPlatformCompat;
 import com.android.internal.util.DumpUtils;
 import com.android.server.LocalServices;
+import com.android.server.wm.AxSandboxService;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -183,6 +186,17 @@ public class PlatformCompat extends IPlatformCompat.Stub {
         // Fetch the CompatChange. This is done here instead of in mCompatConfig to avoid multiple
         // fetches.
         CompatChange c = mCompatConfig.getCompatChange(changeId);
+
+        if (changeId == 143937733L && appInfo != null) {
+            final boolean isSystemApp = (appInfo.flags
+                    & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            if (AxSandboxService.get().isPackageSandboxed(appInfo.packageName, UserHandle.getUserId(appInfo.uid))
+                    || HideAppListPolicy.isDataIsolationEnabled(appInfo.packageName)
+                    || HideAppListPolicy.shouldForceMountDataForApp(
+                            appInfo.packageName, appInfo.targetSdkVersion, isSystemApp)) {
+                return true;
+            }
+        }
 
         boolean enabled = mCompatConfig.isChangeEnabled(c, appInfo);
         int state = enabled ? ChangeReporter.STATE_ENABLED : ChangeReporter.STATE_DISABLED;

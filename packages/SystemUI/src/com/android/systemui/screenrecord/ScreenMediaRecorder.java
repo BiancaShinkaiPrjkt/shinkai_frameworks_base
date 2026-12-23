@@ -335,61 +335,78 @@ public class ScreenMediaRecorder {
                 .getVideoCapabilities();
         decoder.release();
 
-        // Check if we can support screen size as-is
-        int width = vc.getSupportedWidths().getUpper();
-        int height = vc.getSupportedHeights().getUpper();
+        // Also constrain by the encoder's advertised envelope. On some devices the decoder
+        // capabilities are inflated past what the hardware can actually decode, which would
+        // otherwise produce recordings impossible to play back on-device (black preview,
+        // failed thumbnails). Restricting to the intersection of both keeps recordings safe.
+        MediaCodec encoder = MediaCodec.createEncoderByType(videoType);
+        MediaCodecInfo.VideoCapabilities encoderVc = encoder.getCodecInfo()
+                .getCapabilitiesForType(videoType)
+                .getVideoCapabilities();
+        encoder.release();
+
+        int maxWidth = Math.min(vc.getSupportedWidths().getUpper(),
+                encoderVc.getSupportedWidths().getUpper());
+        int maxHeight = Math.min(vc.getSupportedHeights().getUpper(),
+                encoderVc.getSupportedHeights().getUpper());
+
+        // A recording must be accepted by both components. In particular, do not rely only on
+        // independent width/height bounds: C2 capabilities can advertise a combination that the
+        // vendor codec cannot actually initialize.
+        int widthAlignment = leastCommonMultiple(vc.getWidthAlignment(),
+                encoderVc.getWidthAlignment());
+        int heightAlignment = leastCommonMultiple(vc.getHeightAlignment(),
+                encoderVc.getHeightAlignment());
 
         int screenWidthAligned = screenWidth;
-        if (screenWidthAligned % vc.getWidthAlignment() != 0) {
-            screenWidthAligned -= (screenWidthAligned % vc.getWidthAlignment());
+        if (screenWidthAligned % widthAlignment != 0) {
+            screenWidthAligned -= (screenWidthAligned % widthAlignment);
         }
         int screenHeightAligned = screenHeight;
-        if (screenHeightAligned % vc.getHeightAlignment() != 0) {
-            screenHeightAligned -= (screenHeightAligned % vc.getHeightAlignment());
+        if (screenHeightAligned % heightAlignment != 0) {
+            screenHeightAligned -= (screenHeightAligned % heightAlignment);
         }
 
-        if (width >= screenWidthAligned && height >= screenHeightAligned
-                && vc.isSizeSupported(screenWidthAligned, screenHeightAligned)) {
+        int width;
+        int height;
+        if (screenWidthAligned <= maxWidth && screenHeightAligned <= maxHeight
+                && vc.isSizeSupported(screenWidthAligned, screenHeightAligned)
+                && encoderVc.isSizeSupported(screenWidthAligned, screenHeightAligned)) {
             // Desired size is supported, now get the rate
-            int maxRate = getSupportedFrameRateFor(vc, screenWidthAligned, screenHeightAligned);
+            width = screenWidthAligned;
+            height = screenHeightAligned;
+        } else {
+            // Otherwise, resize for max supported size
+            double scale = Math.min(((double) maxWidth / screenWidth),
+                    ((double) maxHeight / screenHeight));
 
-            if (maxRate < refreshRate) {
-                refreshRate = maxRate;
+            width = (int) (screenWidth * scale);
+            height = (int) (screenHeight * scale);
+            if (width % widthAlignment != 0) {
+                width -= (width % widthAlignment);
             }
-            VideoParameters parameters = new VideoParameters(
-                    /* mWidth= */ screenWidthAligned,
-                    /* mHeight= */ screenHeightAligned,
-                    /* mRefreshRate= */ refreshRate
-            );
-            Slog.d(TAG, "Screen size supported with parameters: " + parameters);
-            return parameters;
-        }
-
-        // Otherwise, resize for max supported size
-        double scale = Math.min(((double) width / screenWidth),
-                ((double) height / screenHeight));
-
-        int scaledWidth = (int) (screenWidth * scale);
-        int scaledHeight = (int) (screenHeight * scale);
-        if (scaledWidth % vc.getWidthAlignment() != 0) {
-            scaledWidth -= (scaledWidth % vc.getWidthAlignment());
-        }
-        if (scaledHeight % vc.getHeightAlignment() != 0) {
-            scaledHeight -= (scaledHeight % vc.getHeightAlignment());
+            if (height % heightAlignment != 0) {
+                height -= (height % heightAlignment);
+            }
         }
 
         // Find max supported rate for size
-        int maxRate = getSupportedFrameRateFor(vc, scaledWidth, scaledHeight);
+        int maxRate = Math.min(getSupportedFrameRateFor(vc, width, height),
+                getSupportedFrameRateFor(encoderVc, width, height));
         if (maxRate < refreshRate) {
             refreshRate = maxRate;
         }
 
         VideoParameters parameters = new VideoParameters(
-                /* mWidth= */ scaledWidth,
-                /* mHeight= */ scaledHeight,
+                /* mWidth= */ width,
+                /* mHeight= */ height,
                 /* mRefreshRate= */ refreshRate
         );
-        Slog.d(TAG, "Resized to parameters: " + parameters);
+        if (width != screenWidthAligned || height != screenHeightAligned) {
+            Slog.d(TAG, "Resized to parameters: " + parameters);
+        } else {
+            Slog.d(TAG, "Screen size supported with parameters: " + parameters);
+        }
         return parameters;
     }
 
@@ -563,6 +580,19 @@ public class ScreenMediaRecorder {
         if (mTempAudioFileMic != null) {
             mTempAudioFileMic.delete();
         }
+    }
+
+    private static int leastCommonMultiple(int first, int second) {
+        return first / greatestCommonDivisor(first, second) * second;
+    }
+
+    private static int greatestCommonDivisor(int first, int second) {
+        while (second != 0) {
+            int remainder = first % second;
+            first = second;
+            second = remainder;
+        }
+        return first;
     }
 
     /**

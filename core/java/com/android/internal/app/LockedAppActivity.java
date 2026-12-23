@@ -821,6 +821,69 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
+        int credentialType = AppLockCredentialUtils.getCredentialType(this, mUserId);
+        if (credentialType != AppLockCredentialUtils.CREDENTIAL_TYPE_DEVICE) {
+            boolean biometricsAllowed = AppLockCredentialUtils.isBiometricsAllowed(this, mUserId);
+            android.hardware.biometrics.BiometricManager bm = getSystemService(android.hardware.biometrics.BiometricManager.class);
+            boolean canBiometric = bm != null && bm.canAuthenticate(Authenticators.BIOMETRIC_STRONG) == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+
+            if (biometricsAllowed && canBiometric) {
+                final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(this)
+                        .setTitle(getString(R.string.biometric_dialog_default_title))
+                        .setDescription(getString(R.string.locked_app_biometric_prompt_description))
+                        .setLogoDescription(mPackageLabel != null ? mPackageLabel.toString() : "")
+                        .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButton(getString(R.string.cancel), getMainExecutor(), (dialog, which) -> {
+                            mIsAuthFlowActive = false;
+                            showCustomCredentialUi();
+                        });
+                if (mPackageLogo != null) {
+                    biometricPromptBuilder.setLogoBitmap(mPackageLogo);
+                }
+                final BiometricPrompt biometricPrompt = biometricPromptBuilder.build();
+                mCancellationSignal = new CancellationSignal();
+
+                biometricPrompt.authenticate(mCancellationSignal, getMainExecutor(),
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                super.onAuthenticationSucceeded(result);
+                                mIsAuthFlowActive = false;
+                                if (isUninstallMode()) {
+                                    mInjector.getPackageManager(LockedAppActivity.this).getPackageInstaller()
+                                            .uninstall(mUninstallVersionedPackage, mUninstallFlags, mUninstallStatusReceiver);
+                                    finish();
+                                    return;
+                                }
+                                mAppLockInternal.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
+                                completeUnlockAndFinish();
+                            }
+
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                super.onAuthenticationError(errorCode, errString);
+                                mIsAuthFlowActive = false;
+                                if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
+                                        && errorCode != BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
+                                    showCustomCredentialUi();
+                                } else {
+                                    if (isUninstallMode()) {
+                                        sendUninstallFailure(PackageInstaller.STATUS_FAILURE_ABORTED, "App lock user authentication failed");
+                                        finish();
+                                    } else if (isInterceptMode() || isOneShotAuthMode()) {
+                                        finish();
+                                    }
+                                }
+                            }
+                        });
+                mIsAuthFlowActive = true;
+                return;
+            } else {
+                showCustomCredentialUi();
+                return;
+            }
+        }
+
         final List<String> appLabels = getPackagesWithVisibleAppLockOverlayLabels();
         final boolean areMultipleAppLockOverlaysVisible = appLabels.size() > 1;
 
@@ -936,6 +999,44 @@ public final class LockedAppActivity extends Activity {
         if (isOneShotAuthMode() || isInterceptMode()) {
             finish();
         }
+    }
+
+    private void showCustomCredentialUi() {
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+        try {
+            getWindow().getAttributes().setBlurBehindRadius(80);
+        } catch (Throwable ignored) {}
+        getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        getWindow().setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT);
+
+        AppLockCustomCredentialView customView = new AppLockCustomCredentialView(this);
+        customView.setUserId(mUserId);
+        customView.setAppDetails(mPackageLabel, mPackageLogo);
+        customView.setOnUnlockListener(new AppLockCustomCredentialView.OnUnlockListener() {
+            @Override
+            public void onUnlocked() {
+                if (isUninstallMode()) {
+                    mInjector.getPackageManager(LockedAppActivity.this).getPackageInstaller()
+                            .uninstall(mUninstallVersionedPackage, mUninstallFlags, mUninstallStatusReceiver);
+                    finish();
+                    return;
+                }
+                mAppLockInternal.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
+                completeUnlockAndFinish();
+            }
+
+            @Override
+            public void onCancelled() {
+                if (isUninstallMode()) {
+                    sendUninstallFailure(PackageInstaller.STATUS_FAILURE_ABORTED, "App lock user authentication failed");
+                    finish();
+                } else if (isInterceptMode() || isOneShotAuthMode()) {
+                    finish();
+                }
+            }
+        });
+        setContentView(customView);
     }
 
     /**

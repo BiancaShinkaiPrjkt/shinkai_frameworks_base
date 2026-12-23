@@ -255,6 +255,7 @@ java_library_static {
         ":android.hardware.tv.mediaquality-V3-java-source",
         ":android.security.authorization-java-source",
         ":android.security.metrics-java-source",
+        ":ax_sandbox_server_sources",
         ":services.core-aidl-sources",
         ":services.core-sources",
         ":services.core-changelogging",
@@ -268,6 +269,7 @@ java_library_static {
         ":device-state-config",
         ":memory-limiter-config",
         ":services-sources-telecom",
+        ":lmofreeform-display-adapter-java",
         "java/com/android/server/EventLogTags.logtags",
         "java/com/android/server/am/EventLogTags.logtags",
         "java/com/android/server/wm/EventLogTags.logtags",
@@ -305,6 +307,7 @@ java_library_static {
     ],
 
     static_libs: [
+        "vendor.evo.duckrkp-V1-java",
         "android.frameworks.vibrator-V1-java", // AIDL
         "android.frameworks.devicestate-V1-java", // AIDL
         "android.hardware.authsecret-V1.0-java",

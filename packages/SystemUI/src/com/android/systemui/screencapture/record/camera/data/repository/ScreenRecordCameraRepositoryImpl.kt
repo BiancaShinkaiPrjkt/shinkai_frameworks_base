@@ -20,6 +20,7 @@ package com.android.systemui.screencapture.record.camera.data.repository
 
 import android.graphics.Path
 import android.graphics.SurfaceTexture
+import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraExtensionCharacteristics
@@ -30,6 +31,7 @@ import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.hardware.camera2.params.ExtensionSessionConfiguration
 import android.hardware.camera2.params.OutputConfiguration
+import android.hardware.camera2.params.SessionConfiguration
 import android.util.Size
 import android.util.Slog
 import android.view.Display
@@ -125,9 +127,16 @@ constructor(
 
     override suspend fun isCameraSupported(): Boolean =
         withContext(backgroundDispatcher) {
-            val cameraId: String = cameraManager.getSelfieCameraId() ?: return@withContext false
-            val extensionChars = cameraManager.getCameraExtensionCharacteristics(cameraId)
-            return@withContext extensionChars.isExtensionSupported(EXTENSION_TYPE)
+            return@withContext cameraManager.getSelfieCameraId() != null
+        }
+
+    private fun isSubjectSegmentationSupported(cameraId: String): Boolean =
+        try {
+            cameraManager
+                .getCameraExtensionCharacteristics(cameraId)
+                .isExtensionSupported(EXTENSION_TYPE)
+        } catch (e: Exception) {
+            false
         }
 
     override suspend fun getStreamConfiguration(
@@ -136,14 +145,21 @@ constructor(
     ): StreamConfiguration? =
         withContext(backgroundDispatcher) {
             val id = cameraManager.getSelfieCameraId() ?: return@withContext null
-            val extensionChars = cameraManager.getCameraExtensionCharacteristics(id)
             val supportedSizes =
-                extensionChars.getExtensionSupportedSizes(
-                    EXTENSION_TYPE,
-                    SurfaceTexture::class.java,
-                )
+                if (isSubjectSegmentationSupported(id)) {
+                    cameraManager
+                        .getCameraExtensionCharacteristics(id)
+                        .getExtensionSupportedSizes(EXTENSION_TYPE, SurfaceTexture::class.java)
+                } else {
+                    cameraManager
+                        .getCameraCharacteristics(id)
+                        .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                        ?.getOutputSizes(SurfaceTexture::class.java)
+                        ?.toList()
+                        .orEmpty()
+                }
             if (supportedSizes.isEmpty()) {
-                Slog.e(TAG, "No supported sizes for extension=$EXTENSION_TYPE")
+                Slog.e(TAG, "No supported sizes for selfie camera id=$id")
                 return@withContext null
             }
 
@@ -203,41 +219,73 @@ constructor(
             performStopStream(streamScope = streamScope, reason = "no camera")
             return@withLock
         }
-        val session =
-            createExtensionSession(
-                device = camera,
-                surface = surface,
-                rotation = displayRotation.toConfigurationRotation,
-            ) {
-                streamScope.launch {
-                    repositoryStateMutex.withLock {
-                        performStopStream(
-                            streamScope = streamScope,
-                            camera = camera,
-                            reason = "session closed",
-                        )
-                    }
+        val onSessionClosed: () -> Unit = {
+            streamScope.launch {
+                repositoryStateMutex.withLock {
+                    performStopStream(
+                        streamScope = streamScope,
+                        camera = camera,
+                        reason = "session closed",
+                    )
                 }
             }
-        if (session == null) {
-            performStopStream(streamScope = streamScope, camera = camera, reason = "no session")
-            return@withLock
         }
-
-        if (startRepeating(device = camera, session = session, previewSurface = surface)) {
-            updateState(
-                CameraRepositoryState.Started(
+        if (isSubjectSegmentationSupported(cameraId)) {
+            val session =
+                createExtensionSession(
+                    device = camera,
+                    surface = surface,
+                    rotation = displayRotation.toConfigurationRotation,
+                    onClosed = onSessionClosed,
+                )
+            if (session == null) {
+                performStopStream(streamScope = streamScope, camera = camera, reason = "no session")
+                return@withLock
+            }
+            if (startRepeating(device = camera, session = session, previewSurface = surface)) {
+                updateState(
+                    CameraRepositoryState.Started(
+                        streamScope = streamScope,
+                        camera = camera,
+                        session = session,
+                    )
+                )
+            } else {
+                performStopStream(
                     streamScope = streamScope,
                     camera = camera,
                     session = session,
+                    reason = "couldn't start repeating",
                 )
-            )
+            }
         } else {
-            performStopStream(
-                streamScope = streamScope,
-                camera = camera,
-                reason = "couldn't start repeating",
-            )
+            val regularSession =
+                createRegularSession(
+                    device = camera,
+                    surface = surface,
+                    rotation = displayRotation.toConfigurationRotation,
+                    onClosed = onSessionClosed,
+                )
+            if (regularSession == null) {
+                performStopStream(streamScope = streamScope, camera = camera, reason = "no regular session")
+                return@withLock
+            }
+            if (startRegularRepeating(device = camera, session = regularSession, previewSurface = surface)) {
+                updateState(
+                    CameraRepositoryState.Started(
+                        streamScope = streamScope,
+                        camera = camera,
+                        regularSession = regularSession,
+                    )
+                )
+            } else {
+                performStopStream(
+                    streamScope = streamScope,
+                    camera = camera,
+                    regularSession = regularSession,
+                    reason = "couldn't start regular repeating",
+                )
+            }
         }
     }
 
@@ -247,6 +295,7 @@ constructor(
             streamScope = startedState?.streamScope,
             camera = startedState?.camera,
             session = startedState?.session,
+            regularSession = startedState?.regularSession,
             reason = "stop requested",
         )
     }
@@ -261,6 +310,7 @@ constructor(
         streamScope: CoroutineScope?,
         camera: CameraDevice? = null,
         session: CameraExtensionSession? = null,
+        regularSession: CameraCaptureSession? = null,
     ) {
         streamScope?.cancel()
         withContext(backgroundDispatcher) {
@@ -274,6 +324,18 @@ constructor(
                     session.close()
                 } catch (e: Exception) {
                     Slog.e(TAG, "Failed to close the session", e)
+                }
+            }
+            if (regularSession != null) {
+                try {
+                    regularSession.stopRepeating()
+                } catch (e: Exception) {
+                    Slog.e(TAG, "Failed to stop regular repeating", e)
+                }
+                try {
+                    regularSession.close()
+                } catch (e: Exception) {
+                    Slog.e(TAG, "Failed to close regular session", e)
                 }
             }
             if (camera != null) {
@@ -491,6 +553,62 @@ constructor(
         }
     }
 
+    private suspend fun createRegularSession(
+        device: CameraDevice,
+        surface: Surface,
+        rotation: Int,
+        onClosed: () -> Unit,
+    ): CameraCaptureSession? =
+        withContext(backgroundDispatcher) {
+            suspendCancellableCoroutine { continuation ->
+                try {
+                    val outputConfig = OutputConfiguration(surface, rotation)
+                    val configuration =
+                        SessionConfiguration(
+                            SessionConfiguration.SESSION_REGULAR,
+                            listOf(outputConfig),
+                            bgExecutor,
+                            object : CameraCaptureSession.StateCallback() {
+                                override fun onConfigured(session: CameraCaptureSession) {
+                                    if (continuation.isActive) continuation.resume(session)
+                                }
+
+                                override fun onConfigureFailed(session: CameraCaptureSession) {
+                                    Slog.e(TAG, "Failed to configure regular capture session")
+                                    if (continuation.isActive) continuation.resume(null)
+                                }
+
+                                override fun onClosed(session: CameraCaptureSession) {
+                                    onClosed()
+                                }
+                            },
+                        )
+                    device.createCaptureSession(configuration)
+                } catch (e: Exception) {
+                    Slog.e(TAG, "Failed to create regular capture session", e)
+                    if (continuation.isActive) continuation.resume(null)
+                }
+            }
+        }
+
+    private suspend fun startRegularRepeating(
+        device: CameraDevice,
+        session: CameraCaptureSession,
+        previewSurface: Surface,
+    ): Boolean =
+        withContext(backgroundDispatcher) {
+            try {
+                val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                builder.addTarget(previewSurface)
+                builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                session.setRepeatingRequest(builder.build(), bgExecutor, object : CameraCaptureSession.CaptureCallback() {})
+                true
+            } catch (e: Exception) {
+                Slog.e(TAG, "Failed to start regular repeating preview", e)
+                false
+            }
+        }
+
     override val isBackgroundColorAvailable: StateFlow<Boolean> =
         MutableStateFlow(false).asStateFlow()
 
@@ -532,6 +650,7 @@ private sealed interface CameraRepositoryState {
         val streamScope: CoroutineScope,
         val camera: CameraDevice? = null,
         val session: CameraExtensionSession? = null,
+        val regularSession: CameraCaptureSession? = null,
     ) : CameraRepositoryState {
         override val cameraStates: List<CameraState> = listOf(CameraState.Started)
 

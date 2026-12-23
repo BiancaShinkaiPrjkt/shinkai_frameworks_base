@@ -105,6 +105,14 @@ object BiometricViewSizeBinder {
         val panelView = view.requireViewById<View>(R.id.panel)
         val cornerRadiusPx =
             view.resources.getDimensionPixelSize(R.dimen.biometric_dialog_corner_size)
+        val indicatorIconSpacingTop =
+            view.resources.getDimensionPixelSize(
+                R.dimen.biometric_prompt_indicator_icon_spacing_top
+            )
+        val indicatorIconSpacingBottom =
+            view.resources.getDimensionPixelSize(
+                R.dimen.biometric_prompt_indicator_icon_spacing_bottom
+            )
         val pxToDp =
             TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
@@ -1510,6 +1518,12 @@ object BiometricViewSizeBinder {
                             nextConstraintSet.setHorizontalBias(R.id.panel, 0.5f)
                         }
 
+                        nextConstraintSet.positionIndicatorRelativeToIcon(
+                            flipAboveIcon = currentState.isLowUdfps,
+                            spacingTop = indicatorIconSpacingTop,
+                            spacingBottom = indicatorIconSpacingBottom,
+                        )
+
                         if (currentState.position.isLeft && !isEmbedded) {
                             nextConstraintSet.clear(R.id.scrollView, ConstraintSet.LEFT)
                             nextConstraintSet.clear(R.id.scrollView, ConstraintSet.RIGHT)
@@ -2765,3 +2779,35 @@ private fun isFillingMaxHeight(customHeight: Int, maxHeight: Int, maxHeightResum
     customHeight > 0 &&
         ((maxHeightResumed > 0 && customHeight >= maxHeightResumed) ||
             (maxHeight > 0 && customHeight >= maxHeight))
+
+private fun ConstraintSet.positionIndicatorRelativeToIcon(
+    flipAboveIcon: Boolean,
+    spacingTop: Int,
+    spacingBottom: Int,
+) {
+    clear(R.id.indicator, ConstraintSet.TOP)
+    clear(R.id.indicator, ConstraintSet.BOTTOM)
+    clear(R.id.scrollView, ConstraintSet.BOTTOM)
+    if (flipAboveIcon) {
+        connect(
+            R.id.indicator,
+            ConstraintSet.BOTTOM,
+            R.id.biometric_icon,
+            ConstraintSet.TOP,
+            spacingTop,
+        )
+        connect(R.id.scrollView, ConstraintSet.BOTTOM, R.id.indicator, ConstraintSet.TOP)
+        setVerticalBias(R.id.indicator, 1f)
+    } else {
+        connect(
+            R.id.indicator,
+            ConstraintSet.TOP,
+            R.id.biometric_icon,
+            ConstraintSet.BOTTOM,
+            spacingBottom,
+        )
+        connect(R.id.indicator, ConstraintSet.BOTTOM, R.id.button_bar, ConstraintSet.TOP)
+        connect(R.id.scrollView, ConstraintSet.BOTTOM, R.id.scrollBarrier, ConstraintSet.TOP)
+        setVerticalBias(R.id.indicator, 0f)
+    }
+}

@@ -198,6 +198,8 @@ import android.se.omapi.SeFrameworkInitializer;
 import android.se.omapi.SeServiceManager;
 import android.security.NetworkSecurityPolicy;
 import android.security.net.config.NetworkSecurityConfigProvider;
+import android.security.gameprops.GamePropsSpoofService;
+import android.security.pif.PlayIntegritySpoofService;
 import android.system.ErrnoException;
 import android.telephony.TelephonyFrameworkInitializer;
 import android.util.AndroidRuntimeException;
@@ -5885,8 +5887,25 @@ public final class ActivityThread extends ClientTransactionHandler
             } else {
                 cl = packageInfo.getClassLoader();
             }
-            service = packageInfo.getAppFactory()
-                    .instantiateService(cl, data.info.name, data.intent);
+            try {
+                service = packageInfo.getAppFactory()
+                        .instantiateService(cl, data.info.name, data.intent);
+            } catch (ClassNotFoundException e) {
+                // NativeOnlySandboxedProcessService* is declared android:nativeService="true"
+                // and has no Java class by design: it is meant to run as a native-only service
+                // under the native app zygote prototype. That prototype is disabled here, so the
+                // service falls through to normal Java instantiation and there is no class to
+                // create. Substitute the equivalent regular SandboxedProcessService*, which the
+                // browser is already prepared to fall back to, so the sandboxed renderer starts
+                // instead of crash-looping.
+                final String fallbackName = data.info.name.replace(
+                        ".NativeOnlySandboxedProcessService", ".SandboxedProcessService");
+                if (fallbackName.equals(data.info.name)) {
+                    throw e;
+                }
+                service = packageInfo.getAppFactory()
+                        .instantiateService(cl, fallbackName, data.intent);
+            }
             ContextImpl context = ContextImpl.getImpl(service
                     .createServiceBaseContext(this, packageInfo));
             if (data.info.splitName != null) {
@@ -8487,14 +8506,25 @@ public final class ActivityThread extends ClientTransactionHandler
         final ContextImpl appContext = ContextImpl.createAppContext(this, data.info);
         mConfigurationController.updateLocaleListFromAppContext(appContext);
 
+        GamePropsSpoofService.getInstance().spoofForPackage(data.appInfo.packageName);
+
+        PlayIntegritySpoofService pifService = PlayIntegritySpoofService.getInstance();
+        if (pifService.shouldSpoof(data.processName)) {
+            pifService.spoofBuildFields(data.processName);
+            if (pifService.isSpoofProviderEnabled()) {
+                pifService.spoofProvider(data.processName);
+            }
+            if (pifService.isSpoofSignatureEnabled()) {
+                pifService.spoofSignature(data.processName);
+            }
+        }
+
         // Initialize the default http proxy in this process.
         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "Setup proxies");
         try {
             final IBinder b = ServiceManager.getService(Context.CONNECTIVITY_SERVICE);
-            // Defensive check - unlikely to be null on modern (FBE) devices even in Direct Boot
-            // mode, but was possible on older FDE systems.
-            // Slog.wtf will report if this unexpectedly occurs.
-            // TODO(b/463367733): Remove if proven unnecessary by WTF data.
+            // Isolated processes cannot access ConnectivityService. A missing service in
+            // other processes is unexpected on FBE devices, even in Direct Boot mode.
             if (b == null) {
                 // Isolated processes cannot access ConnectivityService and do not have network
                 // access. Proxy settings are not applicable.

@@ -1267,6 +1267,9 @@
     <dimen name="biometric_prompt_landscape_medium_bottom_padding">148dp</dimen>
     <dimen name="biometric_prompt_landscape_medium_horizontal_padding">125dp</dimen>
 
+    <dimen name="biometric_prompt_indicator_icon_spacing_top">24dp</dimen>
+    <dimen name="biometric_prompt_indicator_icon_spacing_bottom">8dp</dimen>
+
     <!-- Dimensions for biometric prompt custom content view. -->
     <dimen name="biometric_prompt_logo_size">32dp</dimen>
     <dimen name="biometric_prompt_logo_description_top_padding">8dp</dimen>
@@ -1914,6 +1917,8 @@
     <dimen name="internet_dialog_list_max_height">662dp</dimen>
     <!-- The height of the WiFi network in Internet panel. -->
     <dimen name="internet_dialog_wifi_network_height">72dp</dimen>
+    <!-- The height of the WiFi toggle layout in Internet panel -->
+    <dimen name="internet_dialog_wifi_toggle_height">56dp</dimen>
 
     <!-- The width of large/content heavy dialogs (e.g. Internet, Media output, etc) -->
     <dimen name="large_dialog_width">@dimen/match_parent</dimen>
@@ -2262,6 +2267,10 @@
     -->
     <dimen name="volume_dialog_slider_vertical_margin">124dp</dimen>
     <dimen name="volume_dialog_slider_vertical_margin_with_captions_toggle">130dp</dimen>
+    <!-- Landscape only: top = ringer 60dp + spacing 4dp + 24dp edge gap -->
+    <dimen name="volume_dialog_land_slider_top_margin">88dp</dimen>
+    <!-- Landscape only: bottom = 3 buttons 144dp + spacing 4dp + bg bleed 6dp + 24dp edge gap -->
+    <dimen name="volume_dialog_land_slider_bottom_margin">178dp</dimen>
     <dimen name="volume_dialog_slider_horizontal_margin">81dp</dimen>
     <dimen name="volume_dialog_slider_horizontal_margin_with_captions_toggle">124dp</dimen>
     <dimen name="volume_dialog_slider_horizontal_margin_no_buttons">38dp</dimen>

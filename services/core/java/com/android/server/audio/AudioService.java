@@ -167,6 +167,7 @@ import android.hardware.hdmi.HdmiTvClient;
 import android.hardware.input.InputManager;
 import android.hardware.usb.UsbManager;
 import android.hidl.manager.V1_0.IServiceManager;
+import android.media.AppVolume;
 import android.media.AudioAttributes;
 import android.media.AudioAttributes.AttributeSystemUsage;
 import android.media.AudioDescriptor;
@@ -432,6 +433,7 @@ public class AudioService extends IAudioService.Stub
 
     final Context mContext;
     private final ContentResolver mContentResolver;
+    private int mShowAppVolume;
     private final AppOpsManager mAppOps;
 
     /** do not use directly, use getMediaSessionManager() which handles lazy initialization */
@@ -3707,6 +3709,9 @@ public class AudioService extends IAudioService.Stub
         updateMasterMono(cr);
 
         updateMasterBalance(cr);
+
+        mShowAppVolume = mSettings.getSystemIntForUser(cr,
+                Settings.System.SHOW_APP_VOLUME, 0, UserHandle.USER_CURRENT);
 
         // Each stream will read its own persisted settings
 
@@ -11671,6 +11676,23 @@ public class AudioService extends IAudioService.Stub
                                 }
                             }
                         }
+                        // Mirror STREAM_VOICE_CALL volume across the common in-call output
+                        // routes (earpiece / speaker / wired headset) so the level the user
+                        // set does not silently reset to a stale per-device value when the
+                        // active route changes mid-call (e.g. toggling loudspeaker).
+                        if (mStreamType == AudioSystem.STREAM_VOICE_CALL) {
+                            final int[] voiceCallMirrorDevices = {
+                                    AudioSystem.DEVICE_OUT_EARPIECE,
+                                    AudioSystem.DEVICE_OUT_SPEAKER,
+                                    AudioSystem.DEVICE_OUT_WIRED_HEADSET,
+                                    AudioSystem.DEVICE_OUT_WIRED_HEADPHONE,
+                            };
+                            for (int otherDevice : voiceCallMirrorDevices) {
+                                if (otherDevice != device) {
+                                    mIndexMap.put(otherDevice, index);
+                                }
+                            }
+                        }
                         // Mirror BLE unicast headset and broadcast volume changes
                         if (device == AudioSystem.DEVICE_OUT_BLE_HEADSET) {
                             mIndexMap.put(AudioSystem.DEVICE_OUT_BLE_BROADCAST, index);
@@ -12676,6 +12698,11 @@ public class AudioService extends IAudioService.Stub
                     Settings.System.MASTER_MONO), false, this, UserHandle.USER_ALL);
             mContentResolver.registerContentObserver(Settings.System.getUriFor(
                     Settings.System.MASTER_BALANCE), false, this, UserHandle.USER_ALL);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.SHOW_APP_VOLUME), false, this);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.MULTI_AUDIO_FOCUS_ENABLED), false, this,
+                    UserHandle.USER_ALL);
 
             mEncodedSurroundMode = mSettings.getGlobalInt(
                     mContentResolver, Settings.Global.ENCODED_SURROUND_OUTPUT,
@@ -12723,6 +12750,8 @@ public class AudioService extends IAudioService.Stub
                                     : AudioManager.RINGER_MODE_SILENT,
                             "NotificationSoundSetting");
                 }
+                updateShowAppVolume(mContentResolver);
+                updateMultiAudioFocus(mContentResolver);
             }
 
             synchronized (mSurroundLock) {
@@ -12732,6 +12761,33 @@ public class AudioService extends IAudioService.Stub
 
             synchronized (mAssistantUidLock) {
                 updateAssistantUIdLocked(/* forceUpdate= */ false);
+            }
+        }
+
+        private void updateShowAppVolume(ContentResolver cr) {
+            int showAppVolume = mSettings.getSystemIntForUser(cr,
+                    Settings.System.SHOW_APP_VOLUME, 0, UserHandle.USER_CURRENT);
+            if (mShowAppVolume != showAppVolume) {
+                mShowAppVolume = showAppVolume;
+                if (mShowAppVolume == 0) {
+                    resetAppVolumes();
+                }
+            }
+        }
+
+        private void updateMultiAudioFocus(ContentResolver cr) {
+            final boolean enabled = isMultiFocus();
+            if (mMediaFocusControl != null
+                    && mMediaFocusControl.getMultiAudioFocusEnabled() != enabled) {
+                mMediaFocusControl.updateMultiAudioFocus(enabled);
+                synchronized (mFocusEnvironmentsLock) {
+                    for (MediaFocusControl mfc : mFocusEnvironmentsMap.values()) {
+                        mfc.updateMultiAudioFocus(enabled);
+                    }
+                }
+                if (!enabled) {
+                    mDeviceBroker.postBroadcastBecomingNoisy();
+                }
             }
         }
 
@@ -12749,6 +12805,17 @@ public class AudioService extends IAudioService.Stub
                 mSurroundModeChanged = true;
             } else {
                 mSurroundModeChanged = false;
+            }
+        }
+    }
+
+    private void resetAppVolumes() {
+        ArrayList<AppVolume> volumes = new ArrayList<>();
+        int status = AudioSystem.listAppVolumes(volumes);
+        if (status == AudioSystem.SUCCESS) {
+            for (AppVolume vol : volumes) {
+                AudioSystem.setAppVolume(vol.getPackageName(), 1.0f);
+                AudioSystem.setAppMute(vol.getPackageName(), false);
             }
         }
     }
@@ -17589,6 +17656,11 @@ public class AudioService extends IAudioService.Stub
                         enabled ? 1 : 0, cr.getUserId());
 
                 mMediaFocusControl.updateMultiAudioFocus(enabled);
+                synchronized (mFocusEnvironmentsLock) {
+                    for (MediaFocusControl mfc : mFocusEnvironmentsMap.values()) {
+                        mfc.updateMultiAudioFocus(enabled);
+                    }
+                }
                 if (!enabled) {
                     mDeviceBroker.postBroadcastBecomingNoisy();
                 }

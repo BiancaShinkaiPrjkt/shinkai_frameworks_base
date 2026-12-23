@@ -33,8 +33,11 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
+
+import android.security.hideapplist.HideAppListPolicy;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.function.QuadFunction;
@@ -42,6 +45,8 @@ import com.android.server.om.OverlayReferenceMapper;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.pkg.SharedUserApi;
+import com.android.internal.pm.pkg.component.ParsedActivity;
+import com.android.internal.pm.pkg.component.ParsedIntentInfo;
 import com.android.server.pm.snapshot.PackageDataSnapshot;
 import com.android.server.utils.SnapshotCache;
 import com.android.server.utils.Watched;
@@ -53,6 +58,7 @@ import com.android.server.utils.WatchedSparseSetArray;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -68,10 +74,82 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
     protected static final boolean DEBUG_LOGGING = false;
     public static final boolean DEBUG_TRACING = false;
 
-    // Allow some time for cache rebuilds.
-    protected static final int CACHE_REBUILD_DELAY_MIN_MS = 10000;
-    // With each new rebuild the delay doubles until it reaches max delay.
-    protected static final int CACHE_REBUILD_DELAY_MAX_MS = 10000;
+    // Delay the initial boot cache build so transient boot-service allocations
+    // can be GC'd first, preventing OOM on memory-constrained devices (512 MB heap).
+    protected static final int CACHE_REBUILD_DELAY_MIN_MS = 20000;
+    // Fixed 20 s delay; MIN == MAX disables exponential backoff intentionally.
+    protected static final int CACHE_REBUILD_DELAY_MAX_MS = 20000;
+
+    // Shared immutable empty instance to avoid allocating a new ArraySet on
+    // every shouldFilterApplicationInternal() call for non-shared-user packages.
+    // This is accessed ~130 K times per cache build and must never be modified.
+    // ArraySet is final so we cannot override add/clear; immutability is enforced
+    // by convention — the non-shared-user code path only reads (size/valueAt/isEmpty).
+    private static final ArraySet<PackageStateInternal> EMPTY_SHARED_PKG_SETTINGS =
+            new ArraySet<>(0);
+
+    private static final Set<String> ROOT_PACKAGES = Set.of(
+            "com.topjohnwu.magisk",
+            "eu.chainfire.supersu",
+            "com.koushikdutta.superuser",
+            "com.noshufou.android.su",
+            "com.noshufou.android.su.elite",
+            "com.thirdparty.superuser",
+            "com.yellowes.su",
+            "me.weishu.kernelsu",
+            "com.kingroot.kinguser",
+            "com.kingo.root",
+            "com.smedialink.oneclickroot",
+            "com.zhiqupk.root.global",
+            "com.alephzain.framaroot",
+            "com.devadvance.rootcloak",
+            "com.devadvance.rootcloakplus",
+            "de.robv.android.xposed.installer",
+            "com.saurik.substrate",
+            "com.amphoras.hidemyroot",
+            "com.amphoras.hidemyrootadfree",
+            "com.formyhm.hiderootPremium",
+            "com.formyhm.hideroot",
+            "com.koushikdutta.rommanager",
+            "com.koushikdutta.rommanager.license",
+            "com.dimonvideo.luckypatcher",
+            "com.chelpus.lackypatch",
+            "com.chelpus.luckypatcher",
+            "com.solohsu.android.edxp.manager",
+            "org.meowcat.edxposed.manager",
+            "org.lsposed.manager",
+            "cc.madkite.freedom",
+            "com.ramdroid.appquarantine",
+            "com.ramdroid.appquarantinepro",
+            "com.zachspong.temprootremovejb",
+            "com.rifsxd.ksunext",
+            "com.resukisu.resukisu",
+            "com.sukisu.ultra",
+            "com.sukisu.nova",
+            "com.sukisu.sukisu",
+            "me.bmax.apatch",
+            "io.github.vvb2060.magisk",
+            "io.github.vvb2060.magisk.lite",
+            "io.github.huskydg.magisk",
+            "io.github.lsposed.manager",
+            "org.lsposed.corepatch",
+            "org.frknkrc44.hma_oss",
+            "com.tsng.hidemyapplist",
+            "io.github.vvb2060.keyattestation",
+            "io.github.vvb2060.mahoshojo",
+            "io.github.momo.detector",
+            "com.zhenxi.hunter",
+            "com.byxiaorun.detector",
+            "io.github.jingmatrix.lsposed",
+            "org.lsposed.lspatch",
+            "io.github.a13e300.ksuwebui",
+            "com.dergoogler.mmrl",
+            "com.fox2code.mmm",
+            "com.reveny.nativecheck",
+            "icu.nullptr.nativetest",
+            "icu.nullptr.applistdetector",
+            "io.github.huskydg.memorydetector"
+    );
 
     /**
      * This contains a list of app UIDs that are implicitly queryable because another app explicitly
@@ -333,6 +411,148 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
         return targetUid == Process.getAppUidForSdkSandboxUid(callingUid);
     }
 
+    private static final String PACKAGE_SYSTEMUI = "com.android.systemui";
+
+    public static boolean isHiddenPackage(@Nullable String packageName) {
+        return packageName != null
+                && (ROOT_PACKAGES.contains(packageName)
+                        || ROM_PACKAGES_EXACT.contains(packageName)
+                        || isRomPackage(packageName));
+    }
+
+    private static final Set<String> ROM_PACKAGES_EXACT = Set.of(
+            "lineageos.platform",
+            "com.android.applocker"
+    );
+
+    private static boolean isRomPackage(@NonNull String packageName) {
+        return packageName.startsWith("org.lineageos.")
+                || packageName.startsWith("com.libremobileos.")
+                || packageName.startsWith("com.crdroid.")
+                || packageName.startsWith("com.android.axion.")
+                || packageName.startsWith("com.axion.")
+                || packageName.startsWith("co.aospa.")
+                || packageName.startsWith("io.chaldeaprjkt.")
+                || packageName.startsWith("org.calyxos.")
+                || packageName.startsWith("org.evolution.")
+                || packageName.startsWith("org.lunaris.")
+                || packageName.startsWith("org.omnirom.")
+                || packageName.startsWith("com.shinkai.")
+                || packageName.startsWith("org.shinkai.")
+                || packageName.startsWith("com.bianca.")
+                || packageName.startsWith("org.bianca.")
+                || packageName.startsWith("net.pixelos.")
+                || packageName.startsWith("org.protonaosp.");
+    }
+
+    public static boolean shouldHideFromUid(@NonNull Computer snapshot, int callingUid,
+            @Nullable String targetPackageName) {
+        if (!HideAppListPolicy.isEnabled() && !isHiddenPackage(targetPackageName)) {
+            return false;
+        }
+        final int callingAppId = UserHandle.getAppId(callingUid);
+        if (callingAppId < Process.FIRST_APPLICATION_UID) {
+            return false;
+        }
+        final PackageStateInternal targetSetting =
+                snapshot.getPackageStateInternal(targetPackageName, Process.SYSTEM_UID);
+        if (targetSetting != null && targetSetting.getAppId() == callingAppId) {
+            return false;
+        }
+        final Pair<PackageStateInternal, SharedUserApi> p =
+                snapshot.getPackageOrSharedUser(callingAppId);
+        final Object callingSetting = p == null ? null
+                : (p.first != null ? p.first : p.second);
+        if (canAccessHiddenPackages(snapshot, callingUid, callingSetting)) {
+            return false;
+        }
+        if (isHiddenPackage(targetPackageName)) {
+            return true;
+        }
+        final PackageStateInternal targetPs = targetPackageName == null
+                ? null : snapshot.getPackageStateInternal(targetPackageName);
+        final boolean targetIsSystem = targetPs != null && targetPs.isSystem();
+        return shouldHideByUserPolicy(callingSetting, targetPackageName, targetIsSystem);
+    }
+
+    private static boolean shouldHideByUserPolicy(@Nullable Object callingSetting,
+            @Nullable String targetPackageName, boolean targetIsSystem) {
+        if (!HideAppListPolicy.isEnabled() || targetPackageName == null || callingSetting == null) {
+            return false;
+        }
+        if (callingSetting instanceof PackageStateInternal) {
+            return HideAppListPolicy.shouldHidePackage(
+                    ((PackageStateInternal) callingSetting).getPackageName(),
+                    targetPackageName, targetIsSystem);
+        }
+        if (callingSetting instanceof SharedUserApi) {
+            final ArraySet<? extends PackageStateInternal> packageStates =
+                    ((SharedUserApi) callingSetting).getPackageStates();
+            for (int i = packageStates.size() - 1; i >= 0; i--) {
+                if (HideAppListPolicy.shouldHidePackage(
+                        packageStates.valueAt(i).getPackageName(),
+                        targetPackageName, targetIsSystem)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean canAccessHiddenPackages(@NonNull Computer snapshot, int callingUid,
+            @Nullable Object callingSetting) {
+        final int callingAppId = UserHandle.getAppId(callingUid);
+        if (callingAppId < Process.FIRST_APPLICATION_UID) {
+            return true;
+        }
+        if (callingSetting == null) {
+            return false;
+        }
+        final int userId = UserHandle.getUserId(callingUid);
+        if (callingSetting instanceof PackageStateInternal) {
+            final PackageStateInternal ps = (PackageStateInternal) callingSetting;
+            if (isPackagePrivileged(ps, snapshot, userId)) {
+                return true;
+            }
+            if (!ps.hasSharedUser()) {
+                return false;
+            }
+            final SharedUserApi sharedUser = snapshot.getSharedUser(ps.getSharedUserAppId());
+            return sharedUser != null && isSharedUserPrivileged(sharedUser, snapshot, userId);
+        }
+        if (callingSetting instanceof SharedUserApi) {
+            return isSharedUserPrivileged((SharedUserApi) callingSetting, snapshot, userId);
+        }
+        return false;
+    }
+
+    private static boolean isPackagePrivileged(@NonNull PackageStateInternal ps,
+            @NonNull Computer snapshot, int userId) {
+        if (ps.isSystem()
+                || ps.isPrivileged()
+                || ps.isUpdatedSystemApp()
+                || PACKAGE_SYSTEMUI.equals(ps.getPackageName())) {
+            return true;
+        }
+        final String defaultHome = snapshot.getDefaultHome(userId);
+        return defaultHome != null && defaultHome.equals(ps.getPackageName());
+    }
+
+    private static boolean isSharedUserPrivileged(@NonNull SharedUserApi sharedUser,
+            @NonNull Computer snapshot, int userId) {
+        if (sharedUser.isPrivileged() || sharedUser.getName().startsWith("android.uid.")) {
+            return true;
+        }
+        final ArraySet<? extends PackageStateInternal> packageStates =
+                sharedUser.getPackageStates();
+        for (int i = packageStates.size() - 1; i >= 0; i--) {
+            if (isPackagePrivileged(packageStates.valueAt(i), snapshot, userId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * See
      * {@link AppsFilterSnapshot#shouldFilterApplication(PackageDataSnapshot, int, Object,
@@ -345,13 +565,22 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "shouldFilterApplication");
         }
         try {
-            int callingAppId = UserHandle.getAppId(callingUid);
-            if (callingAppId < Process.FIRST_APPLICATION_UID
-                    || targetPkgSetting.getAppId() < Process.FIRST_APPLICATION_UID
-                    || callingAppId == targetPkgSetting.getAppId()) {
+            final int callingAppId = UserHandle.getAppId(callingUid);
+            final int targetAppId = targetPkgSetting.getAppId();
+            if (callingAppId < Process.FIRST_APPLICATION_UID || callingAppId == targetAppId) {
                 return false;
-            } else if (Process.isSdkSandboxUid(callingAppId)) {
-                final int targetAppId = targetPkgSetting.getAppId();
+            }
+            final Computer computer = (Computer) snapshot;
+            if ((isHiddenPackage(targetPkgSetting.getPackageName())
+                    || shouldHideByUserPolicy(callingSetting, targetPkgSetting.getPackageName(),
+                            targetPkgSetting.isSystem()))
+                    && !canAccessHiddenPackages(computer, callingUid, callingSetting)) {
+                return true;
+            }
+            if (targetAppId < Process.FIRST_APPLICATION_UID) {
+                return false;
+            }
+            if (Process.isSdkSandboxUid(callingAppId)) {
                 final int targetUid = UserHandle.getUid(userId, targetAppId);
                 // we only allow sdk sandbox processes access to forcequeryable packages or
                 // if the target app is the sandbox's client app
@@ -383,7 +612,7 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                     return false;
                 }
             } else {
-                if (!shouldFilterApplicationInternal((Computer) snapshot,
+                if (!shouldFilterApplicationInternal(computer,
                         callingUid, callingSetting, targetPkgSetting, userId)) {
                     return false;
                 }
@@ -455,7 +684,7 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
             if (DEBUG_TRACING) {
                 Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "callingSetting instanceof");
             }
-            final ArraySet<PackageStateInternal> callingSharedPkgSettings = new ArraySet<>();
+            final ArraySet<PackageStateInternal> callingSharedPkgSettings;
 
             if (callingSetting instanceof PackageStateInternal) {
                 final PackageStateInternal packageState = (PackageStateInternal) callingSetting;
@@ -464,13 +693,18 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                     final SharedUserApi sharedUserApi =
                             snapshot.getSharedUser(packageState.getSharedUserAppId());
                     if (sharedUserApi != null) {
+                        callingSharedPkgSettings = new ArraySet<>();
                         callingSharedPkgSettings.addAll(sharedUserApi.getPackageStates());
+                    } else {
+                        callingSharedPkgSettings = EMPTY_SHARED_PKG_SETTINGS;
                     }
                 } else {
                     callingPkgSetting = packageState;
+                    callingSharedPkgSettings = EMPTY_SHARED_PKG_SETTINGS;
                 }
             } else {
                 callingPkgSetting = null;
+                callingSharedPkgSettings = new ArraySet<>();
                 callingSharedPkgSettings.addAll(
                         ((SharedUserSetting) callingSetting).getPackageStates());
             }

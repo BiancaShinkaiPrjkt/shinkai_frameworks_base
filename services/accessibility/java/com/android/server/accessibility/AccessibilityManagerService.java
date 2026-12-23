@@ -143,6 +143,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.PermissionEnforcer;
 import android.os.PowerManager;
+import android.security.hideapplist.HideAppListPolicy;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -232,6 +233,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.AxSandboxService;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.settingslib.RestrictedLockUtils;
 
@@ -1632,6 +1634,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             final int resolvedUserId = mSecurityPolicy
                     .resolveCallingUserIdEnforcingPermissionsLocked(userId);
 
+            final int callingUid = Binder.getCallingUid();
+            String[] clientPackages = mPackageManager.getPackagesForUid(callingUid);
+            if (clientPackages != null && clientPackages.length > 0) {
+                if (AxSandboxService.get().isPackageSandboxed(clientPackages[0], resolvedUserId)) {
+                    return IntPair.of(0, 0);
+                }
+            }
+
             AccessibilityUserState userState = getUserStateLocked(resolvedUserId);
             // Support a process moving from the default device to a single virtual
             // device.
@@ -2111,11 +2121,44 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         for (int i = serviceInfos.size() - 1; i >= 0; i--) {
             final AccessibilityServiceInfo serviceInfo = serviceInfos.get(i);
             if (pm.filterAppAccess(serviceInfo.getComponentName().getPackageName(), callingUid,
-                    resolvedUserId)) {
+                    resolvedUserId)
+                    || shouldHideAccessibilityService(callingUid, serviceInfo)) {
                 serviceInfos.remove(i);
             }
         }
         return new ParceledListSlice<>(serviceInfos);
+    }
+
+    private boolean shouldHideAccessibilityService(int callingUid,
+            AccessibilityServiceInfo serviceInfo) {
+        if (!HideAppListPolicy.isEnabled() || serviceInfo == null) {
+            return false;
+        }
+        if (Binder.getCallingPid() == OWN_PROCESS_ID
+                || UserHandle.getAppId(callingUid) < Process.FIRST_APPLICATION_UID) {
+            return false;
+        }
+        final ServiceInfo si = serviceInfo.getResolveInfo() != null
+                ? serviceInfo.getResolveInfo().serviceInfo : null;
+        final String servicePkg = si != null ? si.packageName
+                : (serviceInfo.getComponentName() != null
+                        ? serviceInfo.getComponentName().getPackageName() : null);
+        final boolean isSystem = si != null && si.applicationInfo != null
+                && (si.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+        final String[] callerPkgs = mPackageManager != null
+                ? mPackageManager.getPackagesForUid(callingUid) : null;
+        if (callerPkgs == null) {
+            return false;
+        }
+        for (String callerPkg : callerPkgs) {
+            if (HideAppListPolicy.shouldHideAccessibility(callerPkg) && !isSystem) {
+                return true;
+            }
+            if (HideAppListPolicy.shouldHidePackage(callerPkg, servicePkg, isSystem)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -2128,6 +2171,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     "feedbackType=" + feedbackType + ";userId=" + userId);
         }
 
+        final List<AccessibilityServiceInfo> result;
         synchronized (mLock) {
             final int deviceId = mProxyManager.getFirstDeviceIdForUidLocked(
                     Binder.getCallingUid());
@@ -2150,16 +2194,27 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
             final List<AccessibilityServiceConnection> services = userState.mBoundServices;
             final int serviceCount = services.size();
-            final List<AccessibilityServiceInfo> result = new ArrayList<>(serviceCount);
+            result = new ArrayList<>(serviceCount);
             for (int i = 0; i < serviceCount; ++i) {
                 final AccessibilityServiceConnection service = services.get(i);
+                if (AxSandboxService.get().isPackageSandboxed(service.getComponentName().getPackageName(), userState.mUserId)) {
+                    continue;
+                }
                 if ((service.mFeedbackType & feedbackType) != 0
                         || feedbackType == AccessibilityServiceInfo.FEEDBACK_ALL_MASK) {
                     result.add(service.getServiceInfo());
                 }
             }
-            return result;
         }
+        if (HideAppListPolicy.isEnabled()) {
+            final int callingUid = Binder.getCallingUid();
+            for (int i = result.size() - 1; i >= 0; i--) {
+                if (shouldHideAccessibilityService(callingUid, result.get(i))) {
+                    result.remove(i);
+                }
+            }
+        }
+        return result;
     }
 
     @Override

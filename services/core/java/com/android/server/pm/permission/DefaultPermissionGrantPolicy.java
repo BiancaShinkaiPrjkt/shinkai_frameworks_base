@@ -644,6 +644,11 @@ final class DefaultPermissionGrantPolicy {
                 mContext.getPackageManager().getPermissionControllerPackageName(), userId,
                 NOTIFICATION_PERMISSIONS);
 
+        // SystemUI (for Screen Recorder front-camera selfie overlay)
+        grantSystemFixedPermissionsToSystemPackage(pm,
+                mContext.getString(com.android.internal.R.string.config_systemUi),
+                userId, CAMERA_PERMISSIONS);
+
         // Installer
         grantSystemFixedPermissionsToSystemPackage(pm,
                 ArrayUtils.firstOrNull(getKnownPackages(

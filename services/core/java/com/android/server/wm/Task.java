@@ -80,6 +80,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.TaskProto.TASK_FRAGMENT;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.TaskProto.TASK_NAME;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerChildProto.TASK;
+import static com.android.server.wm.ActivityRecord.shouldSkipSavingToXml;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
@@ -2391,6 +2392,7 @@ class Task extends TaskFragment {
 
         if (prevWindowingMode != getWindowingMode()) {
             taskDisplayArea.onRootTaskWindowingModeChanged(this);
+            AxSandboxService.get().onWindowingModeChanged(this, prevWindowingMode);
         }
 
         if (!isOrganized() && !getRequestedOverrideBounds().isEmpty() && mDisplayContent != null) {

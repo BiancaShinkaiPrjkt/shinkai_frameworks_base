@@ -6185,6 +6185,12 @@ public abstract class Context {
     public static final String BATTERY_SERVICE = "batterymanager";
 
     /**
+     * System service name for the PowerInsightService.
+     * @hide
+     */
+    public static final String POWER_INSIGHT_SERVICE = "power_insight";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.nfc.NfcManager} for using NFC.
      *
@@ -6317,6 +6323,11 @@ public abstract class Context {
      * @see android.app.AppOpsManager
      */
     public static final String APP_OPS_SERVICE = "appops";
+
+    /**
+     * @hide
+     */
+    public static final String AX_SANDBOX_SERVICE = "ax_sandbox";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link android.app.role.RoleManager}
@@ -7042,6 +7053,11 @@ public abstract class Context {
      * @see #getSystemService(String)
      */
     public static final String LOCALE_SERVICE = "locale";
+
+    /**
+     * @hide
+     */
+    public static final String APP_DATA_BACKUP_SERVICE = "app_data_backup";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link

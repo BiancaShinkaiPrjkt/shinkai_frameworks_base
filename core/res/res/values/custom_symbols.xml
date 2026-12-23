@@ -114,4 +114,45 @@
 
     <!-- Whether OverScroller reports flings to the "flingboost" service -->
     <java-symbol type="bool" name="config_flingBoost" id="0x0111f002" />
+
+    <!-- GameSpace -->
+    <java-symbol type="string" name="gamespace_new_game_added" />
+
+    <!-- Lock gesture -->
+    <java-symbol type="string" name="gesture_locked_warning" />
+
+    <!-- Launcher spoofing & bypass packages -->
+    <java-symbol type="array" name="config_launcherComponents" />
+    <java-symbol type="array" name="config_launcherPackages" />
+    <java-symbol type="array" name="config_fgsTypeValidationBypassPackages"/>
+    <java-symbol type="array" name="config_alarmManagerValidationBypassPackages"/>
+    <java-symbol type="array" name="config_broadcastReceiverValidationBypassPackages"/>
+
+    <!-- Netflix spoof model -->
+    <java-symbol type="string" name="config_movieVerifiedKey" />
+    <java-symbol type="drawable" name="ic_power_insight_notify" />
+    <java-symbol type="integer" name="config_powerInsightCurrentDivisor" />
+    <java-symbol type="string" name="power_insight_notif_active" />
+    <java-symbol type="string" name="power_insight_notif_idle" />
+    <java-symbol type="string" name="power_insight_notif_screen_on" />
+    <java-symbol type="string" name="power_insight_notif_screen_off" />
+    <java-symbol type="string" name="power_insight_notif_awake" />
+    <java-symbol type="string" name="power_insight_notif_deep_sleep" />
+    <java-symbol type="string" name="power_insight_notif_charging" />
+    <java-symbol type="string" name="power_insight_notif_discharging" />
+
+    <!-- TrickyStore keybox alerts -->
+    <java-symbol type="string" name="keybox_alerts_channel_name" />
+    <java-symbol type="string" name="keybox_alerts_channel_description" />
+    <java-symbol type="string" name="keybox_alert_revoked_title" />
+    <java-symbol type="string" name="keybox_alert_suspended_title" />
+    <java-symbol type="string" name="keybox_alert_reason_unknown" />
+    <java-symbol type="string" name="keybox_alert_revoked_text_official" />
+    <java-symbol type="string" name="keybox_alert_revoked_text_user" />
+    <java-symbol type="plurals" name="keybox_alert_expiry_title" />
+    <java-symbol type="string" name="keybox_alert_expiry_text_official" />
+    <java-symbol type="string" name="keybox_alert_expiry_text_user" />
+    <java-symbol type="string" name="keybox_alert_expired_title" />
+    <java-symbol type="string" name="keybox_alert_expired_text_official" />
+    <java-symbol type="string" name="keybox_alert_expired_text_user" />
 </resources>

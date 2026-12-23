@@ -437,6 +437,7 @@ constructor(
             statusOverlayHoverListenerFactory.createListener(systemIconsHoverContainer)
         hoverListenerDisposableHandle = hoverListener.start()
         systemIconsHoverContainer.setOnHoverListener(hoverListener)
+        updateColors()
     }
 
     override fun onViewDetached() {
