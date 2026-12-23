@@ -60,7 +60,7 @@ class ModernShadeCarrierGroupMobileView(context: Context, attrs: AttributeSet?) 
     private var pendingBgColor: Int? = null
 
     fun cleanUp() {
-        binding.dispose()
+        binding?.dispose()
     }
 
     /**

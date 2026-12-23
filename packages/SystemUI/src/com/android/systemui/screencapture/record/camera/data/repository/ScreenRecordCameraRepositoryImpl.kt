@@ -601,7 +601,7 @@ constructor(
                 val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
                 builder.addTarget(previewSurface)
                 builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
-                session.setRepeatingRequest(builder.build(), bgExecutor, object : CameraCaptureSession.CaptureCallback() {})
+                session.setSingleRepeatingRequest(builder.build(), bgExecutor, object : CameraCaptureSession.CaptureCallback() {})
                 true
             } catch (e: Exception) {
                 Slog.e(TAG, "Failed to start regular repeating preview", e)
