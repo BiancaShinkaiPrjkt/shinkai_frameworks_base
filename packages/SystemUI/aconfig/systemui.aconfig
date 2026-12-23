@@ -1,0 +1,2498 @@
+package: "com.android.systemui"
+container: "system"
+
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
+flag {
+    name: "allow_user_activity_on_keyguard"
+    namespace: "systemui"
+    description: "Allow user activity on keyguard to support mouse/keyboard wake on desktop."
+    bug: "515035355"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "alternate_bouncer_handler_thread"
+    namespace: "systemui"
+    description: "Moves the AlternateBouncer window to a separate thread. Previously, the AlternateBouncer window shared the main thread with the rest of System UI."
+    bug: "496179007"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "ambient_cue_plugin"
+    namespace: "ailabs"
+    description: "Enable plugin for ambient cue project"
+    bug: "439907833"
+}
+
+flag {
+    name: "animate_shade_ls_alpha"
+    namespace: "systemui"
+    description: "Add new NSSL animation event for shade->ls notification alpha."
+    bug: "507860461"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "animation_library_dynamic_target_resolution"
+    namespace: "systemui"
+    description: "Enabling new robust animation system for ensuring accurate transition to the optimal target. This allows launch and return animations to intelligently adapt to changes in the underlying UI (e.g., scrolling, rotation, new views)"
+    bug: "412899675"
+}
+
+flag {
+    name: "animation_library_override_dialog_background_opacity"
+    namespace: "systemui"
+    description: "Force full opacity for the scrim used during the launch and return of translucent dialogs."
+    bug: "501298626"
+}
+
+flag {
+    name: "animation_library_shared_container"
+    namespace: "systemui"
+    description: "New component to component animator within the same window or across different ones."
+    bug: "446829778"
+}
+
+flag {
+    name: "animation_library_shell_migration"
+    namespace: "systemui"
+    description: "Migrate from the old remote animation APIs to the new Shell RemoteTransition-based ones."
+    bug: "397180418"
+}
+
+flag {
+    name: "animation_library_spring_wobble"
+    namespace: "systemui"
+    description: "Add wobbly landing functionality to spring-based animations."
+    bug: "449677047"
+}
+
+flag {
+    name: "animation_library_stable_spring_pivot"
+    namespace: "systemui"
+    description: "Stabilizing the animation pivot and avoiding its update during spring animations so that dynamic end state updates do not cause coordinate jumps."
+    bug: "541072835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "aod_notif_icon_outline"
+    namespace: "systemui"
+    description: "Adds a hairline circle around the app icon for promoted notifications on AOD."
+    bug: "475234641"
+}
+
+flag {
+    name: "async_notification_launch_ipc"
+    namespace: "systemui"
+    description: "Makes StatusBarNotificationActivityStarter do binder transactions on background"
+    bug: "462728621"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "avalanche_replace_hun_when_critical"
+   namespace: "systemui"
+   description: "Fix for replacing a sticky HUN when a critical HUN posted"
+   bug: "403301297"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "battery_change_report_deduplication"
+    namespace: "systemui"
+    description: "Prevents triggering battery level updates if the calculated battery % hasn't changed."
+    bug: "507349938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "black_screen_on_scene_container_start_fix"
+    namespace: "systemui"
+    description: "Fix a brief black screen on scene container startup"
+    bug: "452871017"
+}
+
+flag {
+    name: "block_automatic_keyguard_autofocus"
+    namespace: "systemui"
+    description: "Prevents the Android framework from automatically focusing lockscreen views on screen wake or lock."
+    bug: "513098995"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "block_shade_on_lockscreen_during_provisioning"
+    namespace: "systemui"
+    description: "Block notification shade and QS expansion on the lockscreen during device provisioning."
+    bug: "495428815"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "blur_on_more_surfaces"
+    namespace: "systemui"
+    description: "Enable blur on more systemui surfaces (volume and power)"
+    bug: "496223564"
+}
+
+flag {
+    name: "bouncer_ime_transition_sync"
+    namespace: "systemui"
+    description: "Flows the IME keyboard y-translation and alpha in sync with the bouncer transition."
+    bug: "468211102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bouncer_transition_state_to_snapshotflow"
+    namespace: "systemui"
+    description: "In bouncer, use snapshotFlow instead of transitionStateFlow"
+    bug: "496580457"
+}
+
+flag {
+    name: "bouncer_ui_revamp"
+    namespace: "systemui"
+    description: "Updates to background (blur) for bouncer"
+    bug: "370555003"
+}
+
+flag {
+    name: "bouncer_ui_revamp_2"
+    namespace: "systemui"
+    description: "Updates to button animations and font changes for bouncer, bouncer_ui_revamp will cover only the blur changes."
+    bug: "376491880"
+}
+
+flag {
+    name: "brightness_dialog_not_focusable"
+    namespace: "systemui"
+    description: "Sets FLAG_NOT_FOCUSABLE on the brightness dialog to prevent stealing text input focus."
+    bug: "540841220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "brightness_slider_focus_state"
+    namespace: "systemui"
+    description: "enables new focus outline for the brightness slider when focused on with physical keyboard"
+    bug: "329244723"
+}
+
+flag {
+    name: "broadcast_dispatcher_custom_executor"
+    namespace: "systemui"
+    description: "Default BroadcastDispatcher to use a custom executor instead of main executor"
+    bug: "466355597"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "captions_toggle_in_volume_dialog_v1"
+    namespace: "systemui"
+    description: "Bring the captions toggle back to the volume rocker."
+    bug: "425471100"
+}
+
+flag {
+    name: "charging_ripple_dedicated_window_thread"
+    namespace: "systemui"
+    description: "Move charging ripple window add/remove operations to a dedicated thread"
+    bug: "505275270"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "check_desktop_mode_for_spacial_model_app_pushback"
+    namespace: "systemui"
+    description: "Checks desktop mode for disabling spacial model as opposed to just checking if the screen is large"
+    bug: "409529581"
+   metadata {
+        purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+   name: "classic_flags_multi_user"
+   namespace: "systemui"
+   description: "Make the classic feature flag loading multi user aware."
+   bug: "345443431"
+   metadata {
+        purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "clipboard_overlay_multiuser"
+    namespace: "systemui"
+    description: "Fix clipboard overlay for secondary users"
+    bug: "217922018"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "clock_modernization"
+    namespace: "systemui"
+    description: "Implement the status bar/shade header clock in the recommended architecture"
+    bug: "390204943"
+}
+
+flag {
+    name: "clock_modernization_shade_header"
+    namespace: "systemui"
+    description: "Implement the Shade Header Clock in Compose following the recommended architecture pattern"
+    bug: "418136738"
+    metadata {
+            purpose: PURPOSE_BUGFIX
+        }
+}
+
+flag {
+    name: "clock_stack_update"
+    namespace: "systemui"
+    description: "Use clock max size to determine if clock/date should be stacked or not"
+    bug: "428993607"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "communal_bouncer_do_not_modify_plugin_open"
+  namespace: "systemui"
+  description: "do not modify notification shade when handling bouncer expansion."
+  bug: "338252661"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "communal_floating_edit_menu"
+  namespace: "systemui"
+  description: "Fixes a accessibility bug with a floating menu when communal is in edit mode to reorder a widget, open widget settings and remove a widget"
+  bug: "431645179"
+}
+
+flag {
+  name: "communal_standalone_support"
+  namespace: "systemui"
+  description: "Support communal features without a dock"
+  bug: "352301247"
+}
+
+flag {
+    name: "communal_widget_population_optimization"
+    namespace: "systemui"
+    description: "Optimizes communal widget population by checking if the feature is enabled"
+    bug: "469741006"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "compose_bouncer"
+    namespace: "systemui"
+    description: "Use the new compose bouncer in SystemUI"
+    bug: "310005730"
+}
+
+flag {
+    name: "context_menu_action_chip_branding_update"
+    namespace: "ailabs"
+    description: "Update text classifier branding"
+    bug: "480794951"
+}
+
+flag {
+    name: "controls_unbind_after_inactivity"
+    namespace: "systemui"
+    description: "Unbind from the Controls Provider after 36h of inactivity. Also, do not keep a binding for panels."
+    bug: "395120995"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "controls_validate_preferred_packages"
+    namespace: "systemui"
+    description: "Validate packages in the preferred list for authorization and seeding"
+    bug: "477595114"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "decouple_view_controller_in_animlib"
+    namespace: "systemui"
+    description: "Decouple view and controller in AnimLib."
+    bug: "393241010"
+}
+
+flag {
+    name: "default_hun_expansion"
+    namespace: "systemui"
+    description: "Enable HUNs to appear in their expanded state by default."
+    bug: "456554989"
+}
+
+flag {
+    name: "delete_orphaned_screenshots_on_overwrite"
+    namespace: "systemui"
+    description: "Deletes untracked disk files when overwriting a screenshot to prevent MediaStore from creating numbered duplicates."
+    bug: "509190959"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "deprecate_alternate_bouncer_keyguard_state"
+    namespace: "systemui"
+    description: "Deprecates and removes KeyguardState.ALTERNATE_BOUNCER, replacing usages with AlternateBouncerInteractor.isVisible."
+    bug: "447164604"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "depth_controller_cleanup"
+    namespace: "systemui"
+    description: "Guards the cleanup of NotificationShadeDepthController and moving its logic to SceneTransitionBlurViewModel"
+    bug: "512245241"
+}
+
+flag {
+    name: "desktop_av_controls_beamforming"
+    namespace: "systemui"
+    description: "Enable beamforming in AV controls."
+    bug: "502779771"
+}
+
+flag {
+    name: "desktop_av_controls_icons"
+    namespace: "systemui"
+    description: "Guard the new app icons in AV controls behavior"
+    bug: "467631762"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_av_controls_popup"
+    namespace: "systemui"
+    description: "AV Popup on Large Screen"
+    bug: "394074417"
+}
+
+flag {
+    name: "desktop_av_controls_studio_mic_drill_in"
+    namespace: "systemui"
+    description: "Enable drill-in page for studio mic in AV controls."
+    bug: "502779771"
+}
+
+flag {
+    name: "desktop_effects_qs_tile"
+    namespace: "systemui"
+    description: "Enables the QS tile for desktop effects"
+    bug: "376797327"
+}
+
+flag {
+    name: "desktop_optimized_notification"
+    namespace: "systemui"
+    description: "Enables improved notification UX for Desktop."
+    bug: "456554989"
+}
+
+flag {
+    name: "desktop_status_bar_taps_close_all_apps"
+    namespace: "systemui"
+    description: "Close all apps when tapping the desktop status bar"
+    bug: "507974479"
+}
+
+flag {
+   name: "disable_contextual_tips_frequency_check"
+   description: "Disables frequency capping check for contextual tips."
+   namespace: "systemui"
+   bug: "322891421"
+}
+
+flag {
+   name: "disable_contextual_tips_ios_switcher_check"
+   description: "Disables iOS switcher check which guard the tips designed only for iOS switchers."
+   namespace: "systemui"
+   bug: "322891421"
+}
+
+flag {
+    name: "disable_dream_suppression_v2"
+    namespace: "systemui"
+    description: "Disable suppression of dream when device is in a vehicle."
+    bug: "529727030"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "disable_status_bar_focus_restoration"
+    namespace: "systemui"
+    description: "Disable default focus restoration for the status bar window."
+    bug: "516390099"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dismiss_action_does_not_run_cancel_action"
+    namespace: "systemui"
+    description: "Don't run the cancel action if the dismiss action is successfully run."
+    bug: "470853982"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "do_not_use_immediate_coroutine_dispatcher"
+    namespace: "systemui"
+    description: "Uses the Main coroutine dispatcher (not immediate) when enabled"
+    bug: "411091082"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "do_not_use_run_blocking"
+    namespace: "systemui"
+    description: "Gets rid of runBlocking usages wherever possible, across all of sysui."
+    bug: "423462317"
+}
+
+flag {
+    name: "double_tap_to_sleep"
+    namespace: "systemui"
+    description: "Enable Double Tap to Sleep"
+    bug: "385194612"
+}
+
+flag {
+    name: "dream_occlusion_refactor"
+    namespace: "systemui"
+    description: "Guard for refactoring dream obscured logic and adding timeout when occluded."
+    bug: "495727796"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_overlay_udf"
+    namespace: "systemui"
+    description: "Guard for refactoring dream overlay service to use UDF"
+    bug: "545120640"
+}
+
+flag {
+    name: "dream_overlay_updated_ui"
+    namespace: "systemui"
+    description: "Flag to enable updated UI for dream overlay"
+    bug: "368587927"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "dual_shade"
+    namespace: "systemui"
+    description: "Enables the Dual Shade (go/bc25-dual-shade-design)."
+    bug: "337259436"
+}
+
+flag {
+    name: "dual_shade_pinned_hun_fix"
+    namespace: "systemui"
+    description: "Fixes a bug where pinned HUNs disappear on Desktop lockscreen when QS is expanded."
+    bug: "453752420"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dynamic_hotspot_greyout"
+    namespace: "systemui"
+    description: "Grey out hotspot option on non-DBS devices without backbone connectivity."
+    bug: "521904013"
+}
+
+flag {
+    name: "edge_back_gesture_handler_thread"
+    namespace: "systemui"
+    description: "Moves the EdgeBackGestureHandler window, which is used for rendering the back "
+        "arrow, to a separate thread. Previously, the EdgeBackGestureHandler window would share "
+        "the main thread with the rest of System UI."
+    bug: "304583132"
+}
+
+flag {
+    name: "enable_ace_autofill_remote_app_renderer"
+    namespace: "ailabs"
+    description: "Enable ace autofill remote app renderer"
+    bug: "503843414"
+}
+
+flag {
+    name: "enable_ambient_cue_with_ime_visible"
+    namespace: "ailabs"
+    description: "Enables showing Cue Bar while IME is visible"
+    bug: "451865977"
+}
+
+flag {
+    name: "enable_compose_external_display_dialog"
+    namespace: "systemui"
+    description: "Use compose for the external display connection dialog"
+    bug: "488010592"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_contextual_tip_for_mute_volume"
+    namespace: "systemui"
+    description: "Enables the contextual tip for muting the volume."
+    bug: "337737048"
+}
+
+flag {
+    name: "enable_cue_bar_animated_icon"
+    namespace: "ailabs"
+    description: "Enable the animated icon in cue bar"
+    bug: "443197064"
+}
+
+flag {
+   name: "enable_desktop_calendar_overlay"
+   namespace: "systemui"
+   description: "Enables showing the calendar overlay from the desktop status bar's date/time chip."
+   bug: "505449425"
+}
+
+flag {
+   name: "enable_desktop_growth"
+   namespace: "systemui"
+   description: "Enables the growth framework for desktop."
+   bug: "416287338"
+}
+
+flag {
+    name: "enable_desktop_heads_up_appearance_controller"
+    namespace: "systemui"
+    description: "Enable DesktopHeadsUpAppearanceController to manage heads-up notifications on desktop."
+    bug: "525459600"
+}
+
+flag {
+    name: "enable_draft_message_app_function"
+    namespace: "ailabs"
+    description: "draft message app function"
+    bug: "498753188"
+}
+
+flag {
+    name: "enable_inset_focus_rings"
+    namespace: "systemui"
+    description: "Decides whether to enable inset focus rings in the global actions dialog."
+    bug: "484084632"
+    is_fixed_read_only: true
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "enable_layout_tracing"
+  namespace: "systemui"
+  description: "Enables detailed traversal slices during measure and layout in perfetto traces"
+  bug: "315274804"
+}
+
+flag {
+    name: "enable_lockscreen_blur"
+    namespace: "systemui"
+    description: "Enable blur on more lockscreen surfaces"
+    bug: "496224024"
+}
+
+flag {
+    name: "enable_material_focus_rings"
+    namespace: "systemui"
+    description: "Enable Material focus rings globally."
+    bug: "504987728"
+}
+
+flag {
+    name: "enable_minmode"
+    namespace: "systemui"
+    description: "Enables MinMode feature"
+    bug: "411746510"
+}
+
+flag {
+    name: "enable_note_hsum_dev_option_fix"
+    namespace: "note"
+    description: "Enables a fix to ensure notes developer option works for HSUM users."
+    bug: "462400157"
+}
+
+flag {
+    name: "enable_note_in_action_corner"
+    namespace: "note"
+    description: "Enables note as a selectable option in the action corner customization."
+    bug: "451913526"
+}
+
+flag {
+  name: "enable_note_qs_tile"
+  namespace: "note"
+  description: "Enables note qs tile which opens default notes role app"
+  bug: "451901620"
+}
+
+flag {
+    name: "enable_qs_tile_tooltips"
+    namespace: "systemui"
+    description: "Enables tooltips for QuickSettings tiles"
+    bug: "459961514"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_screenshot_listener"
+    namespace: "globalintl"
+    description: "Enables screenshot listener for screenshot generation"
+    bug: "521697948"
+}
+
+flag {
+    name: "enable_suggested_device_ui"
+    namespace: "systemui"
+    description: "Enables the UI for the suggested devices feature."
+    bug: "392942321"
+}
+
+flag {
+    name: "enable_underlay"
+    namespace: "ailabs"
+    description: "Enable the underlay additional layer"
+    bug: "403422950"
+}
+
+flag {
+  namespace: "systemui"
+  name: "enable_view_capture_tracing"
+  description: "Enables view capture tracing in System UI."
+  bug: "336521992"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "enabled_notes_lockscreen_consent_flow"
+    namespace: "note"
+    description: "Whether to show lock screen consent flow for notes lock screen entry points"
+    bug: "491809338"
+}
+
+flag {
+    name: "end_going_away_transition_on_lockscreen_shown"
+    namespace: "systemui"
+    description: "Explicitly ends the going away animation on setLockScreenShown(true)"
+    bug: "512813555"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enforce_value_animator_trace_name"
+    namespace: "systemui"
+    description: "Enforce that ValueAnimators in SystemUI have a trace name set before starting."
+    bug: "547819927"
+}
+
+flag {
+    name: "example_flag"
+    namespace: "systemui"
+    description: "An Example Flag"
+    bug: "292511372"
+}
+
+flag {
+  name: "expand_collapse_privacy_dialog"
+  namespace: "systemui"
+  description: "Add expand and collapse actions to accessibility, to allow announcement in TalkBack when state changes."
+  bug: "380161221"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "expand_qs_bypass_enabled"
+    namespace: "systemui"
+    description: "Allows QS to expand even if lock screen bypass is enabled"
+    bug: "444018109"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "expandable_force_modifier_implementation"
+    namespace: "systemui"
+    description: "Always use the Compose Expandable modifier implementation everywhere, independently of useModifierBasedImplementation"
+    bug: "428899288"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "expanded_audio_detailed_view"
+    namespace: "systemui"
+    description: "Enables the expanded audio detailed view and entry point."
+    bug: "374173773"
+}
+
+flag {
+    name: "expanded_privacy_indicators_on_large_screen"
+    namespace: "systemui"
+    description: "Larger privacy indicators on large screen"
+    bug: "381864715"
+}
+
+flag {
+    name: "extended_apps_shortcut_category"
+    namespace: "systemui"
+    description: "Allow users to add shortcuts to open apps that are not present in the apps category in shortcut helper by default"
+    bug: "394290928"
+}
+
+flag {
+    name: "extended_hun_timer_with_mouse"
+    namespace: "systemui"
+    description: "Extends the on-screen display duration for HUNs when a mouse is detected."
+    bug: "456554989"
+}
+
+flag {
+   namespace: "systemui"
+   name: "fetch_bookmarks_xml_keyboard_shortcuts"
+   description: "Fetches application launch keyboard shortcuts from system server rather than building a hardcoded list."
+   bug: "312452252"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "fix_collapsing_overshoot_timing"
+    namespace: "systemui"
+    description: "Fixes the timing of maxOvershoot calculation during collapsing animations."
+    bug: "452479381"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_expandable_color_recomposition"
+    namespace: "systemui"
+    description: "Fixes the recomposition of expandable controller when color is updated."
+    bug: "511037580"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_multi_display_auto_hide"
+    namespace: "systemui"
+    description: "Fix multiple auto hide issues on multi display enviroments."
+    bug: "514931838"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_nssl_blocking_qs"
+    namespace: "systemui"
+    description: "Fix NSSL blocks the touch event when the QS panel is expanded."
+    bug: "477421025"
+    metadata {
+       purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "flashlight_strength"
+   namespace: "systemui"
+   description: "Enable the flashlight strength feature in systemui, allowing QS flashlight tile to"
+       "open a dialog with a slider to adjust the flashlight strength level."
+   bug: "393389286"
+}
+
+flag {
+    name: "flexiglass_aosp_slice_view"
+    namespace: "systemui"
+    description: "Adds KeyguardSliceView to Flexiglass"
+    bug: "452320338"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "flexiglass_report_expensive_frames"
+  namespace: "systemui"
+  description: "Enable expensive frame reporting to renderer from Flexiglass"
+  bug: "500797108"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "focus_anything_on_bouncer_2"
+  namespace: "systemui"
+  description: "Enable focusing any focusable element on Bouncer"
+  bug: "487479783"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "fp_watchdog_move"
+  namespace: "systemui"
+  description: "Move fingerprint watchdog scheduling logic"
+  bug: "538475947"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "fullscreen_global_actions_lite"
+  namespace: "systemui"
+  description: "Make the global actions dialog fullscreen"
+  bug: "521993010"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "gate_unlocked_screen_off_on_control"
+  namespace: "systemui"
+  description: "Only start unlocked screen off animation if System UI is controlling screen off"
+  bug: "549040337"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "gesture_navigation_surface_optimization"
+  namespace: "systemui"
+  description: "Reduces the surface of the gesture navigation monitors to only the relevant areas"
+  bug: "466226558"
+}
+
+flag {
+  name: "glanceable_hub_allow_keyguard_when_dreaming"
+  namespace: "systemui"
+  description: "Allows users to exit dream to keyguard with glanceable hub enabled"
+  bug: "343505271"
+}
+
+flag {
+   name: "glanceable_hub_direct_edit_mode"
+   namespace: "systemui"
+   description: "Invokes edit mode directly from long press in glanceable hub"
+   bug: "382531177"
+}
+
+flag {
+  name: "glanceable_hub_v2"
+  namespace: "systemui"
+  description: "Gates the refreshed glanceable hub experience that also brings the glanceable hub to mobile phones"
+  bug: "375689917"
+}
+
+flag {
+    name: "global_actions_feedback_action"
+    namespace: "systemui"
+    description: "When enabled at build-time, the feedback global action will be available on "
+        "builds, provided a feedback handler application is installed."
+    bug: "449911065"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "global_actions_feedback_activity_screenshot"
+    namespace: "systemui"
+    description: "Gates launching feedback as an activity with passing screenshot URIs "
+        "instead of broadcast dispatch."
+    bug: "538465423"
+}
+
+flag {
+    name: "grouped_privacy_chip"
+    namespace: "systemui"
+    description: "New UI for privacy chips with grouped indicator and caret"
+    bug: "446923994"
+}
+
+flag {
+    name: "handle_boot_completed_on_separate_thread"
+    namespace: "systemui"
+    description: "Don't block LOCKED_BOOT_COMPLETED broadcast handling just because SysUI is busy on MT"
+    bug: "482256950"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "hardware_color_styles"
+    namespace: "systemui"
+    description: "Enables loading initial colors based ion hardware color"
+    bug: "347286986"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "headline_content_color"
+    namespace: "systemui"
+    description: "Uses themed color for the chip content."
+    bug: "517582646"
+}
+
+flag {
+    name: "headline_umo"
+    namespace: "systemui"
+    description: "Surfaces a chip in the headline associated with the active media session."
+    bug: "512827918"
+}
+
+flag {
+    name: "heads_up_notification_accessibility_hide"
+    namespace: "systemui"
+    description: "Enables a new accessibility action to hide a heads-up notification without dismissing it"
+    bug: "542807847"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "hide_ringer_button_in_single_volume_mode"
+   namespace: "systemui"
+   description: "When the device is in single volume mode, hide the ringer button because it doesn't work"
+   bug: "374870615"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "hsu_qs_changes"
+    namespace: "systemui"
+    description: "Overall changes on QuickSettings when current user is the Headless System User"
+    bug: "408066623"
+}
+
+flag {
+    name: "hsu_qs_disable_settings_icon_on_detail_panels"
+    namespace: "systemui"
+    description: "Disable Settings icon on detail panels when current user is the Headless System User"
+    bug: "498659993"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "hun_timer_pause_on_hover"
+    namespace: "systemui"
+    description: "Enables pausing the HUN dismissal timer when the mouse cursor is hovering over the notification"
+    bug: "456554989"
+}
+
+flag {
+    name: "inline_notification_settings_access"
+    namespace: "systemui"
+    description: "Enables inline notifications settings access."
+    bug: "456554989"
+}
+
+flag {
+    name: "internet_dialog_delegate_legacy_deprecation"
+    namespace: "systemui"
+    description: "Replacing InternetDialogDelegateLegacy by InternetDetailsContentManager."
+    bug: "467481923"
+}
+
+flag {
+    name: "keyboard_docking_indicator"
+    namespace: "systemui"
+    description: "Glow bar indicator reveals upon keyboard docking."
+    bug: "324600132"
+}
+
+flag {
+    name: "keyboard_touchpad_contextual_education"
+    namespace: "systemui"
+    description: "Allow showing education for physical keyboard and touchpad"
+    bug: "317496783"
+}
+
+flag {
+    name: "keyguard_remove_ime_focus"
+    namespace: "systemui"
+    description: "Keep the window flag FLAG_ALT_FOCUSABLE_IM while on keyguard and only change it when transitioning to bouncer."
+    bug: "422846629"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "keyguard_state_callback_startable_refactor"
+    namespace: "systemui"
+    description: "Consolidate IKeyguardStateCallback management exclusively into KeyguardStateCallbackStartable and retire KeyguardStateCallbackInteractor"
+    bug: "543848930"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "keyguard_transition_force_finish_on_screen_off"
+    namespace: "systemui"
+    description: "Forces KTF transitions to finish if the screen turns all the way off."
+    bug: "331636736"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "large_screen_qs_inline_power_menu"
+    namespace: "systemui"
+    description: "Enables an inline power menu for the QS Panel on large screens."
+    bug: "454094385"
+}
+
+flag {
+    name: "large_screen_record_markup"
+    namespace: "systemui"
+    description: "Enables the markup functionality for the screen recording on the large screens"
+    bug: "460772800"
+}
+
+flag {
+    name: "large_screen_region_recording"
+    namespace: "systemui"
+    description: "Enables the region recording option on large screen devices."
+    bug: "450918585"
+}
+
+flag {
+    name: "large_screen_screencapture_front_camera"
+    namespace: "systemui"
+    description: "Enables the front camera while screen recording and sharing."
+    bug: "461564264"
+}
+
+flag {
+    name: "large_screen_screencapture_show_clicks_and_keys"
+    namespace: "systemui"
+    description: "Enables showing clicks and keys while screen recording and sharing."
+    bug: "461565040"
+}
+
+flag {
+    name: "large_screen_screenshot_auto_copy"
+    namespace: "systemui"
+    description: "Enables automatic copying of screenshots to the clipboard"
+    bug: "489859376"
+}
+
+flag {
+    name: "large_screen_screenshot_save_location"
+    namespace: "systemui"
+    description: "Enables ability to specify a custom save location for screenshots within settings menu on large screen devices."
+    bug: "439894467"
+}
+
+flag {
+    name: "launch_default_notes_app_in_activity"
+    namespace: "note"
+    description: "Launches the default notes app in an activity in the desktop environment."
+    bug: "517050830"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "lazy_load_pin_shape_animations"
+    namespace: "systemui"
+    description: "Lazy load PIN bouncer shape animations"
+    bug: "519052043"
+}
+
+flag {
+    name: "lockscreen_blur_for_notifications"
+    namespace: "systemui"
+    description: "Enable lockscreen blur for notifications"
+    bug: "496207304"
+}
+
+flag {
+    name: "lockscreen_blur_throttling"
+    namespace: "systemui"
+    description: "Throttle blur fps on the lockscreen"
+    bug: "530345246"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "lockscreen_bundle_header_blur"
+    namespace: "systemui"
+    description: "Blur bundle headers on the lockscreen"
+    bug: "531785603"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "lockscreen_gone_visibility_race_fix"
+    namespace: "systemui"
+    description: "Fixes race condition where lockscreen visibility is prematurely set to false during Lockscreen -> Gone transition."
+    bug: "500699756"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "low_light_clock_dream"
+  namespace: "systemui"
+  description: "Enables low light clock dream experience on mobile phones"
+  bug: "378174125"
+}
+
+flag {
+  name: "low_light_sensor_while_screen_on"
+  namespace: "systemui"
+  description: "Enables low light sensor listener while screen is on and not dreaming"
+  bug: "467654358"
+  metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "media_compose_compressed_default_transition"
+    namespace: "systemui"
+    description: "Implement transition form compressed to default and vice versa"
+    bug: "467903946"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "media_compose_surface_effects"
+    namespace: "systemui"
+    description: "Add surface effects to the media composable"
+    bug: "360132530"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "media_compose_turbulence_noise"
+    namespace: "systemui"
+    description: "Add turbulence noise effect to the media composable"
+    bug: "519617638"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "media_controls_button_media3"
+  namespace: "systemui"
+  description: "Enable media action buttons updates using media3"
+  bug: "360196209"
+}
+
+flag {
+  name: "media_controls_button_media3_placement"
+  namespace: "systemui"
+  description: "Use media3 API for action button placement preferences"
+  bug: "360196209"
+}
+
+flag {
+  name: "media_controls_in_compose"
+  namespace: "systemui"
+  description: "Runs media controls in compose"
+  bug: "397989775"
+}
+
+flag {
+    name: "media_output_dialog_use_display_context"
+    namespace: "systemui"
+    description: "Use display context for media output dialog to support secondary screens."
+    bug: "506252880"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "media_output_dialog_volume_lockup_fix"
+    namespace: "systemui"
+    description: "Fix volume slider UI lock up by adding a timeout for volume updates"
+    bug: "529596952"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "media_projection_dialog_behind_lockscreen"
+   namespace: "systemui"
+   description: "Ensure MediaProjection Dialog appears behind the lockscreen"
+   bug: "351409536"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+   name: "modes_ui_dialog_paging"
+   namespace: "systemui"
+   description: "Add pagination to the Modes dialog in quick settings."
+   bug: "376450983"
+}
+
+flag {
+    name: "move_keyguard_going_away"
+    namespace: "systemui"
+    description: "Moves keyguard going away changes to WindowManagerLockscreenVisibilityManager."
+    bug: "542300254"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "msdl_feedback"
+  namespace: "systemui"
+  description: "Enables MSDL feedback in SysUI surfaces."
+  bug: "352600066"
+}
+
+flag {
+    name: "nesteddraggable_gesture_pickup"
+    namespace: "systemui"
+    description: "Gesture drag pick up in NestedDraggable"
+    bug: "487588670"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "nesteddraggable_touchpad_pan_drags"
+    namespace: "systemui"
+    description: "Touchpad Pan gestures are translated to one-finger drags in NestedDraggable"
+    bug: "481810980"
+}
+
+flag {
+    name: "new_screen_record_toolbar"
+    namespace: "systemui"
+    description: "Enables the new screen record flow."
+    bug: "427481098"
+}
+
+flag {
+    name: "new_screen_record_toolbar_markup"
+    namespace: "systemui"
+    description: "Enables the markup functionality in the new screen record"
+    bug: "427481098"
+}
+
+flag {
+    name: "new_volume_panel"
+    namespace: "systemui"
+    description: "Switches to the new volume panel (without Slices)."
+    bug: "202262476"
+}
+
+flag {
+   name: "non_touchscreen_devices_bypass_falsing"
+   namespace: "systemui"
+   description: "Allow non-touchscreen devices to bypass falsing"
+   bug: "319809270"
+}
+
+flag {
+    name: "notification_accessible_dismiss_button"
+    namespace: "accessibility"
+    description: "Allows the x dismiss button on notifications to show on TalkBack focus, allowing "
+        "the user to dismiss a notification with TalkBack."
+    bug: "450217574"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "notification_add_x_on_hover_to_dismiss"
+    namespace: "systemui"
+    description: "Adds an x to notifications which shows up on mouse hover, allowing the user to "
+        "dismiss a notification with mouse."
+    bug: "376297472"
+}
+
+flag {
+   name: "notification_ambient_suppression_after_inflation"
+   namespace: "systemui"
+   description: "Move the DND visual effects filter to the finalize stage of the pipeline when it is doze-dependent, but keep it in the pre-group stage when it is doze-independent."
+   bug: "373411431"
+   metadata {
+        purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "notification_avalanche_suppression"
+    namespace: "systemui"
+    description: "After notification avalanche floodgate event, suppress HUNs completely."
+    bug: "321089634"
+}
+
+flag {
+    name: "notification_background_tint_optimization"
+    namespace: "systemui"
+    description: "Re-enable the codepath that removed tinting of notifications when the"
+        " standard background color is desired.  This was the behavior before we discovered"
+        " a resources threading issue, which we worked around by tinting the notification"
+        " backgrounds."
+    bug: "294830092"
+}
+
+flag {
+   name: "notification_children_container_min_height"
+   namespace: "systemui"
+   description: "Enforce a minimum height for the NotificationChildrenContainer"
+   bug: "429118181"
+   metadata {
+        purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "notification_color_update_logger"
+    namespace: "systemui"
+    description: "Enabled debug logging and dumping of notification color updates."
+    bug: "294347738"
+}
+
+flag {
+    name: "notification_footer_background_tint_optimization"
+    namespace: "systemui"
+    description: "Remove duplicative tinting of notification footer buttons. This was the behavior"
+        " before we discovered a resources threading issue, which we worked around by applying the"
+        " same color as a tint to the background drawable of footer buttons."
+    bug: "294830092"
+}
+
+flag {
+    name: "notification_section_clear_button_hover_fix"
+    namespace: "systemui"
+    description: "Fixes the missing hover state on the notification section header clear all button by using a custom circular pill button."
+    bug: "519016381"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "notification_shade_blur"
+    namespace: "systemui"
+    description: "Enables the new blur effect on the Notification Shade."
+    bug: "370555223"
+}
+
+flag {
+    name: "notification_shade_ui_thread"
+    namespace: "systemui"
+    description: "Move the NotificationShade window to a new UI thread, which is separate from "
+        "the main thread."
+    bug: "374159657"
+}
+
+flag {
+    name: "notification_x_button_clip_fix"
+    namespace: "systemui"
+    description: "fix the clipped notification x button which shows when the group notification is "
+        "under mouse hover"
+    bug: "455839877"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "notifications_hide_on_display_switch"
+    namespace: "systemui"
+    description: "Temporary hides notifications when folding/unfolding to reduce unfold latency"
+    bug: "293824309"
+}
+
+flag {
+   name: "nssl_touch_dispatch_fix"
+   namespace: "systemui"
+   description: "Dispatch complete event streams from the NSSL to Compose to avoid corrupting Compose's touch tracking."
+   bug: "481223652"
+   metadata {
+        purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "ongoing_activity_chips_on_dream"
+    namespace: "systemui"
+    description: "Enables ongoing activity chips in dream status bar"
+    bug: "418243972"
+}
+
+flag {
+    name: "opaque_status_bar"
+    namespace: "systemui"
+    description: "Ensure the status bar applies an opaque background in specific contexts, such as the maximized window state"
+    bug: "479261500"
+}
+
+flag {
+   name: "override_suppress_overlay_condition"
+   namespace: "systemui"
+   description: "Allow override the conditions to suppress the clipboard overlay"
+   bug: "358473717"
+}
+
+flag {
+  name: "permission_helper_inline_ui_rich_ongoing"
+  namespace: "systemui"
+  description: "[RONs] Guards inline permission helper for demoting RONs [Inline version]"
+  bug: "379186372"
+}
+
+flag {
+   name: "pin_input_field_styled_focus_state"
+   namespace: "systemui"
+   description: "Enables styled focus states on pin input field if keyboard is connected"
+   bug: "316106516"
+}
+
+flag {
+    name: "power_menu_animate_blur_radius"
+    namespace: "systemui"
+    description: "Animate blur radius for power menu from shade"
+    bug: "508597119"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "privacy_indicator_oobe_hide"
+    namespace: "systemui"
+    description: "Hide the privacy indicator (VC panel) during OOBE setup flow."
+    bug: "494003584"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "pss_task_switcher"
+   namespace: "systemui"
+   description: "Enable the task switcher feature for partial screen sharing"
+   bug: "317208379"
+}
+
+flag {
+    name: "qr_code_scanner_intent_action"
+    namespace: "systemui"
+    description: "Adds an intent action to the intent used to launch the QR code scanner from the quick settings tile."
+    bug: "461701811"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "qs_camera_tile"
+   namespace: "systemui"
+   description: "Enables the Quick Settings Camera tile."
+   bug: "508318798"
+}
+
+flag {
+    name: "qs_cast_tile_filter_media_projection"
+    namespace: "systemui"
+    description: "Fix Cast Tile being enabled incorrectly on any MediaProjection session."
+    bug: "296461748"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_cast_tile_hsum_fix"
+    namespace: "systemui"
+    description: "Fix to make the cast tile work properly in headless system user mode."
+    bug: "455936312"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_cast_tile_skip_wifi_check"
+    namespace: "systemui"
+    description: "Skip the wifi check for the cast tile."
+    bug: "431024325"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_edit_mode_focus_fixes"
+    namespace: "systemui"
+    description: "Various fixes for the focus states of the quick settings edit mode"
+    bug: "481033294"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_edit_mode_hover_fixes"
+    namespace: "systemui"
+    description: "Various fixes for the hover states of the quick settings edit mode"
+    bug: "435626373"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_edit_mode_tooltip_hover_dismiss"
+    namespace: "systemui"
+    description: "Enables the hover exit dismissal for the QS edit mode button tooltip."
+    bug: "525149410"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_ime_tile"
+    namespace: "systemui"
+    description: "Enables the Quick Settings IME tile."
+    bug: "494394616"
+}
+
+flag {
+    name: "qs_immediate_mouse_drag"
+    namespace: "systemui"
+    description: "Enables immediate click-and-drag for QS EditTiles when using a mouse, bypassing the 500ms long-press protective timeout."
+    bug: "368361871"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_intercept_mouse_clicks"
+    namespace: "systemui"
+    description: "Intercepts all mouse clicks (left and right) on Quick Settings tiles to apply custom behavior"
+    bug: "501386417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_layout_mode"
+    namespace: "systemui"
+    description: "Adds a layout page to QS Edit mode to reorder QS Components"
+    bug: "485262315"
+}
+
+flag {
+   name: "qs_new_tiles"
+   namespace: "systemui"
+   description: "Use the new tiles in the Quick Settings. Should have no behavior changes."
+   bug: "311147395"
+}
+
+flag {
+   name: "qs_new_tiles_future"
+   namespace: "systemui"
+   description: "Use the new tiles in the Quick Settings that are still under development. This flag will not be used to gate release but to prevent tiles under development from reaching teamfood."
+   bug: "311147395"
+}
+
+flag {
+   name: "qs_security_dialog_use_themed_context"
+   namespace: "systemui"
+   description: "Use a properly themed context for the security dialog"
+   bug: "473037914"
+   metadata {
+     purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "qs_sizes_in_tile_request_dialog"
+    namespace: "systemui"
+    description: "Allows for selecting a tile's size in the tile request dialog."
+    bug: "445464782"
+}
+
+flag {
+    name: "qs_split_internet_tile_rw"
+    namespace: "systemui"
+    description: "Splits the Internet tile into Wifi (with internet info) + Mobile Data. Read/write"
+    bug: "201143076"
+}
+
+flag {
+    name: "qs_split_internet_tile_suppression"
+    namespace: "systemui"
+    description: "Suppresses the split from qs_split_internet_tile_rw reverting to the internet tile. We are changing the upgrade logic and will use this flag to ramp internal users up and down to test it."
+    bug: "490473248"
+}
+
+flag {
+    name: "qs_tile_detailed_view"
+    namespace: "systemui"
+    description: "Enables the tile detailed view UI."
+    bug: "374173773"
+}
+
+flag {
+    name: "qs_tiles_accessibility_improvements"
+    namespace: "systemui"
+    description: "Address accessibility mismatches on tiles, by correctly using state description and roles"
+    bug: "508070531"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_tiles_reveal_animation"
+    namespace: "systemui"
+    description: "Enables a new reveal animation for Quick Settings tiles."
+    bug: "435138055"
+}
+
+flag {
+    name: "qs_tiles_reveal_animation_single_shade"
+    namespace: "systemui"
+    description: "Enables a new single shade reveal animation for Quick Settings tiles."
+    bug: "498887163"
+}
+
+flag {
+    name: "qs_toolbar_tweaks"
+    namespace: "systemui"
+    description: "Shortens text timeout and adds a tooltip for security section of the qs toolbar"
+    bug: "474428379"
+}
+
+flag {
+    name: "qs_wifi_commercial_networking"
+    namespace: "systemui"
+    description: "Flag for Commercial Networking Wifi changes in Quick Settings"
+    bug: "532676615"
+}
+
+flag {
+    name: "qs_wifi_config"
+    namespace: "systemui"
+    description: "Obsolete, use qs_wifi_multiuser instead"
+    bug: "402214828"
+}
+
+flag {
+    name: "qs_wifi_multiuser"
+    namespace: "systemui"
+    description: "Enables the multi-user WiFi configuration UI in Interent detailed tiles. This flag depends on qs_tile_detailed_view flag"
+    bug: "402214828"
+}
+
+flag {
+    name: "remove_nearby_share_tile_animation"
+    namespace: "systemui"
+    description: "Removing Activity Transition animation for nearby share tile as Activity's view is a bottomsheet"
+    bug: "415738157"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "rest_to_unlock"
+   namespace: "systemui"
+   description: "Require prolonged touch for fingerprint authentication"
+   bug: "303672286"
+}
+
+flag {
+   name: "restart_dream_on_unocclude"
+   namespace: "systemui"
+   description: "re-enters dreaming upon unocclude when dreaming when originally occluding"
+   bug: "338051457"
+   metadata {
+     purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+   name: "revamped_bouncer_messages"
+   namespace: "systemui"
+   description: "Change the bouncer message to be a 2-line more descriptive message"
+   bug: "236891644"
+}
+
+flag {
+    name: "rich_aod_media"
+    namespace: "pixel_display"
+    description: "Enables Rich AOD media"
+    bug: "448453632"
+}
+
+flag {
+   name: "run_fingerprint_detect_on_dismissible_keyguard"
+   namespace: "systemui"
+   description: "Run fingerprint detect instead of authenticate if the keyguard is dismissible."
+   bug: "311145851"
+}
+
+flag {
+    name: "scene_bounds_update_on_config_change"
+    namespace: "systemui"
+    description: "Update root view bounds on configuration change regardless of window visibility."
+    bug: "521735014"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "scene_container"
+    namespace: "systemui"
+    description: "Enables the scene container framework go/flexiglass."
+    bug: "283121968"
+}
+
+flag {
+    name: "scene_filter_multiple_touch_streams"
+    namespace: "systemui"
+    description: "Filter out broken touch streams delivered to SystemUI window during gesture handoff from Launcher."
+    bug: "496512353"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "screen_reactions"
+    namespace: "systemui"
+    description: "Enables the new screen recording UX"
+    bug: "410901215"
+}
+
+flag {
+    name: "screen_reactions_extension_green_screen"
+    namespace: "systemui"
+    description: "Switches to camera extensions for green screen selfie"
+    bug: "528993562"
+}
+
+flag {
+    name: "screen_reactions_new_edu"
+    namespace: "systemui"
+    description: "Enables new screen reactions EDU and color picker"
+    bug: "517442033"
+}
+
+flag {
+    name: "screen_recording_mic_track"
+    namespace: "systemui"
+    description: "Enables separate microphone track in screen recordings"
+    bug: "530780730"
+}
+
+flag {
+    name: "screenshot_dismissal_spring"
+    namespace: "systemui"
+    description: "Use a spring animator for screenshot dismissal, fade out after const distance"
+    bug: "412986001"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "screenshot_exclude_layers"
+    namespace: "systemui"
+    description: "Exclude undesired layers from subsequent screenshots"
+    bug: "479721598"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "screenshot_multidisplay_focus_change"
+    namespace: "systemui"
+    description: "Only capture a single display when screenshotting"
+    bug: "362720389"
+}
+
+flag {
+    name: "screenshot_remove_nonforced_sound"
+    namespace: "systemui"
+    description: "Only play screenshot shutter sound when forced"
+    bug: "457718566"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "screenshot_scroll_capture_timeout"
+    namespace: "systemui"
+    description: "Time out scroll capture if no response"
+    bug: "503438141"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "scroll_shade_on_bottom_notif_expand"
+    namespace: "systemui"
+    description: "Enables scrolling the shade/stack when expanding the bottom-most notification."
+    bug: "492154283"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "scroll_to_top_feature"
+    namespace: "systemui"
+    description: "Enables the scroll to top feature when tapping the status bar"
+    bug: "467959711"
+}
+
+flag {
+  name: "secondary_user_widget_host"
+  namespace: "systemui"
+  description: "Host communal widgets in the current secondary user on HSUM."
+  bug: "373874416"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "shade_displays_mirror_display_multi_user"
+    namespace: "systemui"
+    description: "Gates multi-user mirroring support in ShadeDisplaysRepository to fix the black screen issue on the external display when mirror mode is enabled while a popup/shade is open."
+    bug: "521491627"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "shade_header_clock_in_layout"
+    namespace: "systemui"
+    description: "Put Shade Header Clock in Layout instead of Box to directly handle measurement and placing"
+    bug: "466221928"
+    metadata {
+            purpose: PURPOSE_BUGFIX
+        }
+}
+
+flag {
+  name: "shade_qsvisible_logic"
+  namespace: "systemui"
+  description: "Changes the way that QS visibility is calculated"
+  bug: "412476562"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "share_screen_privacy_indicator"
+    namespace: "systemui"
+    description: "Consolidate the share screen privacy indicator into the VC panel."
+    bug: "462280666"
+}
+
+flag {
+    name: "shortcut_helper_dialog"
+    namespace: "systemui"
+    description: "Show keyboard shortcut helper in a dialog instead of a bottom sheet"
+    bug: "488399473"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "shortcut_helper_key_glyph"
+    namespace: "systemui"
+    description: "Allow showing key glyph in shortcut helper"
+    bug: "353902478"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "show_clipboard_indication"
+   namespace: "systemui"
+   description: "Show indication text under the clipboard overlay when copied something"
+   bug: "361199935"
+}
+
+flag {
+  name: "show_icon_in_empty_shade"
+  namespace: "systemui"
+  description: "Show a representative icon when there are no notifications in the shade."
+  bug: "388472403"
+}
+
+flag {
+    name: "small_screen_screencapture_share"
+    namespace: "systemui"
+    description: "Enables the new screen share UI in the small screen screen capture feature."
+    bug: "493648658"
+}
+
+flag {
+   name: "smartspace_relocate_to_bottom"
+   namespace: "systemui"
+   description: "Relocate Smartspace to bottom of the Lock Screen"
+   bug: "316212788"
+}
+
+flag {
+    name: "spatial_model_pushback_in_shader"
+    namespace: "systemui"
+    description: "Change implementation of the depth push scaling effect on apps to use a fullscreen shader"
+    bug: "391463550"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "standalone_fingerprint_lock_screen_ux_fix"
+    namespace: "systemui"
+    description: "Fix standalone fingerprint sensor lock screen UX"
+    bug: "481645959"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "start_on_gone_scene_if_no_lockscreen"
+    namespace: "systemui"
+    description: "Start on the Gone scene if the current user has no lockscreen"
+    bug: "495877718"
+}
+
+flag {
+    name: "status_bar_always_use_region_sampling"
+    namespace: "systemui"
+    description: "Have the status bar *always* use region sampling to calculate icon contrast"
+    bug: "365120736"
+}
+
+flag {
+    name: "status_bar_assistant_icon"
+    namespace: "systemui"
+    description: "Feature flag for the assistant icon in desktop status bar"
+    bug: "440281094"
+}
+
+flag {
+    name: "status_bar_chip_to_hun_animation"
+    namespace: "systemui"
+    description: "Implement a bespoke tap-chip-to-show-HUN animation for SB notification chips"
+    bug: "393369891"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "status_bar_chips_return_animations"
+    namespace: "systemui"
+    description: "Enables return animations for status bar chips"
+    bug: "202516970"
+}
+
+flag {
+    name: "status_bar_event_forwarding_modernization"
+    namespace: "systemui"
+    description: "Forward touch/click events directly from compose instead of relying on the "
+        " PhoneStatusBarView. "
+    bug: "450582765"
+}
+
+flag {
+    name: "status_bar_for_desktop"
+    namespace: "systemui"
+    description: "Feature flag for the new desktop status bar"
+    bug: "433589833"
+}
+
+flag {
+    name: "status_bar_ime_chip"
+    namespace: "systemui"
+    description: "Feature flag for the ime chip in desktop status bar"
+    bug: "443854916"
+}
+
+flag {
+    name: "status_bar_is_battery_chip_controlled_by_config"
+    namespace: "systemui"
+    description: "Guard the battery chip in status bar with a resource config"
+    bug: "500266338"
+}
+
+flag {
+    name: "status_bar_is_connected_display_chip_controlled_by_config"
+    namespace: "systemui"
+    description: "Enable config to control the connected display chip"
+    bug: "400404040"
+}
+
+flag {
+   name: "status_bar_long_press_gesture_detector_per_display"
+   namespace: "systemui"
+   description: "Makes StatusBarLongPressGestureDetector per-display"
+   bug: "383125226"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "status_bar_mobile_icon_kairos"
+    namespace: "systemui"
+    description: "Refactors the mobile connection icon in the status bar to use the Kairos library"
+    bug: "383172066"
+}
+
+flag {
+    name: "status_bar_move_date_time_to_far_right"
+    namespace: "systemui"
+    description: "Move date/time view in DesktopStatusBar to the far right corner."
+    bug: "399966089"
+}
+
+flag {
+  name: "status_bar_notification_icons_in_compose"
+  namespace: "systemui"
+  description: "Use compose for displaying icons in the status bar notification icon area"
+  bug: "522321283"
+}
+
+flag {
+    name: "status_bar_popup_chips"
+    namespace: "systemui"
+    description: "Show rich ongoing processes as chips in the status bar"
+    bug: "372964148"
+}
+
+flag {
+    name: "status_bar_root_modernization"
+    namespace: "systemui"
+    description: "Feature flag for replacing the status bar fragment with a compose root"
+    bug: "364360986"
+}
+
+flag {
+    name: "status_bar_screen_decor_touch_handling_fix"
+    namespace: "systemui"
+    description: "Re-enable touch capture for ScreenDecorations so that privacy dot views can "
+        "be announced by accessibility."
+    bug: "423676187"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "status_bar_show_icons_in_secure_camera"
+    namespace: "systemui"
+    description: "Show status bar icons in secure camera if user swipes down from top of screen"
+    bug: "435653753"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "status_bar_system_status_icons_in_compose"
+  namespace: "systemui"
+  description: "Use compose for displaying icons in the status bar system status area"
+  bug: "406922954"
+}
+
+flag {
+    name: "status_bar_ui_thread"
+    namespace: "systemui"
+    description: "Move the StatusBar window to a new UI thread, which is separate from the main "
+        "thread."
+    bug: "374159193"
+}
+
+flag {
+    name: "status_icons_in_compose_refresh"
+    namespace: "systemui"
+    description: "Build time flag for status icons in compose refresh"
+    bug: "391605373"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "stl_fling_animation_consume_overshoot"
+    namespace: "systemui"
+    description: "Animates the fling including overshoot in NestedDraggable, instead of delegating"
+        " to nested scroll containers. Workaround for b/469714374"
+    bug: "470340805"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "stl_fling_delegate_use_target_content"
+    namespace: "systemui"
+    description: "Use the commited target content as a signal to select the overscroll delegate"
+    bug: "457159797"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "stl_fling_dynamic_spring"
+    namespace: "systemui"
+    description: "When flinging to the end of a scene, use dynamically computed spring parameters "
+        "in lieu of the binary switch between decay animation and predefined spring parameters."
+    bug: "501331185"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "stl_no_transition_read_during_element_composition"
+    namespace: "systemui"
+    description: "Make STL elements *not* read the current transition during composition"
+    bug: "496587630"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "stl_remove_canceled_transition_filtration"
+    namespace: "systemui"
+    description: "Removing unneeded STL filtering for canceled transitions"
+    bug: "490383200"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "stl_user_action_gesture"
+    namespace: "systemui"
+    description: "Enables internal support for the UserActionGesture interface in STL"
+    bug: "419520966"
+}
+
+flag {
+    name: "strong_auth_required_after_sign_out_message_fix"
+    namespace: "systemui"
+    description: "Fix Bouncer message when strong auth is required after sign out"
+    bug: "478831458"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "supervision_lockscreen_scene"
+    namespace: "systemui"
+    description: "Enables the Supervision scene between lockscreen and gone when device supervision is active."
+    bug: "529890580"
+}
+
+flag {
+    name: "sync_note_lockscreen_shortcut_with_app_selection"
+    namespace: "note"
+    description: "Refresh note task shortcut availability when default note app selection changes."
+    bug: "491809338"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "sysui_teamfood"
+    namespace: "systemui"
+    description: "Enables all the sysui classic flags that are marked as being in teamfood"
+    bug: "302578396"
+}
+
+flag {
+   name: "theme_overlay_controller_wakefulness_deprecation"
+   namespace: "systemui"
+   description: "Replacing WakefulnessLifecycle by KeyguardTransitionInteractor in "
+        "ThemOverlayController to mitigate flickering when locking the device"
+   bug: "308676488"
+}
+
+flag {
+    name: "touchpad_gesture_tutorial_bug_fixes"
+    namespace: "systemui"
+    description: "Fixes the touchpad gesture tutorial to ensure the latest gesture and "
+            "animation changes are aligned with the touchpad tutorial"
+    bug: "456784841"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "touchpad_gesture_tutorial_updates"
+    namespace: "systemui"
+    description: "Updates the touchpad gesture tutorial to reflect the latest gesture and "
+            "animation changes"
+    bug: "456784841"
+}
+
+flag {
+    name: "transition_to_bouncer_while_switching_users"
+    namespace: "systemui"
+    description: "Always dismiss keyguard while switching users and await transition to bouncer"
+    bug: "433921220"
+}
+
+flag {
+    name: "udfps_dedicated_window_thread"
+    namespace: "systemui"
+    description: "Move UDFPS window add/remove operations to a dedicated thread"
+    bug: "505275270"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "ui_dispatcher_for_sysui_lifecycle"
+    namespace: "systemui"
+    description: "Forces the use of AndroidUiDispatcher for all coroutines tied to the UI lifecycle, replacing hardcoded Dispatchers.Main and Dispatchers.Main.immediate usages."
+    bug: "505277472"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "unified_shade_dimensions"
+    namespace: "systemui"
+    description: "Enables the unified shade placement and dimensions code in SceneContainer"
+    bug: "519611921"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "updated_media_chip"
+    namespace: "systemui"
+    description: "Enables the new styling and layout updates for the status bar media control chip"
+    bug: "510360637"
+}
+
+flag {
+  name: "upright_charging_dreams_setup"
+  namespace: "systemui"
+  description: "Trigger a setup component based on the first time the user is upright + charging"
+  bug: "473859719"
+}
+
+flag {
+  name: "use_android_ui_dispatcher"
+  namespace: "systemui"
+  description: "Use compose's AndroidUiDispatcher as default"
+  bug: "460414443"
+}
+
+flag {
+    name: "use_multisensory_manager_feedback"
+    namespace: "systemui"
+    description: "Use the multisensory manager service for multisensory feedback"
+    bug: "522348502"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_on_device_entered_flow"
+    namespace: "systemui"
+    description: "Use the event-based onDeviceEntered flow to e.g. play the unlock sound"
+    bug: "511087496"
+}
+
+flag {
+    name: "visual_stability_use_stack_expansion_flow"
+    namespace: "systemui"
+    description: "Use isStackExpanded flow from NotificationStackAppearanceInteractor for visual stability instead of keyguard transition flows."
+    bug: "517788522"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "volume_dialog_horizontal_no_buttons"
+   namespace: "systemui"
+   description: "Correct sizing and padding when the volume dialog has no buttons"
+   bug: "494251776"
+   metadata {
+       purpose: PURPOSE_BUGFIX
+   }
+}
+
+flag {
+    name: "wakefulness_events_shared_flow"
+    namespace: "systemui"
+    description: "Add/use wakefulnessEvents SharedFlow in PowerInteractor"
+    bug: "489790572"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "wakefulness_for_animations"
+    namespace: "systemui"
+    description: "Changes the signal used for animation wakefulness on keyguard"
+    bug: "445366741"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "wireless_connected_displays"
+    namespace: "systemui"
+    description: "Feature to use wireless displays as desktop mode extensions."
+    bug: "481985012"
+}
+
+# go/keep-sorted end

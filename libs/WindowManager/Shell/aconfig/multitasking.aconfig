@@ -1,0 +1,644 @@
+# proto-file: build/make/tools/aconfig/aconfig_protos/protos/aconfig.proto
+# proto-message: flag_declarations
+# Project link: http://gantry/projects/android_platform_multitasking
+
+package: "com.android.wm.shell"
+container: "system"
+
+flag {
+    name: "enable_pip2"
+    namespace: "multitasking"
+    description: "Enables the new implementation of PiP (PiP2)"
+    bug: "311462191"
+}
+
+flag {
+    name: "enable_pip2_on_tv"
+    namespace: "multitasking"
+    description: "Enables the new implementation of PiP (PiP2) on TV"
+    bug: "403347147"
+}
+
+flag {
+    name: "enable_new_bubble_animations"
+    namespace: "multitasking"
+    description: "Enables new animations for expand and collapse for bubbles"
+    bug: "311450609"
+}
+
+flag {
+    name: "enable_bubble_transition_planner"
+    namespace: "multitasking"
+    description: "Enables bubble planners to handle bubble transitions"
+    bug: "473881387"
+}
+
+flag {
+    name: "enable_optional_bubble_overflow"
+    namespace: "multitasking"
+    description: "Hides the bubble overflow if there aren't any overflowed bubbles"
+    bug: "334175587"
+}
+
+flag {
+    name: "enable_bubble_stashing"
+    namespace: "multitasking"
+    description: "Allow the floating bubble stack to stash on the edge of the screen"
+    bug: "341361249"
+}
+
+flag {
+    name: "enable_tiny_taskbar"
+    namespace: "multitasking"
+    description: "Enables Taskbar on phones"
+    bug: "341784466"
+}
+
+flag {
+    name: "enable_bubble_anything"
+    namespace: "multitasking"
+    description: "Enable UI affordances to put other content into a bubble"
+    bug: "342245211"
+}
+
+flag {
+    name: "enable_taskbar_on_phones"
+    namespace: "multitasking"
+    description: "Enables taskbar on phones"
+    bug: "348007377"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_shell_top_task_tracking"
+    namespace: "multitasking"
+    description: "Enables tracking top tasks from the shell"
+    bug: "346588978"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "enable_bubble_to_fullscreen"
+   namespace: "multitasking"
+   description: "Enable an option to move bubbles to fullscreen"
+   bug: "363326492"
+}
+
+flag {
+    name: "enable_bubble_bar_on_phones"
+    namespace: "multitasking"
+    description: "Try out bubble bar on phones"
+    bug: "394869612"
+}
+
+flag {
+    name: "enable_shell_hierarchy"
+    namespace: "multitasking"
+    description: "Shell hierarchy infrastructure only"
+    bug: "463244845"
+}
+
+flag {
+    name: "enable_shell_modes"
+    namespace: "multitasking"
+    description: "Shell hierarchy and modes infrastructure"
+    bug: "463244845"
+}
+
+flag {
+    name: "enable_gsf"
+    namespace: "multitasking"
+    description: "Applies GSF font styles to multitasking."
+    bug: "400534660"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_magnetic_split_divider"
+    namespace: "multitasking"
+    description: "Makes the split divider snap 'magnetically' to available snap points during drag"
+    bug: "383631946"
+}
+
+flag {
+    name: "fix_split_screen_divider_visibility_state_computation"
+    namespace: "multitasking"
+    description: "Introduce a notion of different split-screen divider hiding reasons so that "
+                 "overlapping requests to temporarily disable the divider are correctly handled."
+    bug: "544611320"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_pip_box_shadows_v2"
+    namespace: "multitasking"
+    description: "Enables box shadows for PiP"
+    bug: "367464660"
+}
+
+flag {
+     name: "enable_2x1_split"
+     namespace: "multitasking"
+     description: "Enables the 2x1 split implementation"
+     bug: "439992109"
+}
+
+flag {
+    name: "bug_dont_remove_task_bubble"
+    namespace: "multitasking"
+    description: "Fixes a bug where tasks are being destroyed when a bubble is overflowed."
+    bug: "427302529"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "add_one_off_handler_leashes"
+    namespace: "multitasking"
+    description: "Add one-off leashes to non-Shell handlers (Remote, Recents, etc.) when starting or taking over an animation."
+    bug: "403529740"
+}
+
+flag {
+    name: "resolve_trampoline_destination_packages"
+    namespace: "multitasking"
+    description: "Fixes a bug where resolving package name for task trampoline."
+    bug: "370653710"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_mark_task_as_trimmable"
+    namespace: "multitasking"
+    description: "Fixes a bug where tasks were not marked as trimmable when removed from a bubble"
+    bug: "474169292"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "disable_bubble_anything_desktop_windowing"
+    namespace: "multitasking"
+    description: "Disable Bubble Anything on large screen devices that are eligible for Desktop Windowing."
+    bug: "469240263"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "launch_bubble_on_main_display"
+    namespace: "multitasking"
+    description: "Ensure bubble task is created on the main display if triggered from a connected display."
+    bug: "457889029"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubble_pinning"
+    namespace: "multitasking"
+    description: "Enables pinning bubbles on laptops and tablets"
+    bug: "493912543"
+}
+
+flag {
+    name: "enable_bubble_pin_over_task_reorganization"
+    namespace: "multitasking"
+    description: "Keep bubble expanded when a new task is launched or an existing task is brought to the foreground."
+    bug: "503240504"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "no_bubble_scrim"
+    namespace: "multitasking"
+    description: "Remove the scrim when the bubble is expanded."
+    bug: "502281487"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubble_swipe_down_to_collapse"
+    namespace: "multitasking"
+    description: "Enables swipe down gesture on bubble bar expanded view to collapse it, and delays drag until threshold is met."
+    bug: "371210640"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_pip_with_bubble_transition"
+    namespace: "multitasking"
+    description: "Fixes PiP bounds change transition when mixed with bubble changes"
+    bug: "503240052"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "consolidate_split_keyboard_shortcut_controllers"
+    namespace: "multitasking"
+    description: "Consolidate split desktop keyboard shortcuts handling on shell and launcher side"
+    bug: "438790317"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_bar_overlap_with_gemini_floaty"
+    namespace: "multitasking"
+    description: "Fixes a bug where bubble bar overlaps with the gemini floaty"
+    bug: "433180143"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_notification_showing_in_lock_screen"
+    namespace: "multitasking"
+    description: "Fixes a bug where bubble notification persist on lock screen"
+    bug: "466186520"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_bar_stashing_with_hardware_keyboard"
+    namespace: "multitasking"
+    description: "Fixes a bug where bubble bar stashes incorrectly when a hardware keyboard is connected"
+    bug: "461660471"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubbled_task_height"
+    namespace: "multitasking"
+    description: "Fixes bubbled task being short after device is folded"
+    bug: "487855787"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bubbles_fix_issues_with_repeated_fold_unfold"
+    namespace: "multitasking"
+    description: "Fixes bubble issues when transitioning between modes due to repeated folding and unfolding"
+    bug: "450107220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubbles_stack_visible_in_immersive"
+    namespace: "multitasking"
+    description: "Fixes a bug where the floating stack is visible in immersive mode"
+    bug: "494514819"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_insets_when_invisible"
+    namespace: "multitasking"
+    description: "Fixes a bug where bubbles would still be in the insets even when invisible"
+    bug: "494114931"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubble_task_bounds_update"
+    namespace: "multitasking"
+    description: "Fixes child task bounds not updating correctly when TaskView resizes for app bubbles"
+    bug: "520293657"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_bar_visibility_update_dropped"
+    namespace: "multitasking"
+    description: "Fixes bubble bar visibility update being dropped when animations are interrupted"
+    bug: "474032293"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_pip_to_bubble_relaunch"
+    namespace: "multitasking"
+    description: "Fixes a bug where relaunching an app that was bubble'd after being PIP'd didn't work"
+    bug: "496911676"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "optimize_pip_app_icon_overlay"
+    namespace: "multitasking"
+    description: "Optimize the peak memory usage by the app icon overlay when entering PiP"
+    bug: "393445489"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_notes_bubble_new_task"
+    namespace: "note"
+    description: "Gating the check for whether a note bubble should launch a new task in a separate window instead of a new bubble."
+    bug: "502134549"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_bar_desktop_position_size"
+    namespace: "multitasking"
+    description: "Fixes bubble bar positioning and size in desktop mode"
+    bug: "335457839"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_app_handle_on_foldable"
+    namespace: "multitasking"
+    description: "Enables app handle on foldable screens"
+    bug: "508651566"
+}
+
+flag {
+    name: "enable_app_handle_menu_animation"
+    namespace: "multitasking"
+    description: "Enables better app handle open and show menu animation"
+    bug: "512207509"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "split_tighter_inner_corner_radius"
+    namespace: "multitasking"
+    description: "In split-screen the corners closer to divider should have tigher radius"
+    bug: "387285784"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "task_view_clear_pending"
+    namespace: "multitasking"
+    description: "Remove all pending transitions for a task view when it's removed/unregistered"
+    bug: "492270412"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "set_max_height_for_bubbles_on_large_screens"
+    namespace: "multitasking"
+    description: "Set max height of bubbles on large screen devices"
+    bug: "478800300"
+        metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "hide_app_handle_in_split_portrait"
+    namespace: "multitasking"
+    description: "Hide app handles on large screens when in top/bottom split"
+    bug: "446608102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_drag_out_of_bubble"
+    namespace: "multitasking"
+    description: "Allow content to be dragged out of a bubble to a window below it."
+    bug: "333770139"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubbles_task_view_transitions_cleanup"
+    namespace: "multitasking"
+    description: "Enables cleanup of expired task view transitions"
+    bug: "527045204"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bubbles_throw_in_unexpected_state"
+    namespace: "multitasking"
+    description: "A dev flag for throwing exceptions in unexpected bubbles states"
+    bug: "513564543"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_app_handle_edu_popup"
+    namespace: "multitasking"
+    description: "Enables education popup for the application handle"
+    bug: "532654855"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubble_focus_outline"
+    namespace: "multitasking"
+    description: "Enables focus outline for bubble bar expanded view"
+    bug: "502281487"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_task_view_rotation_bounds"
+    namespace: "multitasking"
+    description: "Fixes TaskView bounds being trimmed during device rotation"
+    bug: "517844408"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bubble_from_recents"
+    namespace: "multitasking"
+    description: "Enables an option to bubble tasks shown in recents"
+    bug: "501171024"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bubble_ime_inset_after_rotation"
+    namespace: "multitasking"
+    description: "Bubble expanded view should re-check ime insets after device rotation"
+    bug: "524428920"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_app_bubble_drag_mime_validation"
+    namespace: "multitasking"
+    description: "Validate drag mime type before extracting shortcut info when dropping on bubble bar"
+    bug: "517379450"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_mt_proactive_nudge"
+    namespace: "multitasking"
+    description: "Shows nudges for the user to enter different multitasking windowing modes"
+    bug: "530270172"
+}
+
+flag {
+    name: "skip_notify_task_to_front_from_transition_for_split_tasks"
+    namespace: "multitasking"
+    description: "Skips notify the task-to-front notification that can conflict with TaskStackLstnr"
+    bug: "522167349"
+}
+
+flag {
+    name: "enable_desk_lm"
+    namespace: "multitasking"
+    description: "Enables the DeskLM prototype"
+    bug: "527914951"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "set_remaining_split_stage_windowing_mode_on_desktop_exit"
+    namespace: "multitasking"
+    description: "Explicitly set target windowing mode on the remaining split stage when exiting split screen to desktop windowing mode"
+    bug: "525263244"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_pip_on_any_app_switch"
+    namespace: "multitasking"
+    description: "Enable entering PiP on any app switch like Quick Switch gesture"
+    bug: "500451975"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_task_view_rotation_redirect"
+    namespace: "multitasking"
+    description: "Dispatches pending display transitions immediately during rotation in TaskViewTransitions"
+    bug: "515416704"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_bubble_task_view_caption_insets"
+    namespace: "multitasking"
+    description: "Cleans up TaskView caption insets and hides app handle when transitioning immersive mode application bubble to fullscreen"
+    bug: "529529877"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bubbles_animate_snapshot_manually"
+    namespace: "multitasking"
+    description: "Animates the snapshot manually in BubbleBarAnimationHelper to prevent flickers"
+    bug: "535176519"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bubbles_fix_launcher_home"
+    namespace: "multitasking"
+    description: "Uses HomeVisibilityState to check if launcher is on home for bubbles"
+    bug: "543696925"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_split_divider_touch_target_height"
+    namespace: "multitasking"
+    description: "Determines split divider touch target height based on per-display desktop mode support"
+    bug: "446608102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_fast_return_to_app_from_pip"
+    namespace: "multitasking"
+    description: "Enable Fast Return-to-App from PiP"
+    bug: "552103421"
+}

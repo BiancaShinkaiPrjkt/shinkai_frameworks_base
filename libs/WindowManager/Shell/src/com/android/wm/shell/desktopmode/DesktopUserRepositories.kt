@@ -1,0 +1,205 @@
+/*
+ * Copyright (C) 2024 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.desktopmode
+
+import android.content.Context
+import android.content.pm.UserInfo
+import android.os.UserManager
+import android.util.SparseArray
+import androidx.core.util.forEach
+import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
+import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
+import com.android.wm.shell.desktopmode.data.persistence.DesktopPersistentRepository
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
+import com.android.wm.shell.shared.desktopmode.DesktopState
+import com.android.wm.shell.sysui.ShellController
+import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.sysui.UserChangeListener
+import java.io.PrintWriter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Manages per-user DesktopRepository instances. */
+class DesktopUserRepositories(
+    shellInit: ShellInit,
+    private val shellController: ShellController,
+    private val persistentRepository: DesktopPersistentRepository,
+    private val repositoryInitializer: DesktopRepositoryInitializer,
+    @ShellMainThread private val mainCoroutineScope: CoroutineScope,
+    @ShellMainThread private val bgCoroutineScope: CoroutineScope,
+    private val userManager: UserManager,
+    desktopState: DesktopState,
+    desktopConfig: DesktopConfig,
+) : UserChangeListener {
+    private var userId: Int
+    private val userIdToProfileIdsMap: MutableMap<Int, List<Int>> = mutableMapOf()
+
+    // TODO(b/357060209): Add caching for this logic to improve efficiency.
+    val current: DesktopRepository
+        get() = desktopRepoByUserId.getOrCreate(userId)
+
+    private val desktopRepoByUserId =
+        object : SparseArray<DesktopRepository>() {
+            /** Gets [DesktopRepository] for existing [userId] or creates a new one. */
+            fun getOrCreate(userId: Int): DesktopRepository =
+                this[userId]
+                    ?: DesktopRepository(
+                            persistentRepository,
+                            mainCoroutineScope,
+                            bgCoroutineScope,
+                            userManager,
+                            userId,
+                            desktopConfig,
+                        )
+                        .also { this[userId] = it }
+        }
+
+    init {
+        userId = shellController.currentUserId
+        userIdToProfileIdsMap[userId] = userManager.getProfiles(userId).map { it.id }
+        if (desktopState.canEnterDesktopMode) {
+            shellInit.addInitCallback(::onInit, this)
+        }
+    }
+
+    private fun onInit() {
+        repositoryInitializer.initialize(this)
+        shellController.addUserChangeListener(this)
+        userId = shellController.currentUserId
+        userIdToProfileIdsMap[userId] = shellController.currentUserProfiles.map { it.id }
+    }
+
+    /** Returns [DesktopRepository] for the parent user id. */
+    fun getProfile(profileId: Int): DesktopRepository {
+        for ((uid, profileIds) in userIdToProfileIdsMap) {
+            if (profileId in profileIds) {
+                return desktopRepoByUserId.getOrCreate(uid)
+            }
+        }
+        return desktopRepoByUserId.getOrCreate(profileId)
+    }
+
+    fun getUserIdForProfile(profileId: Int): Int {
+        if (userIdToProfileIdsMap[userId]?.contains(profileId) == true) return userId
+        else return profileId
+    }
+
+    /** Find the repositories that contains the specified desk; returns empty set if none found. */
+    @Deprecated("Use getUserIdForDeskId() instead.")
+    fun getRepositoriesWithDeskId(deskId: Int): Set<DesktopRepository> {
+        val repositories = mutableSetOf<DesktopRepository>()
+        desktopRepoByUserId.forEach { _, desktopRepository ->
+            if (desktopRepository.getAllDeskIds().contains(deskId)) {
+                repositories.add(desktopRepository)
+            }
+        }
+        return repositories
+    }
+
+    /** Returns the user id of the desk with the given desk id, or null if none found. */
+    fun getUserIdForDeskId(deskId: Int): Int? {
+        if (!Flags.uniqueGlobalDeskIds()) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: there could be multiple users with the same desk id",
+                TAG,
+            )
+        }
+        desktopRepoByUserId.forEach { uid, desktopRepository ->
+            if (desktopRepository.getAllDeskIds().contains(deskId)) {
+                return uid
+            }
+        }
+        return null
+    }
+
+    /** Dumps [DesktopRepository] for each user. */
+    fun dump(pw: PrintWriter, prefix: String) {
+        val innerPrefix = "$prefix    "
+        pw.println("${prefix}DesktopUserRepositories:")
+        pw.println("${innerPrefix}currentUserId=$userId")
+        desktopRepoByUserId.forEach { key, value -> value.dump(pw, innerPrefix) }
+    }
+
+    override fun onUserChanged(newUserId: Int, userContext: Context) {
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onUserChanged previousUserId=%d, newUserId=%d",
+            userId,
+            newUserId,
+        )
+        userId = newUserId
+        sanitizeUsers()
+    }
+
+    override fun onUserProfilesChanged(profiles: MutableList<UserInfo>) {
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onUserProfilesChanged profiles=%s",
+            profiles.joinToString(separator = ", ", prefix = "[", postfix = "]") {
+                "${it.id}:${it.flags.toUInt().toString(radix = 16)}"
+            },
+        )
+        // TODO(b/366397912): Remove all persisted profile data when the profile changes.
+        if (profiles.isEmpty()) return
+        val parentUserId =
+            profiles.find { it.isFull }?.id
+                ?: run {
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "onUserProfilesChanged: Could not find parent user in profiles.",
+                    )
+                    userId
+                }
+        userIdToProfileIdsMap[parentUserId] = profiles.map { it.id }
+    }
+
+    private fun sanitizeUsers() {
+        val aliveUserIds = userManager.getAliveUsers().map { it.id }
+        val usersToDelete = userIdToProfileIdsMap.keys.filterNot { it in aliveUserIds }
+
+        usersToDelete.forEach { uid ->
+            userIdToProfileIdsMap.remove(uid)
+            desktopRepoByUserId.remove(uid)
+        }
+        mainCoroutineScope.launch {
+            try {
+                persistentRepository.removeUsers(usersToDelete)
+            } catch (exception: Exception) {
+                ProtoLog.e(
+                    WM_SHELL_DESKTOP_MODE,
+                    "An exception occurred while updating the persistent repository \n%s",
+                    exception.stackTraceToString(),
+                )
+            }
+        }
+    }
+
+    /** Execute the provided callback for all repositories. */
+    fun forAllRepositories(repositoryCallback: (DesktopRepository) -> Unit) =
+        desktopRepoByUserId.forEach { _, repository ->
+            repositoryCallback(repository)
+        }
+
+    companion object {
+        private const val TAG = "DesktopUserRepositories"
+    }
+}

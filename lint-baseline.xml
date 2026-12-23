@@ -1,0 +1,445 @@
+<?xml version='1.0' encoding='utf-8'?>
+<issues format="6" by="lint 9.3.0-alpha09" type="baseline" client="" dependencies="true" name="" variant="all" version="9.3.0-alpha09">
+    <issue id="RecycleLeaks" message="Inline allocation of a recyclable object. It is not stored in a variable, so it cannot be recycled." errorLine1="        viewRoot.enqueueInputEvent(MotionEvent.obtain(event));" errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/inputmethodservice/InkWindow.java" line="215" column="36" />
+    </issue>
+    <issue id="RecycleLeaks" message="The object of type `android.content.res.TypedArray` is overwritten before being recycled. It was obtained at line 1947." errorLine1="                sa = res.obtainAttributes(parser," errorLine2="                ^">
+        <location file="frameworks/base/core/java/android/content/pm/PackageParser.java" line="2030" column="17" />
+    </issue>
+    <issue id="RecycleLeaks" message="The object of type `android.content.res.TypedArray` is obtained but never recycled. Call `recycle()` in a `finally` block." errorLine1="                sa = res.obtainAttributes(parser," errorLine2="                ^">
+        <location file="frameworks/base/core/java/android/content/pm/PackageParser.java" line="3938" column="17" />
+    </issue>
+    <issue id="RecycleLeaks" message="The object of type `android.content.res.TypedArray` is overwritten before being recycled. It was obtained at line 4028." errorLine1="                sa = res.obtainAttributes(parser," errorLine2="                ^">
+        <location file="frameworks/base/core/java/android/content/pm/PackageParser.java" line="4128" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            asAttributes.recycle();" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accessibilityservice/AccessibilityServiceInfo.java" line="844" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            asAttributes.recycle();" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accessibilityservice/AccessibilityShortcutInfo.java" line="171" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                sa.recycle();" errorLine2="                ~~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="343" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                sa.recycle();" errorLine2="                ~~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="379" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    groupAttrs.recycle();" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="418" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="440" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="454" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="468" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="490" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/ApduServiceInfo.java" line="511" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            sa.recycle();" errorLine2="            ~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/admin/DeviceAdminInfo.java" line="357" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            array.recycle();" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/hardware/soundtrigger/KeyphraseEnrollmentInfo.java" line="237" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                a.recycle();" errorLine2="                ~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/LayoutInflater.java" line="1127" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            sa.recycle();" errorLine2="            ~~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/NfcFServiceInfo.java" line="157" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/NfcFServiceInfo.java" line="178" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/NfcFServiceInfo.java" line="191" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    a.recycle();" errorLine2="                    ~~~~~~~~~~~">
+        <location file="frameworks/base/nfc-non-updatable/java/android/nfc/cardemulation/NfcFServiceInfo.java" line="198" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            a.recycle();" errorLine2="            ~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/PointerIcon.java" line="552" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    sa.recycle();" errorLine2="                    ~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/preference/PreferenceActivity.java" line="945" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    attributes.recycle();" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/printservice/PrintServiceInfo.java" line="156" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                ar.recycle();" errorLine2="                ~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/res/Resources.java" line="2781" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                ar.recycle();" errorLine2="                ~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/res/Resources.java" line="2789" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                        a.recycle();" errorLine2="                        ~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/transition/TransitionInflater.java" line="279" column="25" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    array.recycle();" errorLine2="                    ~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TtsEngines.java" line="258" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            sa.recycle();" errorLine2="            ~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/tv/ad/TvAdServiceInfo.java" line="186" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                sa.recycle();" errorLine2="                ~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/tv/TvInputInfo.java" line="1023" column="17" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            sa.recycle();" errorLine2="            ~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/tv/interactive/TvInteractiveAppServiceInfo.java" line="286" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            transformedEvent.recycle();" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/ViewGroup.java" line="3310" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            array.recycle();" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/service/voice/VoiceInteractionServiceInfo.java" line="165" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="            sa.recycle();" errorLine2="            ~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/WallpaperInfo.java" line="161" column="13" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                    appInfoParcel.recycle();" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/os/ZygoteConnection.java" line="175" column="21" />
+    </issue>
+    <issue id="UnsafeRecycle" message="Unsafe call to `recycle()`. It is called inside a `try` or `catch` block. Move it to a `finally` block to ensure it is always executed." errorLine1="                parcel.recycle();" errorLine2="                ~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/os/ZygoteProcess.java" line="1134" column="17" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(context.getContentResolver()," errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/accessibility/util/AccessibilityStatsLogUtils.java" line="235" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(context.getContentResolver()," errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/accessibility/util/AccessibilityStatsLogUtils.java" line="241" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="        return Settings.System.getInt(getContext().getContentResolver()," errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/media/java/android/media/AudioManager.java" line="1241" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            final int foregroundColor = Secure.getInt(" errorLine2="                                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="653" column="48" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            final int backgroundColor = Secure.getInt(" errorLine2="                                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="655" column="48" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            final int edgeType = Secure.getInt(" errorLine2="                                        ~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="657" column="41" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            final int edgeColor = Secure.getInt(" errorLine2="                                         ~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="659" column="42" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            final int windowColor = Secure.getInt(" errorLine2="                                           ~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="661" column="44" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="            String rawTypeface = Secure.getString(cr, Secure.ACCESSIBILITY_CAPTIONING_TYPEFACE);" errorLine2="                                        ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/CaptioningManager.java" line="664" column="41" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        String nearbyComponent = Settings.Secure.getString(" errorLine2="                                                 ~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="1151" column="50" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Secure.getInt(cr, Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, 0) == 1" errorLine2="                      ~~~~~~">
+        <location file="frameworks/base/core/java/android/hardware/display/ColorDisplayManager.java" line="534" column="23" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="                || Secure.getInt(cr, Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED, 0) == 1;" errorLine2="                          ~~~~~~">
+        <location file="frameworks/base/core/java/android/hardware/display/ColorDisplayManager.java" line="535" column="27" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        int inversionEnabled = Settings.Secure.getInt(contentResolver," errorLine2="                                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/security/ConfirmationPrompt.java" line="219" column="48" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getFloat()` called from system process. Please call `android.provider.Settings.System#getFloatForUser()` instead. " errorLine1="        float fontScale = Settings.System.getFloat(contentResolver," errorLine2="                                          ~~~~~~~~">
+        <location file="frameworks/base/core/java/android/security/ConfirmationPrompt.java" line="224" column="43" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="            int a11yEnabled = Settings.Secure.getInt(contentResolver," errorLine2="                                              ~~~~~~">
+        <location file="frameworks/base/core/java/android/security/ConfirmationPrompt.java" line="236" column="47" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="                Secure.getInt(resolver, Secure.RELEASE_COMPRESS_BLOCKS_ON_INSTALL, 1) != 0;" errorLine2="                       ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/content/F2fsUtils.java" line="96" column="24" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        final String imeId = Settings.Secure.getString(contentResolver," errorLine2="                                             ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/inputmethod/InputMethodManager.java" line="4828" column="46" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="                mShowImeWithHardKeyboard = Settings.Secure.getInt(mService.getContentResolver()," errorLine2="                                                           ~~~~~~">
+        <location file="frameworks/base/core/java/android/inputmethodservice/InputMethodService.java" line="1660" column="60" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="                mShowImeWithHardKeyboard = Settings.Secure.getInt(mService.getContentResolver()," errorLine2="                                                           ~~~~~~">
+        <location file="frameworks/base/core/java/android/inputmethodservice/InputMethodService.java" line="1680" column="60" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(mContext.getContentResolver()," errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneFallbackEventHandler.java" line="326" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        boolean isTvSetupComplete = Settings.Secure.getInt(getContext().getContentResolver()," errorLine2="                                                    ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneWindow.java" line="3329" column="53" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        isTvSetupComplete &amp;= Settings.Secure.getInt(getContext().getContentResolver()," errorLine2="                                             ~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneWindow.java" line="3331" column="46" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getString()` called from system process. Please call `android.provider.Settings.System#getStringForUser()` instead. " errorLine1="            final String touchDataJson = Settings.System.getString(" errorLine2="                                                         ~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/PlatLogoActivity.java" line="395" column="58" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(mContext.getContentResolver(), name, 0) == 1;" errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/service/quickaccesswallet/QuickAccessWalletClientImpl.java" line="548" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        String comp = Settings.Secure.getString(cr, Settings.Secure.NFC_PAYMENT_DEFAULT_COMPONENT);" errorLine2="                                      ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/service/quickaccesswallet/QuickAccessWalletServiceInfo.java" line="159" column="39" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="            if (Settings.System.getInt(context.getContentResolver(), setting, 0) != 0) {" errorLine2="                                ~~~~~~">
+        <location file="frameworks/base/media/java/android/media/RingtoneManager.java" line="1481" column="33" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        final String targetString = Settings.Secure.getString(context.getContentResolver()," errorLine2="                                                    ~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/accessibility/util/ShortcutUtils.java" line="93" column="53" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        final String targetsValue = Settings.Secure.getString(context.getContentResolver()," errorLine2="                                                    ~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/accessibility/util/ShortcutUtils.java" line="124" column="53" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        final String targetString = Settings.Secure.getString(context.getContentResolver()," errorLine2="                                                    ~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/accessibility/util/ShortcutUtils.java" line="154" column="53" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="        boolean cap = System.getInt(resolver, System.TEXT_AUTO_CAPS, 1) &gt; 0;" errorLine2="                             ~~~~~~">
+        <location file="frameworks/base/core/java/android/text/method/TextKeyListener.java" line="336" column="30" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="        boolean text = System.getInt(resolver, System.TEXT_AUTO_REPLACE, 1) &gt; 0;" errorLine2="                              ~~~~~~">
+        <location file="frameworks/base/core/java/android/text/method/TextKeyListener.java" line="337" column="31" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="        boolean period = System.getInt(resolver, System.TEXT_AUTO_PUNCTUATE, 1) &gt; 0;" errorLine2="                                ~~~~~~">
+        <location file="frameworks/base/core/java/android/text/method/TextKeyListener.java" line="338" column="33" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.System#getInt()` called from system process. Please call `android.provider.Settings.System#getIntForUser()` instead. " errorLine1="        boolean pw = System.getInt(resolver, System.TEXT_SHOW_PASSWORD, 1) &gt; 0;" errorLine2="                            ~~~~~~">
+        <location file="frameworks/base/core/java/android/text/method/TextKeyListener.java" line="339" column="29" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(getContentResolver(), name, defaultValue);" errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TextToSpeechService.java" line="422" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        String engine = getString(mContext.getContentResolver()," errorLine2="                        ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TtsEngines.java" line="116" column="25" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="                getString(mContext.getContentResolver(), Settings.Secure.TTS_DEFAULT_LOCALE));" errorLine2="                ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TtsEngines.java" line="337" column="17" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="                    getString(mContext.getContentResolver(), Settings.Secure.TTS_DEFAULT_LOCALE)," errorLine2="                    ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TtsEngines.java" line="373" column="21" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        final String prefList = Settings.Secure.getString(mContext.getContentResolver()," errorLine2="                                                ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/speech/tts/TtsEngines.java" line="527" column="49" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getInt()` called from system process. Please call `android.provider.Settings.Secure#getIntForUser()` instead. " errorLine1="        return Settings.Secure.getInt(cr, settings, defaultValue);" errorLine2="                               ~~~~~~">
+        <location file="frameworks/base/core/java/android/service/autofill/UserData.java" line="536" column="32" />
+    </issue>
+    <issue id="NonUserGetterCalled" message="`android.provider.Settings.Secure#getString()` called from system process. Please call `android.provider.Settings.Secure#getStringForUser()` instead. " errorLine1="        String cur = Settings.Secure.getString(context.getContentResolver()," errorLine2="                                     ~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/service/voice/VoiceInteractionService.java" line="279" column="38" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="        Parcelable superState = source.readParcelable(loader);" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/AbsSavedState.java" line="67" column="33" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="            Parcelable superState = in.readParcelable(loader);" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/AbsSavedState.java" line="93" column="37" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="        record.mParcelableData = parcel.readParcelable(null);" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/accessibility/AccessibilityEvent.java" line="1791" column="34" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="                final Parcelable[] parcelables = bundle.getParcelableArray(KEY_ACCOUNTS);" errorLine2="                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accounts/AccountManager.java" line="994" column="50" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            Parcelable p = savedInstanceState.getParcelable(FRAGMENTS_TAG);" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Activity.java" line="1926" column="28" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                Parcelable parcelable = sharedElementBundle.getParcelable(KEY_SNAPSHOT);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/ActivityTransitionCoordinator.java" line="694" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="            jail = bundle.getSparseParcelableArray(KEY_JAILED_ARRAY);" errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/appwidget/AppWidgetHostView.java" line="283" column="20" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableExtra()` API usage" errorLine1="            if (data.getParcelableExtra(EXTRA_AUTHENTICATION_RESULT) != null) {" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/autofill/AutofillManager.java" line="2638" column="17" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableExtra()` API usage" errorLine1="                result = data.getParcelableExtra(EXTRA_AUTHENTICATION_RESULT);" errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/view/autofill/AutofillManager.java" line="2639" column="26" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableExtra()` API usage" errorLine1="            } else if (data.getParcelableExtra(" errorLine2="                       ^">
+        <location file="frameworks/base/core/java/android/view/autofill/AutofillManager.java" line="2640" column="24" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableExtra()` API usage" errorLine1="                result = data.getParcelableExtra(" errorLine2="                         ^">
+        <location file="frameworks/base/core/java/android/view/autofill/AutofillManager.java" line="2643" column="26" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="        mAccounts = getIntent().getParcelableArrayExtra(AccountManager.KEY_ACCOUNTS);" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accounts/ChooseAccountActivity.java" line="62" column="21" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="                    savedInstanceState.getParcelableArray(KEY_INSTANCE_STATE_EXISTING_ACCOUNTS);" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accounts/ChooseTypeAndAccountActivity.java" line="167" column="21" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="                savedInstanceState.getParcelableArray(KEY_INSTANCE_STATE_ACCOUNTS_LIST);" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accounts/ChooseTypeAndAccountActivity.java" line="176" column="17" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayListExtra()` API usage" errorLine1="              intent.getParcelableArrayListExtra(EXTRA_ALLOWABLE_ACCOUNTS_ARRAYLIST);" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/accounts/ChooseTypeAndAccountActivity.java" line="577" column="15" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableExtra()` API usage" errorLine1="        Parcelable targetParcelable = intent.getParcelableExtra(Intent.EXTRA_INTENT);" errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="559" column="39" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="                = intent.getParcelableArrayExtra(Intent.EXTRA_ALTERNATE_INTENTS);" errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="580" column="19" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="        Parcelable[] pa = intent.getParcelableArrayExtra(Intent.EXTRA_INITIAL_INTENTS);" errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="624" column="27" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="        pa = intent.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS);" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="652" column="14" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="        pa = intent.getParcelableArrayExtra(Intent.EXTRA_CHOOSER_TARGETS);" errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="680" column="14" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                    Parcelable intentParcelable = resultData.getParcelable(Intent.EXTRA_INTENT);" errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="4025" column="51" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        final Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);" errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/CompactMessagingLayout.java" line="135" column="39" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="                extras.getParcelableArray(Notification.EXTRA_HISTORIC_MESSAGES);" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/CompactMessagingLayout.java" line="139" column="17" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="        data = in.readParcelable(null);" errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/net/ConnectivityMetricsEvent.java" line="51" column="16" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/ConversationLayout.java" line="399" column="33" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        Parcelable[] histMessages = extras.getParcelableArray(Notification.EXTRA_HISTORIC_MESSAGES);" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/ConversationLayout.java" line="402" column="37" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            Parcelable p = savedInstanceState.getParcelable(Activity.FRAGMENTS_TAG);" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Fragment.java" line="1524" column="28" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="                            f.mSavedViewState = f.mSavedFragmentState.getSparseParcelableArray(" errorLine2="                                                ^">
+        <location file="frameworks/base/core/java/android/app/FragmentManager.java" line="1214" column="49" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="                    f.mSavedViewState = fs.mSavedFragmentState.getSparseParcelableArray(" errorLine2="                                        ^">
+        <location file="frameworks/base/core/java/android/app/FragmentManager.java" line="2855" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="        SparseArray&lt;Parcelable&gt; viewStates = inState.getSparseParcelableArray(VIEWS_TAG);" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/view/menu/IconMenuPresenter.java" line="146" column="46" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            return mCallExtras.getParcelable(name);" errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/telephony/java/android/telephony/ims/ImsCallProfile.java" line="781" column="20" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readSparseArray()` API usage" errorLine1="        splitDependencies = source.readSparseArray(null);" errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/pm/InstrumentationInfo.java" line="208" column="29" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="        return mExtras == null ? null : mExtras.&lt;T&gt;getParcelable(name);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/Intent.java" line="9744" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        return mExtras == null ? null : mExtras.getParcelableArray(name);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/Intent.java" line="9777" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArrayList()` API usage" errorLine1="        return mExtras == null ? null : mExtras.&lt;T&gt;getParcelableArrayList(name);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/Intent.java" line="9813" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSerializable()` API usage" errorLine1="        return mExtras == null ? null : mExtras.getSerializable(name);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/Intent.java" line="9849" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="                final Parcelable[] intents = getParcelableArrayExtra(EXTRA_INITIAL_INTENTS);" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/content/Intent.java" line="13486" column="46" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="        SparseArray&lt;Parcelable&gt; viewStates = inState.getSparseParcelableArray(VIEWS_TAG);" errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/view/menu/ListMenuPresenter.java" line="192" column="46" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                Parcelable item = resultData.getParcelable(MediaBrowserService.KEY_MEDIA_ITEM);" errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/browse/MediaBrowser.java" line="418" column="35" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                    return mEditorMetadata.getParcelable(String.valueOf(key));" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/MediaMetadataEditor.java" line="386" column="28" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="        SparseArray&lt;Parcelable&gt; presenterStates = state.getSparseParcelableArray(PRESENTER_KEY);" errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/view/menu/MenuBuilder.java" line="325" column="51" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="        SparseArray&lt;Parcelable&gt; viewStates = states.getSparseParcelableArray(" errorLine2="                                             ^">
+        <location file="frameworks/base/core/java/com/android/internal/view/menu/MenuBuilder.java" line="385" column="46" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/MessagingLayout.java" line="246" column="33" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="        Parcelable[] histMessages = extras.getParcelableArray(Notification.EXTRA_HISTORIC_MESSAGES);" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/MessagingLayout.java" line="249" column="37" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readSparseArray()` API usage" errorLine1="        this.splitDependencies = in.readSparseArray(boot);" errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/pm/parsing/pkg/PackageImpl.java" line="3580" column="34" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="                Object object = data.readParcelable(null);" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/session/ParcelableListBinder.java" line="90" column="33" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="                = savedInstanceState.getSparseParcelableArray(VIEWS_TAG);" errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneWindow.java" line="2326" column="19" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="        SparseArray&lt;Parcelable&gt; panelStates = savedInstanceState.getSparseParcelableArray(PANELS_TAG);" errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneWindow.java" line="2345" column="47" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getSparseParcelableArray()` API usage" errorLine1="                    savedInstanceState.getSparseParcelableArray(ACTION_BAR_TAG);" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/policy/PhoneWindow.java" line="2352" column="21" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            Parcelable state = container.getParcelable(mKey);" errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/preference/Preference.java" line="2064" column="32" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getParcelableArrayExtra()` API usage" errorLine1="        Parcelable[] ndefMessages = nfcIntent.getParcelableArrayExtra(EXTRA_NDEF_MESSAGES);" errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/admin/ProvisioningIntentHelper.java" line="218" column="37" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="            mLayoutState = in.readParcelable(LayoutManager.class.getClassLoader());" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/RecyclerView.java" line="11268" column="28" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelableList()` API usage" errorLine1="        in.readParcelableList(signalingDataInfoList, SignalingDataInfo.class.getClassLoader());" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/media/java/android/media/tv/SignalingDataResponse.java" line="115" column="9" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="        return mBundle == null ? null : mBundle.getParcelable(EXTRA);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/util/SyncResultReceiver.java" line="96" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArrayList()` API usage" errorLine1="        return mBundle == null ? null : mBundle.getParcelableArrayList(EXTRA);" errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/util/SyncResultReceiver.java" line="105" column="41" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Intent.getSerializableExtra()` API usage" errorLine1="                    messages = (Object[]) intent.getSerializableExtra(&quot;pdus&quot;);" errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/provider/Telephony.java" line="1870" column="43" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelableArray()` API usage" errorLine1="                            final Parcelable[] parcelables = b.getParcelableArray(SCAN_RESULT_KEY);" errorLine2="                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/telephony/java/android/telephony/TelephonyScanManager.java" line="174" column="62" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="        return bundle.getParcelable(KEY_RESULT);" errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/service/textclassifier/TextClassifierService.java" line="423" column="16" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelableArray()` API usage" errorLine1="            Parcelable[] endpoints = in.readParcelableArray(UsbEndpoint.class.getClassLoader());" errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/hardware/usb/UsbInterface.java" line="175" column="38" />
+    </issue>
+    <issue id="UnsafeParcelApi" message="Unsafe `Parcel.readParcelable()` API usage" errorLine1="            adapterState = in.readParcelable(loader);" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/widget/ViewPager.java" line="1253" column="28" />
+    </issue>
+    <issue id="SimpleManualPermissionEnforcement" message="IAppFunctionService permission check can be converted to @EnforcePermission annotation" errorLine1="                if (context.checkCallingPermission(BIND_APP_FUNCTION_SERVICE)" errorLine2="                ^">
+        <location file="frameworks/base/core/java/android/app/appfunctions/AppFunctionService.java" line="128" column="17" />
+    </issue>
+    <issue id="SimpleManualPermissionEnforcement" message="INetworkScoreCache permission check should be converted to @EnforcePermission annotation" errorLine1="        mContext.enforceCallingOrSelfPermission(permission.DUMP, TAG);" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/wifi/java/src/android/net/wifi/WifiNetworkScoreCache.java" line="251" column="9" />
+    </issue>
+<issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                    Parcelable intentParcelable = resultData.getParcelable(Intent.EXTRA_INTENT);" errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="4023" column="51" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getSparseParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="                SparseArray&lt;Parcelable&gt; container = state.getSparseParcelableArray(" errorLine2="                                                    ^">
+        <location file="frameworks/base/core/java/android/hardware/biometrics/EmbeddedBiometricPrompt.java" line="1010" column="53" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            return mCallExtras.getParcelable(name);" errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/telephony/java/android/telephony/ims/ImsCallProfile.java" line="780" column="20" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `java.lang.Object.class` in `Parcel.readParcelable()`. Use a concrete subclass instead to ensure type safety." errorLine1="            obj = source.readParcelable(getClass().getClassLoader(), java.lang.Object.class);" errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/os/Message.java" line="797" column="19" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelable()`. Use a concrete subclass instead to ensure type safety." errorLine1="        if (original != null &amp;&amp; extras.getParcelable(extraName, Parcelable.class) != null) {" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="4379" column="33" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="                Parcelable[] parcelableMessages = b.getParcelableArray(KEY_MESSAGES," errorLine2="                                                  ^">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="17558" column="51" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="        final Parcelable[] array = bundle.getParcelableArray(key, Parcelable.class);" errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="18026" column="36" />
+    </issue>
+
+    </issues>

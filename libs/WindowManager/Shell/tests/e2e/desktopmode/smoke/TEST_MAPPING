@@ -1,0 +1,12 @@
+{
+  "wm": [
+    {
+      "name": "WMShellSmokeTestsDesktopMode-ProjectedMode",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellSmokeTestsDesktopMode-ExtendedMode",
+      "keywords": ["desktop"]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+/*
+ * Copyright (C) 2022 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+package com.android.systemui.keyguard.shared.model
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.annotation.DrawableRes
+
+/**
+ * Representation of a quick affordance for use to build "picker", "selector", or "settings"
+ * experiences.
+ */
+data class KeyguardQuickAffordancePickerRepresentation(
+    val id: String,
+    val name: String,
+    @DrawableRes val iconResourceId: Int,
+
+    /** Affordance's icon package name, used for rendering. */
+    val iconPackageName: String? = null,
+
+    /** Whether this quick affordance is enabled. */
+    val isEnabled: Boolean = true,
+
+    /**
+     * Optional title for a dialog that can be shown to the user when they click on the disabled
+     * affordance.
+     */
+    val enablementTitle: String? = null,
+
+    /** If not enabled, a user-visible explanation as to why. */
+    val enablementExplanation: String? = null,
+
+    /**
+     * If not enabled, an optional label for a button that takes the user to a destination where
+     * they can re-enable it.
+     */
+    val enablementActionText: String? = null,
+
+    /** Optional [Intent] to use to start an activity to re-enable this affordance. */
+    val enablementActionIntent: Intent? = null,
+
+    /** Optional [Intent] to use to start an activity when the enablement dialog is canceled. */
+    val enablementCancelIntent: Intent? = null,
+
+    /** Optional [Intent] to use to start an activity to configure this affordance. */
+    val configureIntent: Intent? = null,
+
+    /** Optional title for deletion confirmation dialog. */
+    val deleteTitle: String? = null,
+
+    /** Optional description for deletion confirmation dialog. */
+    val deleteDescription: String? = null,
+
+    /** Optional [PendingIntent] to execute when deletion is confirmed. */
+    val deleteConfirmationActionIntent: PendingIntent? = null,
+)

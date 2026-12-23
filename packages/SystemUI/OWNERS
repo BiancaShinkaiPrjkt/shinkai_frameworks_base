@@ -1,0 +1,8 @@
+set noparent
+
+# Bug component: 78010
+
+include ENG_OWNERS
+
+per-file *.mk,{**/,}Android.bp = set noparent
+per-file *.mk,{**/,}Android.bp = file:BUILD_OWNERS

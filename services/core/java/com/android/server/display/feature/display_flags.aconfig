@@ -1,0 +1,388 @@
+package: "com.android.server.display.feature.flags"
+container: "system"
+
+flag {
+    name: "layout_params_brightness_unit"
+    namespace: "display_manager"
+    description: "Specify the unit of the brightness in LayoutParams."
+    bug: "507379861"
+    is_exported: true
+}
+
+flag {
+    name: "refactor_persistent_data_store"
+    namespace: "display_manager"
+    description: "Refactor the persistent data store to make it more usable and scalable."
+    bug: "425590769"
+}
+
+flag {
+    name: "is_always_on_available_api"
+    namespace: "display_manager"
+    description: "Allows querying of AOD availability"
+    bug: "324046664"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "display_topology_api"
+    namespace: "display_manager"
+    description: "API for reading the current display topology"
+    bug: "404269099"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "reload_topologies_current_thread"
+    namespace: "display_manager"
+    description: "When the system is ready or when the user switches, reload the topologies on the current thread instead of the background thread."
+    bug: "499034533"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "last_used_topologies_store"
+    namespace: "display_manager"
+    description: "Keep a store of the last used topologies for new users and the headless system user."
+    bug: "490083257"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "skip_transition_phase_for_docked_device_state"
+    namespace: "display_manager"
+    description: "Skip the transition phase when entering the docked device state."
+    bug: "435397963"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "highest_hdr_sdr_ratio_api"
+    namespace: "display_manager"
+    description: "Feature flag for an API to get the highest defined HDR/SDR ratio for a display."
+    bug: "335181559"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+
+flag {
+    name: "enable_has_arr_support"
+    namespace: "core_graphics"
+    description: "Flag for an API to get whether display supports ARR or not"
+    bug: "361433651"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_get_suggested_frame_rate"
+    namespace: "core_graphics"
+    description: "Flag for an API to get suggested frame rates"
+    bug: "361433796"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "display_listener_performance_improvements"
+    namespace: "display_manager"
+    description: "Feature flag for an API to let the apps subscribe to a specific property change of the Display."
+    bug: "372700957"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_get_supported_refresh_rates"
+    namespace: "core_graphics"
+    description: "Flag to use the surfaceflinger rates for getSupportedRefreshRates"
+    bug: "365163968"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_hdr_override_plugin_type"
+    namespace: "display_manager"
+    description: "Enable hdr override plugin type"
+    bug: "389873155"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_max_brightness_cap_override_plugin_type"
+    namespace: "display_manager"
+    description: "Enable max brightness cap override plugin type"
+    bug: "441368631"
+}
+
+flag {
+    name: "enable_display_content_mode_management"
+    namespace: "lse_desktop_experience"
+    description: "Enable switching the content mode of connected displays between mirroring and extended. Also change the default content mode to extended mode."
+    bug: "378385869"
+}
+
+
+flag {
+    name: "framerate_override_triggers_rr_callbacks"
+    namespace: "display_manager"
+    description: "Feature flag to trigger the RR callbacks when framerate overridding happens."
+    bug: "390113266"
+    is_fixed_read_only: true
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "display_category_built_in"
+    namespace: "windowing_sdk"
+    description: "Add a new category to get the built in displays."
+    bug: "293651324"
+    is_fixed_read_only: false
+    is_exported: true
+}
+
+
+flag {
+    name: "ensure_color_fade_when_turning_on"
+    namespace: "biometrics_integration"
+    description: "Ensure color fade when turing on screen"
+    bug: "384986206"
+    is_fixed_read_only: true
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_on_display_added_in_observer"
+    namespace: "display_manager"
+    description: "On display added should be called after the display listener is registered."
+    bug: "414778119"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "minmode_cap_brightness_enabled"
+    namespace: "display_manager"
+    description: "Restrict the brightness due to minmode"
+    bug: "433557124"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "virtual_displays_connected_displays_in_dms"
+    namespace: "display_manager"
+    description: "Enable virtual displays in connected displays modes"
+    bug: "477220391"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "display_ids_cache_validation"
+    namespace: "display_manager"
+    description: "Feature flag for validation cache of display ids in DisplayManagerGlobal"
+    bug: "461159073"
+}
+
+flag {
+    name: "enable_global_default_work_durations"
+    namespace: "display_manager"
+    description: "Enable global default work durations in config_display.xml"
+    bug: "496336229"
+}
+
+flag {
+    name: "frame_rate_mapping_api"
+    namespace: "core_graphics"
+    description: "Adds new api to query the frame rate / velocity mapping values"
+    bug: "453060939"
+    is_exported: true
+}
+
+flag {
+    name: "auto_brightness_mode_charging"
+    namespace: "wear_frameworks"
+    description: "Feature flag for loading and applying auto-brightness curve while the device is connected to the charger."
+    bug: "421103840"
+}
+
+flag {
+    name: "smart_adaptive_brightness"
+    namespace: "display_manager"
+    description: "Improve the brightness transition tuning capability, making the brightness transition model smarter."
+    bug: "463249331"
+}
+
+flag {
+    name: "virtual_secondary_displays"
+    namespace: "lse_desktop_experience"
+    description: "Enable Connected Display features on virtual displays with proper configuration"
+    bug: "459987054"
+}
+
+flag {
+    name: "virtual_displays_support_desktop_mode"
+    namespace: "lse_desktop_experience"
+    description: "Enable virtual displays to show desktop mode, allowing content mode switch between mirroring and desktop"
+    bug: "477860918"
+    is_exported: true
+}
+
+flag {
+    name: "show_lock_screen_on_private_mirror_displays"
+    namespace: "display_manager"
+    description: "Show a secondary lock screen on private mirroring virtual displays, so that they cannot remotely unlock the device."
+    bug: "305740215"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "atomic_mode_set_downgrade_enabled"
+    namespace: "display_manager"
+    description: "Enable mode downgrade if mode set failed"
+    bug: "509815408"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "atomic_mode_set_aggregation_enabled"
+    namespace: "display_manager"
+    description: "Enables collecting mode set requests on hotplug or boot and processing them later as a part of a single batch"
+    bug: "449172888"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "logical_display_event_controller_enabled"
+    namespace: "display_manager"
+    description: "Enable LogicalDisplayEventController to handle all logical display events"
+    bug: "377856043"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "show_cursor_on_secure_mirrors"
+    namespace: "lse_desktop_experience"
+    description: "Show the cursor on secure displays when mirroring regardless of content."
+    bug: "431795649"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "color_fade_leak_fix"
+    namespace: "display_manager"
+    description: "Fix native memory and EGLContext leaks in ColorFade."
+    bug: "294800371"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "force_projection_update_on_external_displays"
+    namespace: "lse_desktop_experience"
+    description: "Forces projection update on external displays."
+    bug: "486215600"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "white_balance_controller_highlight_disabled"
+    namespace: "display_manager"
+    description: "Disable white balance controller at peak highlight"
+    bug: "493095072"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "defer_refresh_rate_events_for_sleeping_apps2"
+    namespace: "display_manager"
+    description: "Defer refresh rate events for sleeping/invisible apps instead of discarding them."
+    bug: "495766650"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "min_brightness_override_enabled"
+    namespace: "display_manager"
+    description: "Enables the min brightness override."
+    bug: "522683316"
+}
+
+flag {
+    name: "enable_display_resolution_recovery"
+    namespace: "display_manager"
+    description: "Enables display resolution recovery when the active mode is unmapped."
+    bug: "507177835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "brightness_slider_constraint_bypass"
+    namespace: "display_manager"
+    description: "Enables user bypass of window-requested brightness overrides via the slider"
+    bug: "282815958"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "extend_thermal_work_durations"
+    namespace: "display_manager"
+    description: "Feature flag for extending work durations under thermal condition"
+    bug: "546251232"
+}
+
+flag {
+    name: "multipoint_auto_brightness"
+    namespace: "display_manager"
+    description: "Enable the Multi-Point Short-Term Model for auto-brightness."
+    bug: "537258766"
+}
+
+flag {
+    name: "temporary_brightness_timeout"
+    namespace: "display_manager"
+    description: "Enable timeout for temporary brightness and temporary auto-brightness adjustment."
+    bug: "549757034"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

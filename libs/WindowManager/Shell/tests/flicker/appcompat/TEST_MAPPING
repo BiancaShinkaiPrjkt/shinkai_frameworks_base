@@ -1,0 +1,50 @@
+{
+  "wm": [
+    {
+      "name": "WMShellFlickerTestsAppCompat-CatchAll",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-OpenAppInSizeCompatModeTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-OpenTransparentActivityTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-QuickSwitchLauncherToLetterboxAppTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-RepositionFixedPortraitAppTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-RestartAppInSizeCompatModeTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellFlickerTestsAppCompat-RotateImmersiveAppInFullscreenTest",
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    }
+  ]
+}

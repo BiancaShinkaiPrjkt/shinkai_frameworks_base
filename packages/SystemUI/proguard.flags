@@ -1,0 +1,10 @@
+-include proguard_common.flags
+
+-keep class com.android.systemui.SystemUIInitializerImpl {
+    *;
+}
+
+-keep,allowoptimization,allowaccessmodification class com.android.systemui.dagger.DaggerReferenceGlobalRootComponent** { !synthetic *; }
+
+# Smartspace
+-keep class co.aospa.systemui.smartspace.** { *; }

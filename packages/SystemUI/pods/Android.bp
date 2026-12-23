@@ -1,0 +1,109 @@
+//
+// Copyright (C) 2024 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+// pod-lint-disable: whole-file
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+    // The package default_visibility specified here is inherited to subpackages that do not
+    // specify default_visibility:
+    default_visibility: ["//visibility:private"],
+}
+
+// TODO(b/470271435): Find a better home for this pod.
+java_library {
+    name: "com.android.systemui_api",
+    defaults: ["sysui_api"],
+    libs: [
+        // go/keep-sorted start
+        "SystemUILogLib",
+        "androidx.annotation_annotation",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "SystemUI_pod_tests",
+
+    static_libs: [
+        "com.android.systemui.agenticon.ui_testlib",
+        "com.android.systemui.agenticon_testlib",
+        "com.android.systemui.apps.apppicker_testlib",
+        "com.android.systemui.apps.data_testlib",
+        "com.android.systemui.auth.biometrics.fingerprint.udfps_testlib",
+        "com.android.systemui.auth.biometrics.prompt.ui_testlib",
+        "com.android.systemui.brightness_testlib",
+        "com.android.systemui.dump_testlib",
+        "com.android.systemui.graphics_testlib",
+        "com.android.systemui.headline.ui_testlib",
+        "com.android.systemui.notifications.content.centralizedimageloader_testlib",
+        "com.android.systemui.notifications.content.icon_testlib",
+        "com.android.systemui.notifications.content.ui_testlib",
+        "com.android.systemui.notifications.data_testlib",
+        "com.android.systemui.notifications.intelligence.rules_testlib",
+        "com.android.systemui.notifications.intelligence.rules.ui_testlib",
+        "com.android.systemui.notifications.stack.emptyshade.ui_testlib",
+        "com.android.systemui.notifications.stack.component_testlib",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+        "com.android.systemui.packagemanager_testlib",
+        "com.android.systemui.qs.panels.ui_testlib",
+        "com.android.systemui.retail_testlib",
+        "com.android.systemui.screencapture.record.control_testlib",
+        "com.android.systemui.screencapture.record.markup_testlib",
+        "com.android.systemui.statusbar.chips.ui_testlib",
+        "com.android.systemui.statusbar.commandline_testlib",
+        "com.android.systemui.statusbar.pipeline.airplane_testlib",
+        "com.android.systemui.statusbar.ui.common_testlib",
+        "com.android.systemui.user.domain_testlib",
+        "com.android.systemui.wallpaper_testlib",
+    ],
+
+    visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
+}
+
+filegroup {
+    name: "SystemUI_pod_fixtureFiles",
+
+    srcs: [
+        // go/keep-sorted start
+        ":com.android.systemui.agenticon.ui_fixtureFiles",
+        ":com.android.systemui.agenticon_fixtureFiles",
+        ":com.android.systemui.apps.apppicker_fixtureFiles",
+        ":com.android.systemui.apps.data_fixtureFiles",
+        ":com.android.systemui.auth.biometrics.fingerprint.udfps_fixtureFiles",
+        ":com.android.systemui.auth.biometrics.prompt.ui_fixtureFiles",
+        ":com.android.systemui.brightness_fixtureFiles",
+        ":com.android.systemui.commandqueue_fixtureFiles",
+        ":com.android.systemui.demomode_fixtureFiles",
+        ":com.android.systemui.dump_fixtureFiles",
+        ":com.android.systemui.graphics_fixtureFiles",
+        ":com.android.systemui.headline.ui_fixtureFiles",
+        ":com.android.systemui.notifications.content.icon_fixtureFiles",
+        ":com.android.systemui.notifications.intelligence.rules.ui_fixtureFiles",
+        ":com.android.systemui.notifications.intelligence.rules_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.briefs.shared_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
+        ":com.android.systemui.qs.panels.data_fixtureFiles",
+        ":com.android.systemui.qs.panels.ui_fixtureFiles",
+        ":com.android.systemui.screencapture.record.markup_fixtureFiles",
+        ":com.android.systemui.util.policy_fixtureFiles",
+        ":com.android.systemui.wallpaper_fixtureFiles",
+        // go/keep-sorted end
+    ],
+
+    visibility: ["//frameworks/base/packages/SystemUI/tests:__pkg__"],
+}

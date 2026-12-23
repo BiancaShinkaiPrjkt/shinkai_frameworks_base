@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2024 The Android Open Source Project
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+         http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+  -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <style name="Theme.SettingsBase.Expressive">
+        <!-- Set up background color -->
+        <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainer</item>
+
+        <!-- Set up Preference title text style -->
+        <item name="android:textAppearanceListItem">@style/TextAppearance.SettingsLib.PreferenceTitle</item>
+        <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.SettingsLib.PreferenceSummary</item>
+
+        <!-- Set up  list item padding -->
+        <item name="android:listPreferredItemPaddingStart">@dimen/settingslib_expressive_space_small1</item>
+        <item name="android:listPreferredItemPaddingLeft">@dimen/settingslib_expressive_space_small1</item>
+        <item name="android:listPreferredItemPaddingEnd">@dimen/settingslib_expressive_space_small1</item>
+        <item name="android:listPreferredItemPaddingRight">@dimen/settingslib_expressive_space_small1</item>
+        <item name="android:listPreferredItemHeightSmall">@dimen/settingslib_expressive_space_large3</item>
+
+        <!-- Set up preference theme -->
+        <item name="preferenceTheme">@style/PreferenceTheme.SettingsLib.Expressive</item>
+
+        <!-- Set up Spinner style -->
+        <item name="android:spinnerStyle">@style/SettingslibSpinnerStyle.Expressive</item>
+        <item name="android:spinnerItemStyle">@style/SettingslibSpinnerItemStyle.Expressive</item>
+        <item name="android:spinnerDropDownItemStyle">@style/SettingslibSpinnerDropDownItemStyle.Expressive</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+
+        <!-- Set up edge-to-edge configuration for top app bar -->
+        <item name="android:clipToPadding">false</item>
+        <item name="android:clipChildren">false</item>
+
+        <!-- For Expressive Switch -->
+        <item name="expressiveSwitchStyle">@style/SettingslibSwitchStyle.Expressive</item>
+
+        <!-- Focus Rings attributes. -->
+        <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">@dimen/mtrl_focus_ring_inner_stroke_inset</item>
+        <item name="android:selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="controlBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_control_background</item>
+        <item name="android:listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_list_selector_background</item>
+        <item name="listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_list_selector_background</item>
+        <item name="android:buttonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.FocusRing</item>
+        <item name="buttonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.FocusRing</item>
+        <item name="android:buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
+        <item name="buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
+        <item name="android:borderlessButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Borderless.FocusRing</item>
+        <item name="android:imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
+        <item name="imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
+        <item name="android:checkboxStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.CheckBox.FocusRing</item>
+        <item name="android:radioButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.RadioButton.FocusRing</item>
+    </style>
+
+    <!-- Using in SubSettings page including injected settings page -->
+    <style name="Theme.SubSettingsBase.Expressive" parent="Theme.SettingsBase.Expressive">
+        <!-- Suppress the built-in action bar -->
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+
+        <!-- Set up edge-to-edge configuration for top app bar -->
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="colorControlNormal">?android:attr/colorControlNormal</item>
+
+        <!-- For AndroidX AlertDialog -->
+        <item name="alertDialogTheme">@style/Theme.AlertDialog.SettingsLib.Expressive</item>
+        <!-- For AlertDialog -->
+        <item name="android:alertDialogTheme">@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive</item>
+    </style>
+
+    <style name="Theme.AlertDialog.SettingsLib.Expressive">
+        <item name="colorAccent">@color/settingslib_materialColorPrimary</item>
+        <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainerHigh</item>
+        <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+        <item name="dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
+        <item name="buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton.Filled</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton.Outline</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+
+        <item name="android:listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_expressive_list_selector_background</item>
+        <item name="listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_expressive_list_selector_background</item>
+        <item name="android:selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+    </style>
+
+    <style name="Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive" parent="@style/Theme.DeviceDefault.Dialog.Alert.DayNight">
+        <item name="android:colorAccent">@color/settingslib_materialColorPrimary</item>
+        <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainerHigh</item>
+        <item name="android:dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
+        <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+        <item name="android:buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton.Filled</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton.Outline</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+
+        <item name="android:listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_expressive_list_selector_background</item>
+        <item name="listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_expressive_list_selector_background</item>
+        <item name="android:selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:dropDownListViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+        <item name="android:listViewStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ListView.Expressive</item>
+    </style>
+
+    <style name="Theme.DeviceDefault.Dialog.Alert.DayNight" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+
+    <style name="Theme.Settings.MaterialComponents.DayNight.FocusRings" parent="@style/Theme.MaterialComponents.DayNight.FocusRings">
+        <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">@dimen/mtrl_focus_ring_inner_stroke_inset</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="android:actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="android:actionBarTheme">@style/ThemeOverlay.Settings.ActionBar.FocusRings</item>
+    </style>
+
+    <style name="ThemeOverlay.Settings.ActionBar.FocusRings" parent="@*android:style/ThemeOverlay.DeviceDefault.ActionBar">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/settingslib_focus_ring_action_bar_item_background</item>
+        <item name="android:actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+        <item name="actionOverflowButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.SettingsLib.ActionButton.Overflow.FocusRing</item>
+    </style>
+</resources>

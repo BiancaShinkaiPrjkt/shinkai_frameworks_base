@@ -1,0 +1,5 @@
+# Bug component: 987260
+
+include /BATTERY_STATS_OWNERS
+include /services/core/java/com/android/server/powerstats/OWNERS
+per-file src/com/android/server/power/stats/attribution/* = file:/services/core/java/com/android/server/power/stats/attribution/OWNERS

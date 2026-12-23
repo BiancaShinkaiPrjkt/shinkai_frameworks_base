@@ -1,0 +1,259 @@
+/*
+ * Copyright (C) 2020 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.startingsurface;
+
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.graphics.Color.WHITE;
+import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_STARTING;
+
+import android.annotation.BinderThread;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.ActivityManager;
+import android.app.ActivityManager.TaskDescription;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.os.Trace;
+import android.util.Slog;
+import android.view.AddWindowResult;
+import android.view.IWindowSession;
+import android.view.InsetsSourceControl;
+import android.view.SurfaceControl;
+import android.view.View;
+import android.view.ViewRootImpl;
+import android.view.WindowManager;
+import android.view.WindowManagerGlobal;
+import android.view.WindowRelayoutResult;
+import android.window.SnapshotDrawerUtils;
+import android.window.StartingWindowInfo;
+import android.window.TaskSnapshot;
+
+import com.android.internal.protolog.ProtoLog;
+import com.android.internal.view.BaseIWindow;
+import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.protolog.ShellProtoLogGroup;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * This class represents a starting window that shows a snapshot.
+ *
+ * @hide
+ */
+public class TaskSnapshotWindow {
+    private static final String TAG = StartingWindowController.TAG;
+    private static final String TITLE_FORMAT = "SnapshotStartingWindow for taskId=";
+
+    private final Window mWindow;
+    private final Runnable mClearWindowHandler;
+    private final ShellExecutor mSplashScreenExecutor;
+    private final IWindowSession mSession;
+    private boolean mHasDrawn;
+    private final Paint mBackgroundPaint = new Paint();
+    private final int mOrientationOnCreation;
+
+    private final boolean mHasImeSurface;
+    private final WindowManager.LayoutParams mLayoutParams;
+    private SurfaceControl mRootSurface;
+
+    private int mSeqId = -1;
+
+    @Nullable
+    static TaskSnapshotWindow create(StartingWindowInfo info, IBinder appToken,
+            TaskSnapshot snapshot, ShellExecutor splashScreenExecutor,
+            @NonNull Runnable clearWindowHandler) {
+        final ActivityManager.RunningTaskInfo runningTaskInfo = info.taskInfo;
+        final int taskId = runningTaskInfo.taskId;
+
+        // if we're in PIP we don't want to create the snapshot
+        if (runningTaskInfo.getWindowingMode() == WINDOWING_MODE_PINNED) {
+            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_STARTING_WINDOW,
+                    "did not create taskSnapshot due to being in PIP");
+            return null;
+        }
+        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_STARTING_WINDOW,
+                "create taskSnapshot surface for task: %d", taskId);
+
+        final int format = snapshot.getHardwareBufferFormat();
+        final WindowManager.LayoutParams layoutParams = SnapshotDrawerUtils.createLayoutParameters(
+                info, TITLE_FORMAT + taskId, TYPE_APPLICATION_STARTING,
+                format, appToken);
+        if (layoutParams == null) {
+            Slog.e(TAG, "TaskSnapshotWindow no layoutParams");
+            return null;
+        }
+
+        final int orientation = snapshot.getOrientation();
+        final int displayId = runningTaskInfo.displayId;
+
+        final InsetsSourceControl.Array tmpControls = new InsetsSourceControl.Array();
+        final TaskDescription taskDescription =
+                SnapshotDrawerUtils.getOrCreateTaskDescription(runningTaskInfo);
+
+        final TaskSnapshotWindow snapshotSurface = new TaskSnapshotWindow(
+                snapshot, taskDescription, orientation,
+                clearWindowHandler, splashScreenExecutor, layoutParams);
+
+        try {
+            Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#addToDisplay");
+            final AddWindowResult addResult = snapshotSurface.mSession.addToDisplay(
+                    snapshotSurface.mWindow, layoutParams, View.GONE, displayId,
+                    info.requestedVisibleTypes);
+            if (addResult.inputChannel != null) {
+                throw new IllegalStateException(
+                        "Window requested no input channel but server returned one");
+            }
+            Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+            if (addResult.returnCode < WindowManagerGlobal.ADD_OKAY) {
+                Slog.w(TAG, "Failed to add snapshot starting window res=" + addResult.returnCode);
+                return null;
+            }
+        } catch (RemoteException e) {
+            snapshotSurface.clearWindowSynced();
+        }
+
+        final SurfaceControl surfaceControl = new SurfaceControl.Builder()
+                .setName(layoutParams.getTitle() + " - task-snapshot-surface")
+                .setBLASTLayer().setNotAddToRoot()
+                .setHidden(false)
+                .setFormat(format)
+                .setCallsite("TaskSnapshotWindow#create").build();
+        final Runnable reportDrawn = () -> {
+            try {
+                Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#relayoutAsync");
+                snapshotSurface.mSession.relayoutAsync(snapshotSurface.mWindow, layoutParams,
+                        -1, -1, View.VISIBLE, 0, 0, 0, surfaceControl);
+                snapshotSurface.mHasDrawn = true;
+                snapshotSurface.reportDrawn();
+            } catch (Throwable e) {
+                snapshotSurface.clearWindowSynced();
+            } finally {
+                Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+            }
+        };
+        SnapshotDrawerUtils.drawSnapshotOnSurface(layoutParams, surfaceControl, snapshot,
+                info.taskBounds, reportDrawn);
+        snapshotSurface.mRootSurface = surfaceControl;
+        return snapshotSurface.mHasDrawn ? snapshotSurface : null;
+    }
+
+    public TaskSnapshotWindow(TaskSnapshot snapshot, TaskDescription taskDescription,
+            int currentOrientation, Runnable clearWindowHandler,
+            ShellExecutor splashScreenExecutor, WindowManager.LayoutParams layoutParams) {
+        mSplashScreenExecutor = splashScreenExecutor;
+        mSession = WindowManagerGlobal.getWindowSession();
+        mWindow = new Window(this);
+        mWindow.setSession(mSession);
+        int backgroundColor = taskDescription.getBackgroundColor();
+        mBackgroundPaint.setColor(backgroundColor != 0 ? backgroundColor : WHITE);
+        mOrientationOnCreation = currentOrientation;
+        mClearWindowHandler = clearWindowHandler;
+        mHasImeSurface = snapshot.hasImeSurface();
+        mLayoutParams = layoutParams;
+    }
+
+    void redrawSnapshot(@NonNull TaskSnapshot snapshot, @NonNull Rect taskBounds) {
+        if (mRootSurface == null || !mRootSurface.isValid()) {
+            return;
+        }
+        SnapshotDrawerUtils.drawSnapshotOnSurface(mLayoutParams, mRootSurface, snapshot,
+                taskBounds, false /* releaseAfterDraw */);
+        mRootSurface.release();
+    }
+
+    int getBackgroundColor() {
+        return mBackgroundPaint.getColor();
+    }
+
+    boolean hasImeSurface() {
+	return mHasImeSurface;
+    }
+
+    void removeImmediately() {
+        if (mRootSurface != null && mRootSurface.isValid()) {
+            mRootSurface.release();
+        }
+        try {
+            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_STARTING_WINDOW,
+                    "Removing taskSnapshot surface, mHasDrawn=%b", mHasDrawn);
+            mSession.remove(mWindow.asBinder());
+        } catch (RemoteException e) {
+            // nothing
+        }
+    }
+
+    /**
+     * Clear window from drawer, must be post on main executor.
+     */
+    private void clearWindowSynced() {
+        mSplashScreenExecutor.executeDelayed(mClearWindowHandler, 0);
+    }
+
+    private void reportDrawn() {
+        try {
+            mSession.finishDrawing(mWindow, null /* postDrawTransaction */,
+                    ViewRootImpl.NoPreloadHolder.sAlwaysSeqId ? mSeqId : Integer.MAX_VALUE);
+        } catch (RemoteException e) {
+            clearWindowSynced();
+        }
+    }
+
+    static class Window extends BaseIWindow {
+        private final WeakReference<TaskSnapshotWindow> mOuter;
+
+        Window(TaskSnapshotWindow outer) {
+            mOuter = new WeakReference<>(outer);
+        }
+
+        @BinderThread
+        @Override
+        public void resized(WindowRelayoutResult layout, boolean reportDraw, boolean forceLayout,
+                int displayId, boolean syncWithBuffers, boolean dragResizing) {
+            final TaskSnapshotWindow snapshot = mOuter.get();
+            if (snapshot == null) {
+                return;
+            }
+            snapshot.mSplashScreenExecutor.execute(() -> {
+                final boolean clearSnapshot = layout.mergedConfiguration != null
+                        && (snapshot.mOrientationOnCreation != layout.mergedConfiguration
+                                .getMergedConfiguration().orientation);
+                if (clearSnapshot) {
+                    // The orientation of the screen is changing. We better remove the snapshot
+                    // ASAP as we are going to wait on the new window in any case to unfreeze
+                    // the screen, and the starting window is not needed anymore.
+                    snapshot.clearWindowSynced();
+                } else if (!ViewRootImpl.NoPreloadHolder.sAlwaysSeqId && reportDraw) {
+                    if (snapshot.mHasDrawn) {
+                        snapshot.reportDrawn();
+                    }
+                }
+                if (ViewRootImpl.NoPreloadHolder.sAlwaysSeqId
+                        && layout.syncSeqId > snapshot.mSeqId) {
+                    snapshot.mSeqId = layout.syncSeqId;
+                    if (snapshot.mHasDrawn
+                            // Consider "cleared" as drawn (since it has "drawn emptiness")
+                            || clearSnapshot) {
+                        snapshot.reportDrawn();
+                    }
+                }
+            });
+        }
+    }
+}

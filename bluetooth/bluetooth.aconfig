@@ -1,0 +1,21 @@
+package: "android.bluetooth.platform.flags"
+container: "system"
+
+# This file contains aconfig flags used from platform code
+# Flags used for module APIs must be in aconfig files under each modules
+
+flag {
+  name: "bluetooth_pairing_hardening"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Stricter checks for Bluetooth pairing APIs from 26Q2"
+  bug: "401333807"
+}
+
+flag {
+  name: "manage_bonds_by_transport"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Updates handling in Java layer for managing bonds by transport"
+  bug: "528316899"
+}

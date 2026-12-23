@@ -1,0 +1,758 @@
+/*
+ * Copyright (C) 2019 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.accessibility;
+
+import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
+import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
+import static android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+
+import static com.android.systemui.accessibility.AccessibilityLogger.MagnificationSettingsEvent;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
+
+import android.annotation.MainThread;
+import android.annotation.Nullable;
+import android.content.Context;
+import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
+import android.hardware.input.InputManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.util.SparseArray;
+import android.view.Display;
+import android.view.IWindowManager;
+import android.view.SurfaceControl;
+import android.view.SurfaceControlViewHost;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.IMagnificationConnection;
+import android.view.accessibility.IRemoteMagnificationAnimationCallback;
+import android.window.InputTransferToken;
+
+import androidx.annotation.NonNull;
+
+import com.android.internal.accessibility.util.AccessibilityUtils;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.graphics.SfVsyncFrameCallbackProvider;
+import com.android.systemui.Flags;
+import com.android.systemui.LauncherProxyService;
+import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.model.SysUiState;
+import com.android.systemui.settings.DisplayTracker;
+import com.android.systemui.settings.UserTracker;
+import com.android.systemui.statusbar.CommandQueue;
+import com.android.systemui.util.settings.SecureSettings;
+import com.android.systemui.utils.windowmanager.WindowManagerProvider;
+
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.function.Supplier;
+
+import javax.inject.Inject;
+
+/**
+ * Class to handle the interaction with
+ * {@link com.android.server.accessibility.AccessibilityManagerService}. It invokes
+ * {@link AccessibilityManager#setMagnificationConnection(IMagnificationConnection)}
+ * when {@code IStatusBar#requestWindowMagnificationConnection(boolean)} is called.
+ */
+@SysUISingleton
+public class MagnificationImpl implements Magnification, CommandQueue.Callbacks {
+    private static final String TAG = "Magnification";
+
+    private static final int MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL = 1;
+
+    private final MagnificationPanelButtonController mMagnificationPanelButtonController;
+    private final Handler mHandler;
+    private final Executor mExecutor;
+    private final AccessibilityManager mAccessibilityManager;
+    private final CommandQueue mCommandQueue;
+    private final LauncherProxyService mLauncherProxyService;
+    private final DisplayTracker mDisplayTracker;
+    private final AccessibilityLogger mA11yLogger;
+
+    private MagnificationConnectionImpl mMagnificationConnectionImpl;
+    private SysUiState mSysUiState;
+
+    @VisibleForTesting
+    SparseArray<SparseArray<Float>> mUsersScales = new SparseArray();
+
+    private final List<MagnificationActivationChangedListener> mEnabledListeners =
+            new ArrayList<>();
+
+    private static class WindowMagnificationControllerSupplier extends
+            DisplayIdIndexSupplier<WindowMagnificationController> {
+
+        private final Context mContext;
+        private final Handler mHandler;
+        private final WindowMagnificationCallback mWindowMagnificationCallback;
+        private final SysUiState mSysUiState;
+        private final SecureSettings mSecureSettings;
+        private final UserTracker mUserTracker;
+        private final WindowManagerProvider mWindowManagerProvider;
+        private final InputManager mInputManager;
+
+        WindowMagnificationControllerSupplier(Context context, Handler handler,
+                WindowMagnificationCallback windowMagnificationCallback,
+                DisplayManager displayManager, SysUiState sysUiState,
+                SecureSettings secureSettings, UserTracker userTracker,
+                WindowManagerProvider windowManagerProvider,
+                InputManager inputManager) {
+            super(displayManager);
+            mContext = context;
+            mHandler = handler;
+            mWindowMagnificationCallback = windowMagnificationCallback;
+            mSysUiState = sysUiState;
+            mSecureSettings = secureSettings;
+            mUserTracker = userTracker;
+            mWindowManagerProvider = windowManagerProvider;
+            mInputManager = inputManager;
+        }
+
+        @Override
+        protected WindowMagnificationController createInstance(Display display) {
+            final Context windowContext = mContext.createWindowContext(display,
+                        TYPE_ACCESSIBILITY_OVERLAY,
+                        /* options */ null);
+            final WindowManager windowManager = mWindowManagerProvider
+                    .getWindowManager(windowContext);
+            windowContext.setTheme(com.android.systemui.res.R.style.Theme_SystemUI);
+
+            Supplier<SurfaceControlViewHost> scvhSupplier = () ->
+                    new SurfaceControlViewHost(mContext,
+                            mContext.getDisplay(), new InputTransferToken(), TAG);
+
+            return new WindowMagnificationController(
+                    windowContext,
+                    mHandler,
+                    new WindowMagnificationAnimationController(windowContext),
+                    /* mirrorWindowControl= */ null,
+                    new SurfaceControl.Transaction(),
+                    mWindowMagnificationCallback,
+                    mSysUiState,
+                    mSecureSettings,
+                    mUserTracker,
+                    scvhSupplier,
+                    windowManager,
+                    mInputManager);
+        }
+    }
+
+    @VisibleForTesting
+    DisplayIdIndexSupplier<WindowMagnificationController> mWindowMagnificationControllerSupplier;
+
+    private static class FullscreenMagnificationControllerSupplier extends
+            DisplayIdIndexSupplier<FullscreenMagnificationController> {
+
+        private final Context mContext;
+        private final Handler mHandler;
+        private final Executor mExecutor;
+        private final DisplayManager mDisplayManager;
+        private final IWindowManager mIWindowManager;
+        private final WindowManagerProvider mWindowManagerProvider;
+
+        FullscreenMagnificationControllerSupplier(Context context,
+                DisplayManager displayManager,
+                Handler handler,
+                Executor executor, IWindowManager iWindowManager,
+                WindowManagerProvider windowManagerProvider) {
+            super(displayManager);
+            mContext = context;
+            mHandler = handler;
+            mExecutor = executor;
+            mDisplayManager = displayManager;
+            mIWindowManager = iWindowManager;
+            mWindowManagerProvider = windowManagerProvider;
+        }
+
+        @Override
+        protected FullscreenMagnificationController createInstance(Display display) {
+            final Context windowContext = mContext.createWindowContext(display,
+                    TYPE_ACCESSIBILITY_OVERLAY, /* options */ null);
+            Supplier<SurfaceControlViewHost> scvhSupplier = () -> new SurfaceControlViewHost(
+                    mContext, mContext.getDisplay(), new InputTransferToken(), TAG);
+            windowContext.setTheme(com.android.systemui.res.R.style.Theme_SystemUI);
+            return new FullscreenMagnificationController(
+                    windowContext,
+                    mHandler,
+                    mExecutor,
+                    mDisplayManager,
+                    windowContext.getSystemService(AccessibilityManager.class),
+                    mWindowManagerProvider.getWindowManager(windowContext),
+                    mIWindowManager,
+                    scvhSupplier);
+        }
+    }
+
+    @VisibleForTesting
+    DisplayIdIndexSupplier<FullscreenMagnificationController>
+            mFullscreenMagnificationControllerSupplier;
+
+    private static class PanelSupplier extends
+            DisplayIdIndexSupplier<MagnificationPanelController> {
+
+        private final Context mContext;
+        private final MagnificationPanelController.Callback mPanelControllerCallback;
+        private final SecureSettings mSecureSettings;
+        private final UserTracker mUserTracker;
+        private final WindowManagerProvider mWindowManagerProvider;
+        private final AccessibilityLogger mA11yLogger;
+
+        PanelSupplier(Context context,
+                MagnificationPanelController.Callback panelControllerCallback,
+                DisplayManager displayManager,
+                SecureSettings secureSettings, UserTracker userTracker,
+                WindowManagerProvider windowManagerProvider,
+                AccessibilityLogger a11yLogger) {
+            super(displayManager);
+            mContext = context;
+            mPanelControllerCallback = panelControllerCallback;
+            mSecureSettings = secureSettings;
+            mUserTracker = userTracker;
+            mWindowManagerProvider = windowManagerProvider;
+            mA11yLogger = a11yLogger;
+        }
+
+        @NonNull
+        @Override
+        protected MagnificationPanelController createInstance(Display display) {
+            final Context windowContext = mContext.createWindowContext(display,
+                    TYPE_ACCESSIBILITY_OVERLAY, /* options */ null);
+            windowContext.setTheme(com.android.systemui.res.R.style.Theme_SystemUI);
+            return new MagnificationPanelController(
+                    windowContext,
+                    new SfVsyncFrameCallbackProvider(),
+                    mPanelControllerCallback,
+                    mSecureSettings,
+                    mUserTracker,
+                    mWindowManagerProvider,
+                    mA11yLogger);
+        }
+    }
+
+    @VisibleForTesting
+    DisplayIdIndexSupplier<MagnificationPanelController> mMagnificationPanelControllerSupplier;
+
+    @Inject
+    public MagnificationImpl(Context context,
+            @Main Handler mainHandler, @Main Executor executor,
+            CommandQueue commandQueue,
+            MagnificationPanelButtonController magnificationPanelButtonController,
+            SysUiState sysUiState, LauncherProxyService launcherProxyService,
+            SecureSettings secureSettings, DisplayTracker displayTracker,
+            DisplayManager displayManager, AccessibilityLogger a11yLogger,
+            IWindowManager iWindowManager, AccessibilityManager accessibilityManager,
+            WindowManagerProvider windowManagerProvider, InputManager inputManager,
+            UserTracker userTracker) {
+        this(context, mainHandler.getLooper(), executor, commandQueue,
+                magnificationPanelButtonController, sysUiState,
+                launcherProxyService, secureSettings, displayTracker, displayManager, a11yLogger,
+                iWindowManager, accessibilityManager, windowManagerProvider, inputManager,
+                userTracker);
+    }
+
+    @VisibleForTesting
+    public MagnificationImpl(Context context, Looper looper, @Main Executor executor,
+            CommandQueue commandQueue,
+            MagnificationPanelButtonController magnificationPanelButtonController,
+            SysUiState sysUiState, LauncherProxyService launcherProxyService,
+            SecureSettings secureSettings, DisplayTracker displayTracker,
+            DisplayManager displayManager, AccessibilityLogger a11yLogger,
+            IWindowManager iWindowManager,
+            AccessibilityManager accessibilityManager,
+            WindowManagerProvider windowManagerProvider,
+            InputManager inputManager,
+            UserTracker userTracker) {
+        mHandler = new Handler(looper) {
+            @Override
+            public void handleMessage(@NonNull Message msg) {
+                if (msg.what == MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL) {
+                    showMagnificationButtonInternal(msg.arg1, msg.arg2);
+                }
+            }
+        };
+        mExecutor = executor;
+        mAccessibilityManager = accessibilityManager;
+        mCommandQueue = commandQueue;
+        mMagnificationPanelButtonController = magnificationPanelButtonController;
+        mSysUiState = sysUiState;
+        mLauncherProxyService = launcherProxyService;
+        mDisplayTracker = displayTracker;
+        mA11yLogger = a11yLogger;
+        mWindowMagnificationControllerSupplier = new WindowMagnificationControllerSupplier(context,
+                mHandler, mWindowMagnificationCallback,
+                displayManager, sysUiState, secureSettings, userTracker, windowManagerProvider,
+                inputManager);
+        mFullscreenMagnificationControllerSupplier = new FullscreenMagnificationControllerSupplier(
+                context, displayManager, mHandler, mExecutor, iWindowManager,
+                windowManagerProvider);
+        mMagnificationPanelControllerSupplier =
+                new PanelSupplier(context,
+                        mMagnificationPanelControllerCallback, displayManager, secureSettings,
+                        userTracker, windowManagerProvider, mA11yLogger);
+
+        mMagnificationPanelButtonController.setClickListenerDelegate(
+                displayId -> mHandler.post(() -> {
+                    toggleMagnificationPanelVisibility(displayId);
+                }));
+    }
+
+    @Override
+    public void start() {
+        mCommandQueue.addCallback(this);
+        mLauncherProxyService.addCallback(new LauncherProxyService.LauncherProxyListener() {
+            @Override
+            public void onConnectionChanged(boolean isConnected) {
+                if (isConnected) {
+                    updateSysUiStateFlag();
+                }
+            }
+        });
+    }
+
+    private void updateSysUiStateFlag() {
+        //TODO(b/187510533): support multi-display once SysuiState supports it.
+        final WindowMagnificationController controller =
+                mWindowMagnificationControllerSupplier.getIfPresent(
+                        mDisplayTracker.getDefaultDisplayId());
+        if (controller != null) {
+            controller.updateSysUIStateFlag();
+        } else {
+            // The instance is initialized when there is an IPC request. Considering
+            // self-crash cases, we need to reset the flag in such situation.
+            mSysUiState.setFlag(SYSUI_STATE_MAGNIFICATION_OVERLAP, false)
+                    .commitUpdate(mDisplayTracker.getDefaultDisplayId());
+        }
+    }
+
+    /**
+     * Registers a listener to receive changes to magnification on/off status.
+     */
+    @Override
+    @MainThread
+    public void registerActivationChangedListener(
+            MagnificationActivationChangedListener listener) {
+        mEnabledListeners.add(listener);
+    }
+
+    /**
+     * Unregisters a listener to stop receiving changes to magnification on/off status.
+     */
+    @Override
+    @MainThread
+    public void unregisterActivationChangedListener(
+            MagnificationActivationChangedListener listener) {
+        mEnabledListeners.remove(listener);
+    }
+
+    private void notifyEnabledListeners(int displayId) {
+        for (MagnificationActivationChangedListener listener : mEnabledListeners) {
+            listener.onActivationChanged(displayId);
+        }
+    }
+
+    /**
+     * Returns {@code true} if any magnification controller is currently activated.
+     * Otherwise, it returns {@code false}.
+     *
+     * @param displayId the displayId to check.
+     */
+    @Override
+    @MainThread
+    public boolean isAnyMagnificationActivated(int displayId) {
+        if (Flags.floatingMenuMagnificationStatusLeakFix()) {
+            final WindowMagnificationController windowMagnificationController =
+                    mWindowMagnificationControllerSupplier.getIfPresent(displayId);
+            if (windowMagnificationController != null
+                    && windowMagnificationController.isActivated()) {
+                return true;
+            }
+            final FullscreenMagnificationController fullscreenMagnificationController =
+                    mFullscreenMagnificationControllerSupplier.getIfPresent(displayId);
+            if (fullscreenMagnificationController != null
+                    && fullscreenMagnificationController.isActivated()) {
+                return true;
+            }
+            return false;
+        } else {
+            final WindowMagnificationController windowMagnificationController =
+                    mWindowMagnificationControllerSupplier.get(displayId);
+            if (windowMagnificationController != null
+                    && windowMagnificationController.isActivated()) {
+                return true;
+            }
+            final FullscreenMagnificationController fullscreenMagnificationController =
+                    mFullscreenMagnificationControllerSupplier.get(displayId);
+            if (fullscreenMagnificationController != null
+                    && fullscreenMagnificationController.isActivated()) {
+                return true;
+            }
+            return false;
+        }
+    }
+
+    @Override
+    @MainThread
+    public void enableWindowMagnification(int displayId, float scale, float centerX, float centerY,
+            float magnificationFrameOffsetRatioX, float magnificationFrameOffsetRatioY,
+            @Nullable IRemoteMagnificationAnimationCallback callback) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.enableWindowMagnification(scale, centerX, centerY,
+                    magnificationFrameOffsetRatioX, magnificationFrameOffsetRatioY, callback);
+            notifyEnabledListeners(displayId);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void setScaleForWindowMagnification(int displayId, float scale) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.setScale(scale);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void moveWindowMagnification(int displayId, float offsetX, float offsetY) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.moveWindowMagnification(offsetX, offsetY);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void moveWindowMagnificationToPosition(int displayId, float positionX, float positionY,
+            IRemoteMagnificationAnimationCallback callback) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.moveWindowMagnificationToPosition(positionX, positionY,
+                    callback);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void disableWindowMagnification(int displayId,
+            @Nullable IRemoteMagnificationAnimationCallback callback) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.deleteWindowMagnification(callback);
+            notifyEnabledListeners(displayId);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void onFullscreenMagnificationActivationChanged(int displayId, boolean activated) {
+        final FullscreenMagnificationController fullscreenMagnificationController =
+                mFullscreenMagnificationControllerSupplier.get(displayId);
+        if (fullscreenMagnificationController != null) {
+            fullscreenMagnificationController.onFullscreenMagnificationActivationChanged(activated);
+            notifyEnabledListeners(displayId);
+        }
+    }
+
+    @Override
+    @MainThread
+    public void onDisplayRemoved(int displayId) {
+        // Cleanup the cached instances for specific display
+        mWindowMagnificationControllerSupplier.remove(displayId);
+        mFullscreenMagnificationControllerSupplier.remove(displayId);
+        mMagnificationPanelControllerSupplier.remove(displayId);
+        mMagnificationPanelButtonController.onDisplayRemoved(displayId);
+    }
+
+    @MainThread
+    void updateSettingsButtonStatus(int displayId,
+            @MagnificationPanel.MagnificationSize int index) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.updateSettingsButtonStatusOnRestore(index);
+        }
+    }
+
+    @MainThread
+    void toggleMagnificationPanelVisibility(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.togglePanelVisibility();
+        }
+    }
+
+    @Override
+    @MainThread
+    public void hideMagnificationPanel(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.closePanel();
+        }
+    }
+
+    @MainThread
+    private boolean isMagnificationPanelShowing(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            return magnificationPanelController.isPanelShowing();
+        }
+        return false;
+    }
+
+    @Override
+    @MainThread
+    public void showMagnificationButton(int displayId, int magnificationMode) {
+        if (mHandler.hasMessages(MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL)) {
+            return;
+        }
+        mHandler.sendMessageDelayed(
+                mHandler.obtainMessage(
+                        MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL, displayId, magnificationMode),
+                AccessibilityUtils.MAGNIFICATION_SHOW_BUTTON_DELAY_MS);
+    }
+
+    @MainThread
+    private void showMagnificationButtonInternal(int displayId, int magnificationMode) {
+        // not to show mode switch button if settings panel is already showing to
+        // prevent settings panel be covered by the button.
+        if (isMagnificationPanelShowing(displayId)) {
+            return;
+        }
+        mMagnificationPanelButtonController.showButton(displayId, magnificationMode);
+    }
+
+    @Override
+    @MainThread
+    public void removeMagnificationButton(int displayId) {
+        mHandler.removeMessages(MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL);
+        mMagnificationPanelButtonController.removeButton(displayId);
+    }
+
+    @Override
+    @MainThread
+    public void onMagnificationScaleChanged(int userId, int displayId, float scale) {
+        SparseArray<Float> scales = mUsersScales.get(userId);
+        if (scales == null) {
+            scales = new SparseArray<>();
+            mUsersScales.put(userId, scales);
+        }
+        if (scales.contains(displayId) && scales.get(displayId) == scale) {
+            return;
+        }
+        scales.put(displayId, scale);
+
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.updateScaleSlider(scale);
+        }
+    }
+
+    @VisibleForTesting
+    final WindowMagnificationCallback mWindowMagnificationCallback =
+            new WindowMagnificationCallback() {
+                @Override
+                public void onWindowMagnificationBoundsRestored(int displayId, int index) {
+                    mHandler.post(() -> updateSettingsButtonStatus(displayId, index));
+                }
+
+                @Override
+                public void onWindowMagnificationBoundsChanged(int displayId, Rect frame) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onWindowMagnificationBoundsChanged(
+                                displayId, frame);
+                    }
+                }
+
+                @Override
+                public void onSourceBoundsChanged(int displayId, Rect sourceBounds) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onSourceBoundsChanged(
+                                displayId, sourceBounds);
+                    }
+                }
+
+                @Override
+                public void onPerformScaleAction(
+                        int displayId, float scale, boolean updatePersistence) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onPerformScaleAction(
+                                displayId, scale, updatePersistence);
+                    }
+                }
+
+                @Override
+                public void onAccessibilityActionPerformed(int displayId) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onAccessibilityActionPerformed(displayId);
+                    }
+                }
+
+                @Override
+                public void onMove(int displayId) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onMove(displayId);
+                    }
+                }
+
+                @Override
+                public void onClickPanelButton(int displayId) {
+                    mHandler.post(() -> {
+                        toggleMagnificationPanelVisibility(displayId);
+                    });
+                }
+            };
+
+    @VisibleForTesting
+    final MagnificationPanelController.Callback mMagnificationPanelControllerCallback =
+            new MagnificationPanelController.Callback() {
+                @Override
+                public void onSetWindowMagnificationSize(int displayId, int index) {
+                    mHandler.post(() -> onSetWindowMagnificationSizeInternal(displayId, index));
+                }
+
+                @Override
+                public void onEditWindowMagnificationSize(int displayId) {
+                    mHandler.post(() -> onEditWindowMagnificationSizeInternal(displayId));
+                    mA11yLogger.log(MagnificationSettingsEvent
+                            .MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED);
+                }
+
+                @Override
+                public void onMagnificationScale(int displayId, float scale,
+                        boolean updatePersistence) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onPerformScaleAction(
+                                displayId, scale, updatePersistence);
+                    }
+                    mA11yLogger.logThrottled(
+                            MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_ZOOM_SLIDER_CHANGED
+                    );
+                }
+
+                @Override
+                public void onModeSwitch(int displayId, int newMode) {
+                    mHandler.post(() -> onModeSwitchInternal(displayId, newMode));
+                }
+
+                @Override
+                public void onPanelVisibilityChanged(int displayId, boolean shown) {
+                    mHandler.post(() -> onMagnificationPanelVisibilityChangedInternal(
+                            displayId, shown));
+                }
+            };
+
+    @MainThread
+    private void onSetWindowMagnificationSizeInternal(int displayId, int index) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.changeMagnificationSize(index);
+        }
+    }
+
+    @MainThread
+    private void onEditWindowMagnificationSizeInternal(int displayId) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null && windowMagnificationController.isActivated()) {
+            windowMagnificationController.setEditSizeEnabled(true);
+        }
+    }
+
+    @MainThread
+    private void onModeSwitchInternal(int displayId, int newMode) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        final boolean isWindowMagnificationActivated = windowMagnificationController.isActivated();
+        final boolean isSwitchToWindowMode = (newMode == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        final boolean changed = isSwitchToWindowMode ^ isWindowMagnificationActivated;
+        if (changed) {
+            final MagnificationPanelController magnificationPanelController =
+                    mMagnificationPanelControllerSupplier.get(displayId);
+            if (magnificationPanelController != null) {
+                magnificationPanelController.closePanel();
+            }
+            if (mMagnificationConnectionImpl != null) {
+                mMagnificationConnectionImpl.onChangeMagnificationMode(displayId, newMode);
+            }
+        }
+    }
+
+    @MainThread
+    private void onMagnificationPanelVisibilityChangedInternal(int displayId, boolean shown) {
+        final WindowMagnificationController windowMagnificationController =
+                mWindowMagnificationControllerSupplier.get(displayId);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.updateDragHandleResourcesIfNeeded(shown);
+
+            if (shown) {
+                mA11yLogger.logWithPosition(
+                        MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_OPENED,
+                        windowMagnificationController.isActivated()
+                                ? ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
+                                : ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN
+                );
+            } else {
+                mA11yLogger.log(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_CLOSED);
+            }
+        }
+    }
+
+    @Override
+    public void requestMagnificationConnection(boolean connect) {
+        if (connect) {
+            setMagnificationConnection();
+        } else {
+            clearMagnificationConnection();
+        }
+    }
+
+    @Override
+    public void dump(PrintWriter pw, String[] args) {
+        pw.println(TAG);
+        mWindowMagnificationControllerSupplier.forEach(
+                magnificationController -> magnificationController.dump(pw));
+    }
+
+    private void setMagnificationConnection() {
+        if (mMagnificationConnectionImpl == null) {
+            mMagnificationConnectionImpl = new MagnificationConnectionImpl(this,
+                    mHandler);
+        }
+        mAccessibilityManager.setMagnificationConnection(
+                mMagnificationConnectionImpl);
+    }
+
+    private void clearMagnificationConnection() {
+        mAccessibilityManager.setMagnificationConnection(null);
+        //TODO: destroy controllers.
+    }
+}

@@ -1,0 +1,8 @@
+aconfig_declarations {
+    name: "adb_flags",
+    package: "com.android.server.adb",
+    container: "system",
+    srcs: [
+        "*.aconfig",
+    ],
+}

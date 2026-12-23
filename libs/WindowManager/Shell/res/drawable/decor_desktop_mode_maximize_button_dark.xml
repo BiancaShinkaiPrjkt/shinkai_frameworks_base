@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2023 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:tint="?attr/colorControlNormal"
+    android:viewportHeight="960"
+    android:viewportWidth="960">
+    <path
+        android:fillColor="@android:color/black"
+        android:pathData="M263.72,768Q234,768 213,746.84Q192,725.68 192,695.96L192,263.72Q192,234 213.16,213Q234.32,192 264.04,192L696.28,192Q726,192 747,213.16Q768,234.32 768,264.04L768,696.28Q768,726 746.84,747Q725.68,768 695.96,768L263.72,768ZM264,696L696,696Q696,696 696,696Q696,696 696,696L696,264Q696,264 696,264Q696,264 696,264L264,264Q264,264 264,264Q264,264 264,264L264,696Q264,696 264,696Q264,696 264,696ZM264,264L264,264Q264,264 264,264Q264,264 264,264L264,696Q264,696 264,696Q264,696 264,696L264,696Q264,696 264,696Q264,696 264,696L264,264Q264,264 264,264Q264,264 264,264Z" />
+</vector>

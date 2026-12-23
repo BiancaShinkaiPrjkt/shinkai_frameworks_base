@@ -1,0 +1,137 @@
+package: "com.android.server.backup"
+container: "system"
+
+flag {
+    name: "enable_skipping_restore_launched_apps"
+    namespace: "onboarding"
+    description: "Enforce behavior determined by BackupTransport implementation on whether to skip "
+            "restore for apps that have been launched."
+    bug: "308401499"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_max_size_writes_to_pipes"
+    namespace: "onboarding"
+    description: "Enables the write buffer to pipes to be of maximum size."
+    bug: "265976737"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_v_to_u_restore_for_system_components_in_allowlist"
+    namespace: "onboarding"
+    description: "Enables system components to opt in to support restore in V to U downgrade "
+            "scenario without opting in for restoreAnyVersion."
+    bug: "324233962"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_increase_datatypes_for_agent_logging"
+    namespace: "onboarding"
+    description: "Increase the number of a supported datatypes that an agent can define for its "
+            "logger."
+    bug: "296844513"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_increased_bmm_logging_for_restore_at_install"
+    namespace: "onboarding"
+    description: "Increase BMM logging coverage in restore at install flow."
+    bug: "331749778"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_restricted_mode_changes"
+    namespace: "onboarding"
+    description: "Enables the new framework behavior of not putting apps in restricted mode for "
+            "B&R operations in certain cases."
+    bug: "376661510"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_read_all_external_storage_files"
+    is_exported: true
+    namespace: "onboarding"
+    description: "Enables read all external storage files"
+    bug: "376598575"
+}
+
+flag {
+    name: "enable_cross_platform_transfer"
+    namespace: "onboarding"
+    description: "Enables cross platform transfers for backup agents"
+    bug: "403956528"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_delayed_restore_api"
+    namespace: "onboarding"
+    description: "Enables delayed restore API for system components"
+    bug: "399038494"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_synchronous_restore_session_cleanup"
+    namespace: "onboarding"
+    description: "Make restore session cleanup synchronous to fix flaky backup tests"
+    bug: "493162233"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_restore_any_version_system_backup_agent"
+    namespace: "onboarding"
+    description: "Make SystemBackupAgent support restore any version, passing version info to helpers"
+    bug: "448353634"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_skip_restore_finished_when_null_agent"
+    namespace: "onboarding"
+    description: "Skip calling doRestoreFinished when agent is null during full restore to prevent NPE."
+    bug: "500932642"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_custom_kv_backup_agent_timeouts"
+    namespace: "onboarding"
+    description: "Enable dynamic KV backup agent timeouts for specific packages."
+    bug: "502110494"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "log_package_size_during_backup_and_restore"
+    namespace: "onboarding"
+    description: "Log package size during backup and restore."
+    bug: "520342852"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_pcc_backup_tagging"
+    namespace: "onboarding"
+    description: "Enables partitioning of PCC backup data in a way that is identifiable at restore time."
+    bug: "545099541"
+    is_fixed_read_only: true
+}

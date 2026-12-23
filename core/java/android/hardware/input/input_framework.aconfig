@@ -1,0 +1,315 @@
+package: "com.android.hardware.input"
+container: "system"
+
+# Project link: https://gantry.corp.google.com/projects/android_platform_input/changes
+
+# NOTE: the input_native namespace is deprecated. New flags should be added to the input namespace
+# instead.
+
+flag {
+    namespace: "input_native"
+    name: "keyboard_glyph_map"
+    description: "Allows system to provide keyboard specific key drawables and shortcuts via config files"
+    bug: "345440920"
+}
+
+flag {
+    namespace: "input_native"
+    name: "manage_key_gestures"
+    description: "Manage key gestures through Input APIs"
+    is_exported: true
+    bug: "358569822"
+}
+
+flag {
+    name: "enable_customizable_input_gestures"
+    namespace: "input"
+    description: "Enables keyboard shortcut customization support"
+    bug: "365064144"
+}
+
+flag {
+    name: "enable_new_25q2_keycodes"
+    namespace: "input"
+    description: "Enables new 25Q2 keycodes"
+    bug: "365920375"
+    is_exported: true
+}
+
+flag {
+    name: "override_power_key_behavior_in_focused_window"
+    namespace: "wallet_integration"
+    description: "Allows privileged focused windows to override the power key double tap behavior."
+    bug: "357144512"
+}
+
+flag {
+    name: "enable_select_to_speak_key_gestures"
+    namespace: "accessibility"
+    description: "Adds key gestures for select to speak"
+    bug: "375277034"
+}
+
+flag {
+    name: "remove_fallback_modifiers"
+    namespace: "input"
+    description: "Removes modifiers from the original key event that activated the fallback, ensuring that only the intended fallback event is sent."
+    bug: "382545048"
+}
+
+flag {
+    name: "request_key_capture_api"
+    namespace: "input"
+    description: "Adds support for key capture APIs"
+    is_exported: true
+    bug: "375435312"
+}
+
+flag {
+    name: "create_virtual_keyboard_api"
+    namespace: "input"
+    is_exported: true
+    description: "Adds support for creating a virtual keyboard API"
+    bug: "416054433"
+}
+
+flag {
+    name: "touchpad_disable"
+    namespace: "input"
+    description: "Adds an accessibility setting to disable touchpads"
+    bug: "372857036"
+}
+
+flag {
+    name: "disable_settings_for_virtual_devices"
+    namespace: "input"
+    description: "Disable settings pages for virtual devices created using VDM or InputManager"
+    bug: "402596982"
+}
+
+flag {
+    name: "pointer_capture_modes"
+    namespace: "input"
+    description: "Enable pointer capture modes with different touchpad behaviours, and default to relative events from captured touchpads"
+    is_exported: true
+    bug: "403531245"
+}
+
+flag {
+    name: "relative_capture_mode_by_default"
+    namespace: "input"
+    description: "Use the RELATIVE pointer capture mode by default, in which touchpad gestures are recognized and converted into mouse-like events. Requires pointer_capture_modes to be enabled"
+    bug: "403531245"
+}
+
+flag {
+    name: "keyboard_backlight_shortcuts"
+    namespace: "desktop_input"
+    description: "Enables new keyboard shortcuts to adjust keyboard backlight"
+    bug: "401626732"
+}
+
+flag {
+    name: "enable_contextual_search_desktop_entrypoints"
+    namespace: "input"
+    description: "Enables desktop entrypoints for contextual search"
+    bug: "442915863"
+    is_exported: true
+}
+
+flag {
+    name: "controller_remapping"
+    namespace: "input"
+    description: "Enables game controller remapping"
+    bug: "435503326"
+}
+
+flag {
+    name: "gamepad_profiles"
+    namespace: "input"
+    description: "Enables gamepad profiles feature in Settings"
+    bug: "547708425"
+}
+
+flag {
+    name: "scale_gesture_detector_use_events_classification"
+    namespace: "input"
+    description: "Enables ScaleGestureDetector to use motion events classification"
+    bug: "331164772"
+}
+
+flag {
+    name: "enable_new_26q2_keycodes"
+    namespace: "input"
+    description: "Enables new 26Q2 keycodes"
+    bug: "458094955"
+    is_exported: true
+}
+
+flag {
+    name: "enable_contextual_input_trigger"
+    namespace: "input"
+    description: "Enables keyboard triggers (shortcut and dedicated key) for assistive input"
+    bug: "469890315"
+}
+
+flag {
+    name: "hid_api"
+    namespace: "input"
+    description: "Enables HID APIs"
+    bug: "390701065"
+    is_exported: true
+}
+
+flag {
+    name: "freezer_aware_input_manager"
+    namespace: "input"
+    description: "Make InputManagerService freezer aware to suppress notifications to frozen processes"
+    bug: "486310613"
+}
+
+flag {
+    name: "enable_poem_input_customization"
+    namespace: "input"
+    description: "Guards the API for peripheral input customization which allows OEMs to build customization apps"
+    bug: "433405394"
+    is_exported: true
+}
+
+flag {
+    name: "support_poem_input_customization"
+    namespace: "input"
+    description: "Guards the implementation of peripheral input customization"
+    bug: "433405394"
+}
+
+flag {
+    name: "enable_contextual_cursor_desktop_entrypoints"
+    namespace: "input"
+    description: "Enables desktop entrypoints for contextual cursor"
+    bug: "484184229"
+}
+
+flag {
+    name: "enable_new_26q3_keycodes"
+    namespace: "input"
+    description: "Enables new 26Q3 keycodes"
+    bug: "489468328"
+    is_exported: true
+}
+
+flag {
+    name: "enable_close_window_meta_w_bugfix"
+    namespace: "input"
+    description: "Updates close window shortcut from Meta+Ctrl+W to Meta+W"
+    bug: "488116939"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_keyboard_a11y_confirmation_dialogs"
+    namespace: "accessibility"
+    description: "Enables confirmation dialogs for keyboard accessibility features"
+    bug: "381238971"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_notes_role_bookmarks_kb_shortcut"
+    namespace: "note"
+    description: "Enables using bookmarks for notes role keyboard shortcut"
+    bug: "502283250"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_hid_api_device_filtering"
+    namespace: "input"
+    description: "Enables device filtering for HID APIs"
+    bug: "487975305"
+}
+
+flag {
+    name: "enable_hid_api_input_reports"
+    namespace: "input"
+    description: "Enables the HID input report API"
+    bug: "516471282"
+    is_exported: true
+}
+
+flag {
+    name: "enable_hid_service_focus_monitoring"
+    namespace: "input"
+    description: "Guards focus monitoring and input report focus gating in hidservice"
+    bug: "491466174"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_poem_input_customization_api_v2"
+    namespace: "input"
+    description: "Guards the fast follow API for peripheral input customization"
+    bug: "516469244"
+    is_exported: true
+}
+
+flag {
+    name: "enable_poem_input_customization_impl_v2"
+    namespace: "input"
+    description: "Guards the fast follow implementation of peripheral input customization"
+    bug: "516469244"
+}
+
+flag {
+    name: "enable_ctrl_w_fallback"
+    namespace: "input"
+    description: "Enables fallback behavior for Ctrl+W shortcut"
+    bug: "493080525"
+}
+
+flag {
+    name: "enable_detachable_keyboard_settings_merge"
+    namespace: "input"
+    description: "Removes duplicate entries in settings for detachable keyboards"
+    bug: "520372068"
+}
+
+flag {
+    name: "meta_questions_shortcut"
+    namespace: "input"
+    description: "Enables Meta + ? (Shift + /) keyboard shortcut to open the Help app"
+    bug: "514836369"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_virtual_touchpad_api"
+    namespace: "input"
+    description: "Enables the create virtual touchpad API"
+    bug: "485664606"
+}
+
+flag {
+    name: "enable_new_27q2_keycodes"
+    namespace: "input"
+    description: "Enables new 27Q2 keycodes"
+    bug: "524332573"
+    is_exported: true
+}
+
+flag {
+    name: "virtual_touchpad_system_api"
+    namespace: "input"
+    description: "Exposes the VirtualTouchpad API as @SystemAPI instead of @Hide"
+    bug: "485664606"
+}

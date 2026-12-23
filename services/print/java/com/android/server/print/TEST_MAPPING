@@ -1,0 +1,10 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsPrintTestCases_Presubmit"
+    },
+    {
+      "name": "FrameworksPrintServicesTests"
+    }
+  ]
+}

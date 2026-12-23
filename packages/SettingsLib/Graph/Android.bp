@@ -1,0 +1,40 @@
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_library {
+    name: "SettingsLibGraph",
+    defaults: [
+        "SettingsLintDefaults",
+    ],
+    srcs: [
+        "src/**/*.kt",
+        "src/**/*.aidl",
+    ],
+    static_libs: [
+        "SettingsLibGraph-proto-lite",
+        "SettingsLibIpc",
+        "SettingsLibMetadata",
+        "SettingsLibPreference",
+        "SettingsLibUtils",
+        "androidx.annotation_annotation",
+        "androidx.fragment_fragment",
+        "androidx.preference_preference",
+        "kotlin-parcelize-runtime",
+    ],
+    kotlin_plugins: ["kotlin-parcelize-compiler-plugin"],
+    sdk_version: "system_current",
+    min_sdk_version: "24",
+    kotlincflags: ["-Xjvm-default=all"],
+}
+
+java_library {
+    name: "SettingsLibGraph-proto-lite",
+    srcs: ["graph.proto"],
+    proto: {
+        type: "lite",
+        canonical_path_from_root: false,
+    },
+    sdk_version: "core_current",
+    static_libs: ["libprotobuf-java-lite"],
+}

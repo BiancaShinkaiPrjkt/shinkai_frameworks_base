@@ -1,0 +1,13 @@
+{
+  "wm": [
+    {
+      "name": "WMShellUnitTests"
+    }
+  ],
+  "ravenwood-postsubmit": [
+    {
+      "name": "WMShellRavenTests",
+      "host": true
+    }
+  ]
+}

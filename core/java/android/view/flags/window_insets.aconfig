@@ -1,0 +1,19 @@
+package: "android.view.flags"
+container: "system"
+
+flag {
+    name: "customizable_window_headers"
+    is_exported: true
+    namespace: "lse_desktop_experience"
+    description: "Flag to control the caption bar appearance and to fit app content in its empty space"
+    bug: "316387515"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "wallpaper_observed_insets"
+    is_exported: true
+    namespace: "windowing_frontend"
+    description: "Allow wallpapers to declare observed insets to support live occlusion area routing and handling"
+    bug: "523326619"
+}

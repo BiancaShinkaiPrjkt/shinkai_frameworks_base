@@ -1,0 +1,21 @@
+{
+  "presubmit": [
+    {
+      "name": "FrameworksMockingServicesTests_IdleController",
+      "file_patterns": ["DeviceIdleController\\.java"]
+    },
+    {
+      "name": "FrameworksMockingServicesTests_AppStateTracker",
+      "file_patterns": ["AppStateTrackerImpl\\.java"]
+    },
+    {
+      "name": "FrameworksServicesTests_motion_context",
+      "file_patterns": ["MotionContextManager\\.java"]
+    }
+  ],
+  "postsubmit": [
+    {
+      "name": "FrameworksMockingServicesTests_android_server"
+    }
+  ]
+}

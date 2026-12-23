@@ -1,0 +1,200 @@
+package: "android.provider"
+container: "system"
+
+flag {
+    name: "system_settings_default"
+    is_exported: true
+    namespace: "package_manager_service"
+    description: "Enable Settings.System.resetToDefault APIs."
+    bug: "279083734"
+}
+
+flag {
+    name: "user_keys"
+    is_exported: true
+    namespace: "privacy_infra_policy"
+    description: "This flag controls new E2EE contact keys API"
+    bug: "290696572"
+}
+
+# OWNER = andonian TARGET=25Q3
+flag {
+    name: "launcher_data_access"
+    is_exported: true
+    namespace: "launcher"
+    description: "This flag introduces a permission which protects a content provider within home/launcher applications that enables management of home screen metadata such as shortcut placement, launch intents, and labels."
+    bug: "379378706"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+    is_fixed_read_only: true
+}
+
+# OWNER = tgunn TARGET=25Q1
+flag {
+    name: "allow_config_maximum_call_log_entries_per_sim"
+    is_exported: true
+    namespace: "telecom"
+    description: "Allow partners to modify the maximum number of call log size for each sim card."
+    bug: "352235494"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+# OWNER = liefuliu
+flag {
+    name: "new_default_account_api_enabled"
+    is_exported: true
+    namespace: "contacts"
+    description: "Enable the new ContactsContract Default Account APIs."
+    bug: "359957527"
+}
+
+flag {
+    name: "reduce_binder_transaction_size_for_get_all_properties"
+    namespace: "core_experiments_team_internal"
+    description: "Reduce Binder transaction size in getAllProperties calls"
+    bug: "362652574"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "system_regional_preferences_api_enabled"
+    is_exported: true
+    namespace: "globalintl"
+    description: "Feature flag for regional preferences APIs"
+    bug: "370379000"
+}
+
+flag {
+    name: "enable_documents_trash_api"
+    is_exported: true
+    namespace: "documentsui"
+    is_fixed_read_only: true
+    description: "This flag will enable documents trash APIs"
+    bug: "409260986"
+}
+
+# OWNER=rambowang TARGET=25Q4
+flag {
+    name: "expose_system_update_settings"
+    is_exported: true
+    namespace: "android_settings"
+    description: "Feature flag to expose SYSTEM_UPDATE_SETTINGS as a public API"
+    bug: "417458670"
+}
+
+# OWNER = liefuliu
+flag {
+    name: "new_account_attributes_api_enabled"
+    is_exported: true
+    namespace: "contacts"
+    description: "Enable the new Account Attributes APIs for contacts"
+    bug: "330326187"
+}
+
+# OWNER = zhenf
+flag {
+    name: "enable_people_contract"
+    is_exported: true
+    namespace: "contacts"
+    description: "Enable the People Contract"
+    bug: "325567389"
+}
+
+# OWNER=cassycc TARGET=26Q2
+flag {
+    name: "enable_sync_state"
+    is_exported: true
+    namespace: "documentsui"
+    description: "This flag will enable the content sync state document column"
+    bug: "415947063"
+}
+
+#OWNER=zhaotian TARGET=26Q2
+flag {
+    name: "expose_vpn_app_exclusion_settings"
+    namespace: "android_settings"
+    description: "Allows VpnManager-based apps to launch a Settings screen to select apps excluded from the VPN"
+    is_exported: true
+    bug: "459584692"
+}
+
+
+flag {
+    name: "enable_on_volume_record_changed_listener"
+    is_exported: false
+    namespace: "documentsui"
+    description: "Enables an ExternalStorageProvider listener for onVolumeChanged."
+    bug: "350615090"
+}
+
+#OWNER=pdxt
+flag {
+    name: "enable_redacted_value_for_readable_v2"
+    namespace: "app_compat"
+    description: "Allows returning a redacted value from Readable annotation"
+    bug: "266606160"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+#OWNER=benreich TARGET=26Q3
+flag {
+    name: "enable_documentsprovider_search_by_document_api"
+    is_exported: true
+    namespace: "documentsui"
+    description: "Enable DocumentsProvider API to search within a document context"
+    bug: "488948336"
+}
+
+#OWNER=cschlosser TARGET=26Q4
+flag {
+    name: "deprecate_legacy_show_password"
+    namespace: "text"
+    description: "Feature flag gating the deprecation of the legacy Settings.System.TEXT_SHOW_PASSWORD setting."
+    bug: "534610152"
+    is_exported: true
+}
+
+#OWNER=jrdrake TARGET=26Q4
+flag {
+    name: "enable_flag_unmountable"
+    namespace: "documentsui"
+    description: "This flag enables the FLAG_UNMOUNTABLE API to identify unsupported storage roots."
+    bug: "522075975"
+    is_exported: true
+}
+
+# OWNER=grantmenke
+flag {
+    name: "prefix_phone_number_blocking"
+    namespace: "telecom"
+    description: "Gating prefix phone number blocking"
+    bug: "495861185"
+    is_exported: true
+}
+
+#OWNER=aarthibc TARGET=27Q2
+flag {
+    name: "deprecate_bluetooth_class_of_device"
+    namespace: "bluetooth"
+    description: "Feature flag gating the deprecation of the BLUETOOTH_CLASS_OF_DEVICE setting."
+    bug: "537457194"
+    is_exported: true
+}
+
+flag {
+    name: "concurrent_settings_cache"
+    namespace: "system_performance"
+    description: "Enable concurrent ConcurrentHashMap cache in Settings NameValueCache to prevent looper stalls."
+    bug: "538381664"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

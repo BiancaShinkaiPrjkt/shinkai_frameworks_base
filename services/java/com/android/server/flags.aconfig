@@ -1,0 +1,66 @@
+package: "android.server"
+container: "system"
+
+flag {
+     namespace: "system_performance"
+     name: "enable_theme_service"
+     description: "Switches from SystemUi's ThemeOverlayController to Server's ThemeService."
+     bug: "333694176"
+}
+
+flag {
+     namespace: "system_performance"
+     name: "enable_wear_theme_service"
+     description: "Controls whether the Theme Service should be enabled on Wear."
+     bug: "394565651"
+}
+
+flag {
+     name: "remove_app_integrity_manager_service"
+     namespace: "package_manager_service"
+     description: "Remove AppIntegrityManagerService"
+     bug: "364200023"
+}
+
+flag {
+     name: "wear_gesture_api"
+     namespace: "wear_frameworks"
+     description: "Whether the Wear Gesture API is available."
+     bug: "396154116"
+     is_exported: true
+}
+
+flag {
+     name: "remove_ad_services_manager_service_from_wear"
+     namespace: "wear_frameworks"
+     description: "Remove AdServicesManagerService from Wear"
+     bug: "340928611"
+}
+
+flag {
+     name: "disable_display_offload"
+     namespace: "watch_software_performance"
+     description: "Disable display-offload to measure impact on power and performance."
+     bug: "483742408"
+}
+
+flag {
+     name: "immutable_background_data_and_data_saver_toggles"
+     namespace: "package_manager_service"
+     description: "Controls whether background data and data saver toggles are frozen for immutable apps."
+     bug: "482105566"
+}
+
+flag {
+     name: "remove_ad_services_manager_service_from_tv"
+     namespace: "tv_os"
+     description: "Remove AdServicesManagerService from Tv"
+     bug: "551638577"
+}
+
+flag {
+    name: "enable_wear_activity_prewarming_service"
+    namespace: "watch_software_performance"
+    description: "Enable the Activity prewarming service on wearable devices."
+    bug: "448356479"
+}

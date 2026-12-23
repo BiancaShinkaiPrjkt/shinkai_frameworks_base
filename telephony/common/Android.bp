@@ -1,0 +1,38 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+filegroup {
+    name: "framework-telephony-common-sources",
+    srcs: [
+        "**/*.java",
+    ],
+    visibility: [
+        "//frameworks/base",
+        "//frameworks/base/tests/TelephonyCommonTests",
+    ],
+}
+
+filegroup {
+    name: "framework-mms-shared-srcs",
+    visibility: [
+        "//packages/apps/Bluetooth",
+        "//packages/modules/Bluetooth/android/app",
+    ],
+    srcs: [
+        "com/google/android/mms/**/*.java",
+    ],
+}
+
+java_stats_log_library {
+    name: "statslog-telephony-common",
+    module_name: "telephony_common",
+    package_name: "com.android.internal.telephony",
+    class_name: "TelephonyCommonStatsLog",
+    sdk_version: "system_current",
+}

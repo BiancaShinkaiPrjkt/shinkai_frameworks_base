@@ -1,0 +1,19 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsCompanionDeviceManagerCoreTestCases"
+    },
+    {
+      "name": "CtsCompanionDeviceManagerUiAutomationTestCases"
+    },
+    {
+      "name": "CtsCompanionDeviceManagerNoCompanionServicesTestCases"
+    },
+    {
+      "name": "CtsCompanionDeviceManagerMultiProcessTestCases"
+    },
+    {
+      "name": "FrameworksServicesTests_companion"
+    }
+  ]
+}

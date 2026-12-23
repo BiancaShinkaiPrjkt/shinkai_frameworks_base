@@ -1,0 +1,82 @@
+/*
+ * Copyright (C) 2022 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+package com.android.systemui.keyguard.data.quickaffordance
+
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
+import com.android.systemui.shared.Flags
+import dagger.Binds
+import dagger.Lazy
+import dagger.Module
+import dagger.Provides
+import dagger.multibindings.ElementsIntoSet
+
+@Module
+interface KeyguardDataQuickAffordanceModule {
+    @Binds
+    fun providerClientFactory(
+        impl: KeyguardQuickAffordanceProviderClientFactoryImpl
+    ): KeyguardQuickAffordanceProviderClientFactory
+
+    companion object {
+        @Provides
+        @ElementsIntoSet
+        fun quickAffordanceConfigs(
+            camera: CameraQuickAffordanceConfig,
+            doNotDisturb: DoNotDisturbQuickAffordanceConfig,
+            flashlight: FlashlightQuickAffordanceConfig,
+            home: HomeControlsKeyguardQuickAffordanceConfig,
+            mute: MuteQuickAffordanceConfig,
+            quickAccessWallet: QuickAccessWalletKeyguardQuickAffordanceConfig,
+            qrCodeScanner: QrCodeScannerKeyguardQuickAffordanceConfig,
+            videoCamera: VideoCameraQuickAffordanceConfig,
+            // TODO(b/512530757) Lazy can be removed after flag launch
+            appLaunchBuilder: Lazy<AppLaunchSetupQuickAffordanceConfig>,
+            appLaunchConfigFactory: AppLaunchQuickAffordanceConfig.Factory,
+        ): Set<KeyguardQuickAffordanceConfig> {
+            if (Flags.appLaunchQuickAffordances()) {
+                val appLaunchConfigs =
+                    (0 until AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS).map {
+                        index ->
+                        appLaunchConfigFactory.create(index)
+                    }
+                return setOf(
+                    appLaunchBuilder.get(),
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                ) + appLaunchConfigs
+            } else {
+                return setOf(
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                )
+            }
+        }
+    }
+}

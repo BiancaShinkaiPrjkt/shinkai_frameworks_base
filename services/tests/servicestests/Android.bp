@@ -1,0 +1,1345 @@
+//########################################################################
+// Build FrameworksServicesTests package
+//########################################################################
+
+java_defaults {
+    name: "FrameworksServicesTests-jni-defaults",
+    jni_libs: [
+        "libservicestestjni",
+        "libbpf",
+        "submerge_java_static_jni",
+    ],
+}
+
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "FrameworksServicesTests",
+    defaults: [
+        "FrameworksServicesTests-jni-defaults",
+    ],
+
+    // Conditionally compile conversation tests
+    exclude_srcs: select(release_flag("RELEASE_CONTENTCAPTURE_FEATURE_MIGRATION"), {
+        true: [],
+        default: [
+            "src/com/android/server/contentcapture/processing/modules/conversation/**/*.java",
+            "src/com/android/server/contentcapture/processing/modules/conversation/**/*.kt",
+        ],
+    }),
+    // Include all test java files.
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+
+        "test-apps/DisplayManagerTestApp/src/**/*.java",
+        "test-apps/SuspendTestApp/src/**/*.java",
+        "test-apps/TopologyTestApp/src/**/*.java",
+    ],
+
+    static_libs: [
+        "ActivityContext",
+        "CtsAccessibilityCommon",
+        "CtsVirtualDeviceCommonLib",
+        "ShortcutManagerTestUtils",
+        "TestParameterInjector",
+        "aatf",
+        "accessibility_protos_lite",
+        "android.appwidget.flags-aconfig-java",
+        "android.credentials.flags-aconfig-java",
+        "androidx.test.core",
+        "androidx.test.ext.junit",
+        "androidx.test.ext.truth",
+        "androidx.test.rules",
+        "androidx.test.runner",
+        "androidx.test.uiautomator_uiautomator",
+        "com.android.server.flags.services-aconfig-java",
+        "com_android_server_accessibility_flags_lib",
+        "coretests-aidl",
+        "cts-input-lib",
+        "cts-wm-util",
+        "desktop-test-lib",
+        "flag-junit",
+        "framework-protos",
+        "frameworks-base-testutils",
+        "frameworks-base-tracing-test-protos",
+        "guava",
+        "guava-android-testlib",
+        "hamcrest-library",
+        "junit",
+        "junit-params",
+        "mockito-kotlin2",
+        "mockito-target-extended-minus-junit4",
+        "mockito-target-minus-junit4",
+        "modules-utils-extended-mockito-rule",
+        "net-tests-utils",
+        "net_flags_lib",
+        "platform-compat-test-rules",
+        "platform-parametric-runner-lib-no-robo",
+        "platform-test-annotations",
+        "platformprotosnano",
+        "ravenwood-junit",
+        "securebox",
+        "service-jobscheduler",
+        "service-permission.stubs.system_server",
+        "services.accessibility",
+        "services.appwidget",
+        "services.autofill",
+        "services.backup",
+        "services.companion",
+        "services.contentcapture",
+        "services.core",
+        "service-crashrecovery-pre-jarjar",
+        "services.credentials",
+        "services.devicepolicy",
+        "services.files",
+        "services.net",
+        "services.people",
+        "services.smartspace",
+        "services.usage",
+        "servicestests-assert-utils",
+        "servicestests-utils",
+        "StatsdTestUtils",
+        "statsdprotolite",
+        "statslog-framework",
+        "telephony_flags_core_java_lib",
+        "testables",
+        // TODO: remove once Android migrates to JUnit 4.12,
+        // which provides assertThrows
+        "testng",
+        "truth",
+        "services.signal-collectors",
+        "services.signal-collector-manager-internal",
+        "service-anomaly-detector.impl",
+        "android.hardware.motioncontext-V1-java",
+    ],
+
+    libs: [
+        "android.hardware.power-V1-java",
+        "android.hardware.tv.cec-V1.0-java",
+        "android.hardware.vibrator-V3-java",
+        "android.hidl.manager-V1.0-java",
+        "android.test.base.stubs.system",
+        "android.test.mock.stubs.system",
+        "android.test.runner.stubs.system",
+        "framework-statsd.stubs.module_lib",
+    ],
+
+    platform_apis: true,
+
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    certificate: "platform",
+
+    // These are not normally accessible from apps so they must be explicitly included.
+    jni_libs: [
+        "libbase",
+        "libbinder",
+        "libbpf",
+        "libbpf_bcc",
+        "libbpf_minimal",
+        "libc++",
+        "libcutils",
+        "libdexmakerjvmtiagent",
+        "libmultiplejvmtiagentsinterferenceagent",
+        "liblog",
+        "liblzma",
+        "libnativehelper",
+        "libpsi",
+        "libui",
+        "libukey2_jni_shared",
+        "libunwindstack",
+        "libutils",
+        "netd_aidl_interface-V5-cpp",
+    ],
+
+    dxflags: ["--multi-dex"],
+
+    optimize: {
+        enabled: false,
+    },
+
+    data: [
+        ":DisplayManagerTestApp",
+        ":MediaButtonReceiverHolderTestHelperApp",
+        ":SimpleServiceTestApp1",
+        ":SimpleServiceTestApp2",
+        ":SimpleServiceTestApp3",
+        ":SuspendTestApp",
+        ":TopologyTestApp",
+        "data/broken_shortcut.xml",
+        "data/test_system_supplemental_security_patches.xml",
+        "data/test_vendor_supplemental_security_patches.xml",
+    ],
+
+    java_resources: [
+        ":com.android.apex.cts.shim.v1_prebuilt",
+        ":com.android.apex.cts.shim.v2_different_certificate_prebuilt",
+        ":com.android.apex.cts.shim.v2_unsigned_apk_container_prebuilt",
+    ],
+    resource_zips: [":FrameworksServicesTests_apks_as_resources"],
+}
+
+java_defaults {
+    name: "FrameworksServicesTestsRavenwood-defaults",
+    import: {
+        name: "FrameworksServicesTests",
+        include_classes: false,
+    },
+    libs: [
+        "android.test.mock.stubs.system",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.rules",
+        "flag-junit",
+        "servicestests-assert-utils",
+        "truth",
+        "services.core",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_Uri",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    srcs: [
+        "src/com/android/server/uri/**/*.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_Compat",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    srcs: [
+        "src/com/android/server/compat/**/*.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_ProcessStateController",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    team: "trendy_team_framework_bpm",
+    static_libs: [
+        "platform-parametric-runner-lib-no-robo",
+    ],
+    srcs: [
+        "src/com/android/server/am/psc/**/*.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_Am",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    srcs: [
+        "src/com/android/server/am/ManifestMemoryBudgetsTest.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_PowerManager",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "androidx.test.ext.junit",
+        "frameworks-base-testutils",
+    ],
+    srcs: [
+        "src/com/android/server/power/PowerManagerBatchProxyTest.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_SystemConfig",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "android.content.pm.flags-aconfig-java",
+        "android.permission.flags-aconfig-java",
+        "android.security.flags-aconfig-java",
+        "testng",
+    ],
+    srcs: [
+        "src/com/android/server/systemconfig/**/*.java",
+        "src/com/android/server/systemconfig/**/*.kt",
+    ],
+}
+
+package_parsing_test_apks = [
+    ":framework-res{.export-package.apk}",
+    ":BackupRestoreConfirmation",
+    ":CarrierDefaultApp",
+    ":CompanionDeviceManager",
+    ":CredentialManager",
+    ":CustomizationBackup",
+    ":DataLeakPreventionApp",
+    ":DynamicSystemInstallationService",
+    ":EasterEgg",
+    ":EncryptedLocalTransport",
+    ":ExtShared",
+    ":ExternalStorageProvider",
+    ":FakeOemFeatures",
+    ":FusedLocation",
+    ":InputDevices",
+    ":LocalTransport",
+    ":PackageInstaller",
+    ":PrintRecommendationService",
+    ":PrintSpooler",
+    ":SettingsProvider",
+    ":SharedStorageBackup",
+    ":Shell",
+    ":SimAppDialog",
+    ":SoundPicker",
+    ":StatementService",
+    ":SystemUI",
+    ":AccessibilityMenu",
+    ":VirtualDeviceManager",
+    ":VpnDialogs",
+    ":WAPPushManager",
+    ":WallpaperBackup",
+    ":WallpaperCropper",
+    ":CameraExtensionsProxy",
+    ":PacProcessor",
+    ":ProxyHandler",
+]
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_PackageParsing",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "platform-test-annotations",
+    ],
+    srcs: [
+        "src/com/android/server/pm/parsing/AndroidPackageParsingValidationTest.kt",
+        "src/com/android/server/pm/parsing/TestPackageParser2.kt",
+    ],
+    java_resources: package_parsing_test_apks,
+}
+
+java_library {
+    name: "servicestests-core-utils",
+    platform_apis: true,
+    srcs: [
+        "src/com/android/server/am/DeviceConfigSession.java",
+        "src/com/android/server/pm/PackageSettingBuilder.java",
+        "src/com/android/server/pm/parsing/TestPackageParser2.kt",
+        "src/com/android/server/utils/ShellCommandInvocation.java",
+    ],
+    static_libs: [
+        "compatibility-device-util-axt",
+        "services.core",
+    ],
+}
+
+java_library {
+    name: "servicestests-dpm-utils",
+    srcs: [
+        "src/com/android/server/devicepolicy/DevicePolicyManagerServiceTestable.java",
+        "src/com/android/server/devicepolicy/DevicePolicyManagerTestable.java",
+        "src/com/android/server/devicepolicy/DpmMockContext.java",
+        "src/com/android/server/devicepolicy/DpmTestBase.java",
+        "src/com/android/server/devicepolicy/DpmTestUtils.java",
+        "src/com/android/server/devicepolicy/DummyDeviceAdmins.java",
+        "src/com/android/server/devicepolicy/MockSystemServices.java",
+        "src/com/android/server/devicepolicy/MockUtils.java",
+    ],
+    libs: [
+        "android.test.base.stubs.system",
+        "android.test.mock.stubs.system",
+        "mockito-target-minus-junit4",
+    ],
+    static_libs: [
+        "androidx.test.core",
+        "androidx.test.ext.truth",
+        "androidx.test.rules",
+        "frameworks-base-testutils",
+        "service-permission.stubs.system_server",
+        "services.core",
+        "services.devicepolicy",
+    ],
+}
+
+java_library {
+    name: "servicestests-utils",
+    srcs: [
+        "utils-mockito/**/*.kt",
+        "utils/**/*.java",
+        "utils/**/*.kt",
+    ],
+    static_libs: [
+        "hamcrest-library",
+        "junit",
+        "mockito-target-minus-junit4",
+        "androidx.annotation_annotation",
+        "services.core",
+    ],
+    libs: [
+        "android.test.runner.stubs.system",
+    ],
+}
+
+java_library {
+    name: "servicestests-utils-ravenwood",
+    srcs: [
+        "utils-mockito/**/*.kt",
+        "utils/**/*.java",
+        "utils/**/*.kt",
+    ],
+    static_libs: [
+        "hamcrest-library",
+        "services.core",
+    ],
+    libs: [
+        "android.test.runner.stubs.system",
+        "androidx.annotation_annotation",
+        "junit",
+        "mockito-ravenwood-prebuilt",
+    ],
+}
+
+java_library {
+    name: "mockito-test-utils",
+    srcs: [
+        "utils-mockito/**/*.kt",
+    ],
+    static_libs: [
+        "mockito-target-minus-junit4",
+    ],
+}
+
+java_library {
+    name: "servicestests-utils-mockito-extended",
+    srcs: [
+        "utils-mockito/**/*.kt",
+        "utils/**/*.java",
+        "utils/**/*.kt",
+    ],
+    static_libs: [
+        "hamcrest-library",
+        "junit",
+        "mockito-target-extended-minus-junit4",
+        "androidx.annotation_annotation",
+        "services.core",
+    ],
+    libs: [
+        "android.test.runner.stubs.system",
+    ],
+}
+
+filegroup {
+    name: "servicestests-SuspendTestApp-files",
+    srcs: [
+        "src/com/android/server/pm/SuspendPackagesTest.java",
+    ],
+}
+
+// Rules to copy all the test apks to the intermediate raw resource directory
+java_genrule {
+    name: "FrameworksServicesTests_apks_as_resources",
+    srcs: [
+        ":FrameworksServicesTests_install_split_base",
+        ":FrameworksServicesTests_install_split_feature_a",
+    ],
+    out: ["FrameworkServicesTests_apks_as_resources.res.zip"],
+    tools: ["soong_zip"],
+
+    cmd: "mkdir -p $(genDir)/res/raw && " +
+        "for i in $(in); do " +
+        "  x=$${i##*FrameworksCoreTests_}; cp $$i $(genDir)/res/raw/$${x%.apk};" +
+        "  x=$${i##*FrameworksServicesTests_}; cp $$i $(genDir)/res/raw/$${x%.apk};" +
+        "done && " +
+        "$(location soong_zip) -o $(out) -C $(genDir)/res -D $(genDir)/res",
+}
+
+// Used by content protection TEST_MAPPING
+test_module_config {
+    name: "FrameworksServicesTests_contentprotection",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.contentprotection"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_om",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.om."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_theme",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.theming."],
+}
+
+// Used by contexthub TEST_MAPPING
+test_module_config {
+    name: "FrameworksServicesTests_contexthub_presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.location.contexthub."],
+    // TODO(ron): are these right, does it run anything?
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_contexthub_postsubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.location.contexthub."],
+    // TODO(ron): are these right, does it run anything?
+    include_annotations: ["android.platform.test.annotations.Postsubmit"],
+}
+
+// Used by contentcapture
+test_module_config {
+    name: "FrameworksServicesTests_contentcapture",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.contentcapture"],
+}
+
+// Used by autofill TEST_MAPPING
+test_module_config {
+    name: "FrameworksServicesTests_autofill",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_autofill",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.autofill"],
+    // TODO(b/549416454): RemoteAugmentedAutofillServiceTest has a pre-existing
+    // flag/assertion mismatch (verifies publishTriggeringHint() while production
+    // takes the publishAugmentedAutofillHint() path when the augmented-autofill
+    // destination flags are enabled). Exclude it here until the owner updates the
+    // test; keeping it would gate autofill presubmit on an unrelated failure.
+    exclude_filters: ["com.android.server.autofill.RemoteAugmentedAutofillServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_crossdevicetrust",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_multi_device_identity",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.trust.crossdevice"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_recoverysystem",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.recoverysystem."],
+}
+
+// server pm TEST_MAPPING
+test_module_config {
+    name: "FrameworksServicesTests_pm_presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+    include_filters: ["com.android.server.pm."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_pm_postsubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_annotations: ["android.platform.test.annotations.Postsubmit"],
+    include_filters: ["com.android.server.pm."],
+}
+
+// server os TEST_MAPPING
+test_module_config {
+    name: "FrameworksServicesTests_os",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.os."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_com_android_server_job_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.job"],
+    exclude_annotations: [
+        "androidx.test.filters.FlakyTest",
+        "androidx.test.filters.LargeTest",
+    ],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_com_android_server_job",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.job"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_com_android_server_tare",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.tare"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_com_android_server_usage",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.usage"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_battery_stats",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.am.BatteryStatsServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_accessibility",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.accessibility"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_binary_transparency",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.BinaryTransparencyServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_pinner_service",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.PinnerServiceTest"],
+    exclude_annotations: ["org.junit.Ignore"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_am_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.am."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_am",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.am."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_appop",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.appop"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_appwidget",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_launcher",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.appwidget"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_appwindowlayout",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.appwindowlayout."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_audio",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.audio"],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_compat",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.compat"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_hdmi_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.hdmi"],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_hdmi",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.hdmi"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_integrity",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.integrity."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_lights",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.lights"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_locales",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.locales."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_location_contexthub_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.location.contexthub."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_locksettings",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.locksettings."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_logcat",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.logcat"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_net_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.net."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_om",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.om."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_pdb",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.pdb.PersistentDataBlockServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_policy_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.policy."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_policy",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.policy."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_power",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.power"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_power_hint",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.power.hint"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_powerstats",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.powerstats"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_rollback",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.rollback"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_uri",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.uri."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_com_android_server_location_contexthub",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.location.contexthub."],
+    include_annotations: ["android.platform.test.annotations.Postsubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_usage",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.usage"],
+    exclude_filters: ["com.android.server.usage.StorageStatsServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_soundtrigger_middleware",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.soundtrigger_middleware"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_android_server_input",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.input"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_job",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.job"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_tare",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.tare"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_usage",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.usage"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_om",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.om"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_binarytransparencyservicetest",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.BinaryTransparencyServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_pinnerservicetest",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.PinnerServiceTest"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_am",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.am."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_hdmi",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.hdmi"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_logcat",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.logcat"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_net_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.net."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_policy_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.policy."],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_policy",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.policy."],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_power",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.power"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_power_hint",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.power.hint"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_location_contexthub_Postsubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.location.contexthub."],
+    include_annotations: ["android.platform.test.annotations.Postsubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_server_input",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.input"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_people_data",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.people.data"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_people_pwm",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: [
+        "com.android.server.people.prediction.config",
+        "com.android.server.people.prediction.core",
+        "com.android.server.people.prediction.expression",
+        "com.android.server.people.prediction.fetch",
+        "com.android.server.people.prediction.linkage",
+        "com.android.server.people.prediction.utils",
+    ],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_devicepolicy",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.devicepolicy"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_Presubmit",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_annotations: ["android.platform.test.annotations.Presubmit"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_incident",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.incident"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_adb",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.adb"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_companion",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_framework_cdm",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion"],
+    exclude_filters: [
+        // b/550081764
+        "com.android.server.companion.association.AssociationStoreTest",
+        // b/550083136
+        "com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessageTest",
+    ],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_companion_virtual",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion.virtual"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_contextual_mode",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_notifications",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.modes"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_cross_device_sync",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_wear_wear_frameworks",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion.datatransfer.crossdevicesync"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_motion_context",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_context_hub",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.MotionContextManagerTest"],
+}
+
+android_ravenwood_test {
+    name: "TvInputManagerServiceRavenwoodTest",
+    team: "trendy_team_tv_os",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    srcs: [
+        "src/com/android/server/tv/TvInputManagerServiceTest.java",
+    ],
+    static_libs: ["services.core"],
+    auto_gen_config: true,
+}

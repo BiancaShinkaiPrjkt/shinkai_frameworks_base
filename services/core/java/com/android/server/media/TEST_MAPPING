@@ -1,0 +1,15 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsMediaRouterTestCases"
+    },
+    {
+      "name": "MediaRouterServiceTests"
+    }
+  ],
+  "imports": [
+    {
+      "path": "cts/tests/tests/media/session"
+    }
+  ]
+}

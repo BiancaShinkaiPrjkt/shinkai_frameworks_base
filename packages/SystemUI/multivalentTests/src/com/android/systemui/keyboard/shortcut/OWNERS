@@ -1,0 +1,4 @@
+# Bug component: 1562219
+# Send CLs to lt-platform-inputs+review@.
+
+include platform/frameworks/native:/services/hidservice/LT_INPUT_OWNERS

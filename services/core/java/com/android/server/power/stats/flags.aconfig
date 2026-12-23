@@ -1,0 +1,50 @@
+package: "com.android.server.power.optimization"
+container: "system"
+
+flag {
+    name: "power_monitor_api"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Feature flag for ODPM API"
+    bug: "295027807"
+}
+
+flag {
+    name: "streamlined_connectivity_battery_stats"
+    namespace: "backstage_power"
+    description: "Feature flag for streamlined connectivity battery stats"
+    bug: "323970018"
+    is_exported: true
+}
+
+flag {
+    name: "disable_composite_battery_usage_stats_atoms"
+    namespace: "backstage_power"
+    description: "Disable deprecated BatteryUsageStatsAtom pulled atom"
+    bug: "324602949"
+}
+
+flag {
+    name: "x86_cpu_energy_attribution"
+    namespace: "backstage_power"
+    description: "Enable CPU energy attribution for x86 platforms using eBPF and RAPL."
+    bug: "452123601"
+}
+
+flag {
+    name: "measure_energy_consumed_results"
+    namespace: "backstage_power"
+    description: "Measures results derived from EnergyConsumed API for anomalies."
+    bug: "492385734"
+}
+
+flag {
+    name: "battery_stats_bluetooth_scan_timer_fix"
+    namespace: "backstage_power"
+    description: "Fix BatteryStatsImpl.retrieveBluetoothScanTimesLocked to use per-UID timer"
+    bug: "534243183"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

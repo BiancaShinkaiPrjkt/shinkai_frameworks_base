@@ -1,0 +1,231 @@
+// Copyright (C) 2024 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// This file hosts all the genrule and module definitions for all Android specific
+// code that needs further post-processing by hoststubgen to support Ravenwood.
+
+///////////////////////
+// ravenwood defaults
+///////////////////////
+
+ravenwood_common_options = "@$(location texts/ravenwood-runtime-options.txt) " +
+    "@$(location :ravenwood-common-options) " +
+    "--policy-override-file $(location :ravenwood-common-policies) " +
+    "--policy-override-file $(location texts/ravenwood-aidl-policies.txt) "
+
+genrule_defaults {
+    name: "ravenwood_hsg_defaults",
+    srcs: [
+        ":ravenwood-common-policies",
+        "texts/ravenwood-aidl-policies.txt",
+        "texts/ravenwood-runtime-options.txt",
+        ":ravenwood-common-options",
+        "texts/ravenwood-annotation-allowed-classes.txt",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+/////////////////////////
+// framework-minus-apex
+/////////////////////////
+
+genrule_defaults {
+    name: "framework-minus-apex.ravenwood-base_defaults",
+    defaults: ["ravenwood_hsg_defaults"],
+    srcs: [
+        ":framework-minus-apex-for-host",
+        "texts/ravenwood-framework-policies.txt",
+    ],
+    out: ["hoststubgen_framework-minus-apex.log"],
+}
+
+framework_minus_apex_options = ravenwood_common_options +
+    "--debug-log $(location hoststubgen_framework-minus-apex.log) " +
+    "--in-jar $(location :framework-minus-apex-for-host) " +
+    "--policy-override-file $(location texts/ravenwood-framework-policies.txt) " +
+    "--annotation-allowed-classes-file $(location texts/ravenwood-annotation-allowed-classes.txt) "
+
+java_genrule {
+    name: "framework-minus-apex.ravenwood-base",
+    defaults: ["framework-minus-apex.ravenwood-base_defaults"],
+    tools: ["hoststubgen"],
+    cmd: "$(location hoststubgen) " +
+        framework_minus_apex_options +
+        "--out-jar $(location ravenwood.jar) ",
+    out: ["ravenwood.jar"],
+}
+
+java_genrule {
+    name: "framework-minus-apex.ravenwood-stats",
+    defaults: ["framework-minus-apex.ravenwood-base_defaults"],
+    tools: ["ravenhelper"],
+    cmd: "$(location ravenhelper) stats " +
+        framework_minus_apex_options +
+        "--supported-api-list-file $(location hoststubgen_framework-minus-apex_apis.csv) " +
+        "--gen-keep-all-file $(location hoststubgen_framework-minus-apex_keep_all.txt) " +
+        "--gen-input-dump-file $(location hoststubgen_framework-minus-apex_dump.txt) ",
+    out: [
+        "hoststubgen_framework-minus-apex_keep_all.txt",
+        "hoststubgen_framework-minus-apex_dump.txt",
+        "hoststubgen_framework-minus-apex_apis.csv",
+    ],
+}
+
+java_import {
+    name: "framework-minus-apex.ravenwood",
+    defaults: ["ravenwood-internal-only-visibility-java"],
+    jars: [":framework-minus-apex.ravenwood-base{ravenwood.jar}"],
+}
+
+//////////////////
+// services.core
+//////////////////
+
+services_core_options = ravenwood_common_options +
+    "--debug-log $(location hoststubgen_services.core.log) " +
+    "--in-jar $(location :services.core-for-host) " +
+    "--policy-override-file $(location texts/ravenwood-services-policies.txt) " +
+    "--annotation-allowed-classes-file $(location texts/ravenwood-annotation-allowed-classes.txt) "
+
+java_library {
+    name: "services.core-for-host",
+    installable: false, // host only jar.
+    static_libs: [
+        "services.core",
+    ],
+    sdk_version: "core_platform",
+    visibility: ["//visibility:private"],
+}
+
+genrule_defaults {
+    name: "services.core.ravenwood-base_defaults",
+    defaults: ["ravenwood_hsg_defaults"],
+    srcs: [
+        ":services.core-for-host",
+        "texts/ravenwood-services-policies.txt",
+        "texts/ravenwood-services-rename-policies.txt",
+    ],
+    out: ["hoststubgen_services.core.log"],
+}
+
+java_genrule {
+    name: "services.core.ravenwood-jarjar-base",
+    defaults: ["services.core.ravenwood-base_defaults"],
+    tools: ["hoststubgen"],
+    cmd: "$(location hoststubgen) " +
+        services_core_options +
+        "--policy-override-file $(location texts/ravenwood-services-rename-policies.txt) " +
+        "--out-jar $(location ravenwood.jar) ",
+    out: ["ravenwood.jar"],
+}
+
+java_genrule {
+    name: "services.core.ravenwood-stats",
+    defaults: ["services.core.ravenwood-base_defaults"],
+    tools: ["ravenhelper"],
+    cmd: "$(location ravenhelper) stats " +
+        services_core_options +
+        "--supported-api-list-file $(location hoststubgen_services.core_apis.csv) " +
+        "--gen-keep-all-file $(location hoststubgen_services.core_keep_all.txt) " +
+        "--gen-input-dump-file $(location hoststubgen_services.core_dump.txt) ",
+    out: [
+        "hoststubgen_services.core_keep_all.txt",
+        "hoststubgen_services.core_dump.txt",
+        "hoststubgen_services.core_apis.csv",
+    ],
+}
+
+java_import {
+    name: "services.core.ravenwood-jarjar",
+    defaults: ["ravenwood-internal-only-visibility-java"],
+    jars: [":services.core.ravenwood-jarjar-base{ravenwood.jar}"],
+}
+
+///////////////////////
+// framework-modules
+///////////////////////
+
+// This library should contain all classes in bootclasspath that is NOT included in
+// framework-minus-apex, which includes all framework modules (updatable + non-updatable)
+// and core platform APIs (ART + i18n + conscrypt).
+java_library {
+    name: "framework-modules-for-host",
+    installable: false,
+    static_libs: [
+        // This includes all framework modules
+        "all-modules-for-host",
+        // libart
+        "core-libart-for-host",
+        // i18n
+        "core-icu4j-for-host",
+        // TODO: Add conscrypt. Ignore for now since we don't need it yet
+        // "conscrypt-for-host",
+    ],
+    visibility: ["//frameworks/base/ravenwood"],
+}
+
+framework_modules_options = ravenwood_common_options +
+    "--debug-log $(location hoststubgen_framework-modules.log) " +
+    "--in-jar $(location :framework-modules-for-host) " +
+    "--policy-override-file $(location :core-libart-ravenwood-policies) " +
+    "--policy-override-file $(location :icu-ravenwood-policies) " +
+    "--policy-override-file $(location :framework-configinfrastructure-ravenwood-policies) " +
+    "--policy-override-file $(location :framework-statsd-ravenwood-policies) " +
+    "--policy-override-file $(location :framework-graphics-ravenwood-policies) "
+
+genrule_defaults {
+    name: "framework-modules.ravenwood_defaults",
+    defaults: ["ravenwood_hsg_defaults"],
+    srcs: [
+        ":framework-modules-for-host",
+        ":core-libart-ravenwood-policies",
+        ":icu-ravenwood-policies",
+        ":framework-configinfrastructure-ravenwood-policies",
+        ":framework-statsd-ravenwood-policies",
+        ":framework-graphics-ravenwood-policies",
+    ],
+    out: ["hoststubgen_framework-modules.log"],
+}
+
+java_genrule {
+    name: "framework-modules.ravenwood-base",
+    defaults: ["framework-modules.ravenwood_defaults"],
+    tools: ["hoststubgen"],
+    cmd: "$(location hoststubgen) " +
+        framework_modules_options +
+        "--out-jar $(location ravenwood.jar) ",
+    out: ["ravenwood.jar"],
+}
+
+java_genrule {
+    name: "framework-modules.ravenwood-stats",
+    defaults: ["framework-modules.ravenwood_defaults"],
+    tools: ["ravenhelper"],
+    cmd: "$(location ravenhelper) stats " +
+        framework_modules_options +
+        "--supported-api-list-file $(location hoststubgen_framework-modules_apis.csv) " +
+        "--gen-keep-all-file $(location hoststubgen_framework-modules_keep_all.txt) " +
+        "--gen-input-dump-file $(location hoststubgen_framework-modules_dump.txt) ",
+    out: [
+        "hoststubgen_framework-modules_keep_all.txt",
+        "hoststubgen_framework-modules_dump.txt",
+        "hoststubgen_framework-modules_apis.csv",
+    ],
+}
+
+java_import {
+    name: "framework-modules.ravenwood",
+    defaults: ["ravenwood-internal-only-visibility-java"],
+    jars: [":framework-modules.ravenwood-base{ravenwood.jar}"],
+}

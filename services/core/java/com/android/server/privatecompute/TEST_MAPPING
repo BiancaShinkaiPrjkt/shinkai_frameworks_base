@@ -1,0 +1,28 @@
+{
+  "presubmit": [
+    {
+      "name": "PccServicePccClientTest"
+    },
+    {
+      "name": "PccServiceNonPccClientTest"
+    },
+    {
+      "name": "RestrictedPccTest"
+    },
+    {
+      "name": "CtsPccProcessTests"
+    },
+    {
+      "name": "CtsPccSecurityTestCases"
+    },
+    {
+      "name": "CtsPccFeatureTests"
+    },
+    {
+      "name": "PrivateComputeUnitTests"
+    },
+    {
+      "name": "CtsPccSandboxEgressTestCases"
+    }
+  ]
+}

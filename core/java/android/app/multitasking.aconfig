@@ -1,0 +1,35 @@
+package: "android.app"
+container: "system"
+
+flag {
+    name: "enable_pip_ui_state_callback_on_entering"
+    is_exported: true
+    namespace: "multitasking"
+    description: "Enables PiP UI state callback on entering"
+    bug: "303718131"
+}
+
+flag {
+    name: "enable_pip_umo_experience"
+    is_exported: true
+    namespace: "multitasking"
+    description: "Enables new UMO experience for PiP menu"
+    bug: "307998712"
+}
+
+flag {
+    name: "enable_pip_overlay_actions"
+    is_exported: true
+    namespace: "multitasking"
+    description: "Enables always on overlay actions in PiP menu"
+    bug: "510461970"
+}
+
+flag {
+    name: "enable_tv_implicit_enter_pip_restriction"
+    is_exported: true
+    namespace: "tv_system_ui"
+    description: "Enables restrictions to PiP entry on TV for setAutoEnterEnabled and lifecycle methods"
+    bug: "283115999"
+}
+

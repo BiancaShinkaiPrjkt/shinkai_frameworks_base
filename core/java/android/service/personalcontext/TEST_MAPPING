@@ -1,0 +1,13 @@
+{
+  "presubmit": [
+    {
+      "name": "FrameworksCoreTests_android_app_personalcontext"
+    },
+    {
+      "name": "PersonalContextTests"
+    },
+    {
+      "name": "CtsPersonalContextTestCases"
+    }
+  ]
+}

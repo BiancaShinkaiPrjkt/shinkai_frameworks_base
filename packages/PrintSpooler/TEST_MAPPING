@@ -1,0 +1,18 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsPrintTestCases_Presubmit"
+    },
+    {
+      "name": "PrintSpoolerDeviceTest"
+    }
+  ],
+  "postsubmit": [
+    {
+      "name": "PrintSpoolerOutOfProcessTests"
+    },
+    {
+      "name": "PrintSpoolerRobolectricTests"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+package: "android.print.flags"
+container: "system"
+
+flag {
+    name: "enable_setup_activity"
+    namespace: "printing"
+    description: "Enable PrintService implementations to provide a printer setup activity"
+    bug: "455021653"
+    is_exported: true
+}
+
+flag {
+    name: "skip_unneeded_print_cleanup"
+    namespace: "printing"
+    description: "Skip print spooler cleanup at boot unlock when no print jobs exist"
+    bug: "536881848"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_print_spooler_auto_unbind"
+    namespace: "printing"
+    description: "Unbind PrintSpooler service after idle timeout when all jobs complete"
+    bug: "536881848"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

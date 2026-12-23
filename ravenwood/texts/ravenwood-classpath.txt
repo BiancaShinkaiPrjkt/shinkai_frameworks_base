@@ -1,0 +1,35 @@
+# Ravenwood runtime
+ravenwood-junit-impl.jar
+hoststubgen-runtime-helper.jar
+ravenwood-framework.jar
+
+# Mockito
+# extended-mockito-wrapper.jar MUST be placed before mockito-ravenwood-prebuilt.jar
+# so that Mockito's plugin loader discovers and loads our custom MockMaker
+# (RavenwoodMockMaker) first, enabling ExtendedMockito.spyOn() support.
+extended-mockito-wrapper.jar
+mockito-ravenwood-prebuilt.jar
+
+# Framework
+framework-minus-apex.ravenwood.jar
+ext.jar
+apache-xml.jar
+okhttp.jar
+
+# Note, when we include other services.* jars, we'll need to add
+# platform_compat_config for that module too.
+# See ravenwood-services.core-platform-compat-config.
+services.core.ravenwood-jarjar.jar
+
+# This is the non jarjar-ed version of *_ravenwood classes in services.core.
+# Only used when tests directly statically link services.core.
+services.core-ravenwood-extra.jar
+
+# Mainline modules
+framework-modules.ravenwood.jar
+
+# ICU data
+icu4j-icudata-jarjar.jar
+icu4j-icutzdata-jarjar.jar
+
+{TEST_JARS}

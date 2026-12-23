@@ -1,0 +1,133 @@
+package: "android.service.dreams"
+container: "system"
+
+flag {
+  name: "dream_overlay_host"
+  namespace: "communal"
+  description: "This flag enables using a host to handle displaying a dream's overlay rather than "
+      "relying on the dream's window"
+  bug: "291990564"
+}
+
+flag {
+    name: "dismiss_dream_on_keyguard_dismiss"
+    namespace: "systemui"
+    description: "Dismisses the dream in the keyguard-going-away transition, preventing it from being visible"
+    bug: "333829441"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+
+flag {
+  name: "dream_overlay_trigger_actions_from_key_events"
+  namespace: "systemui"
+  description: "This flag enables the dream service to trigger actions from the dream overlay."
+  bug: "494443019"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+
+flag {
+    name: "dreams_v2"
+    namespace: "systemui"
+    description: "Enables various improvements to the dream experience "
+        "such as new triggers and various bug fixes"
+    bug: "403579494"
+}
+
+flag {
+    name: "dreams_switcher"
+    namespace: "systemui"
+    description: "Enables the dream switcher improvements"
+    bug: "448814507"
+}
+
+flag {
+    name: "dreams_switcher_long_press_enabled"
+    namespace: "systemui"
+    description: "Whether the long-press gesture to open the dream switcher is enabled."
+    bug: "487613819"
+}
+
+flag {
+    name: "dreams_switcher_edge_swipe_enabled"
+    namespace: "systemui"
+    description: "Whether the edge swipe gesture to open the dream switcher is enabled."
+    bug: "487613819"
+}
+
+flag {
+    name: "dreams_switcher_right_click_enabled"
+    namespace: "systemui"
+    description: "Whether the mouse right-click to open the dream switcher is enabled."
+    bug: "488405401"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    name: "nap_when_dream_enabled"
+    namespace: "systemui"
+    description: "Allows napping only when dream settings is enabled"
+    bug: "436573884"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "allow_dream_with_charge_limit"
+    namespace: "systemui"
+    description: "Allows dreaming even when a charge limit is active"
+    bug: "397717022"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "drive_dream_state_from_occlusion"
+    namespace: "systemui"
+    description: "Uses the WindowManager occlusion signal with task info to determine if the device is dreaming, instead of the DreamManager signal, to prevent race conditions."
+    bug: "462070389"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "communal_posturing_interactor_remove_sliding_window"
+    namespace: "systemui"
+    description: "Remove CHRE 10-second sliding window smoothing in PosturingInteractor and rely on PosturingRepository emissions."
+    bug: "526728881"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_policy_enabled"
+    namespace: "power"
+    description: "Enables the new unified DreamPolicy in DreamManagerInternal."
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_crash_backoff"
+    namespace: "systemui"
+    description: "Enables rate-limiting crash backoff mechanism in DreamManagerService to prevent infinite restart loops when a dream repeatedly crashes."
+    bug: "523780429"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

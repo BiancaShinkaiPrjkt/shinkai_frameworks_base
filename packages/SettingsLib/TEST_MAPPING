@@ -1,0 +1,34 @@
+{
+  "presubmit": [
+    {
+      "name": "SettingsLibUnitTests"
+    },
+    {
+      "name": "SpaPrivilegedLibTests"
+    },
+    {
+      "name": "SettingsSpaUnitTests"
+    },
+    {
+      "name": "SettingsLibGraphTest"
+    }
+  ],
+  // Scuba test for Health Fitness.
+  // v2/android-health-platform-eng/suite/test-mapping-healthfitness-robo-screenshot-tests
+  "healthfitness-robo-screenshot-tests": [
+    {
+      "name": "HealthFitnessRoboRNGTests",
+      "options": [
+        {
+          "exclude-annotation": "org.junit.Ignore"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        {
+          "exclude-annotation": "android.platform.test.annotations.Postsubmit"
+        }
+      ]
+    }
+  ]
+}

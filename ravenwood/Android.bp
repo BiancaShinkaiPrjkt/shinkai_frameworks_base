@@ -1,0 +1,804 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+
+    // OWNER: g/ravenwood
+    // Bug component: 25698
+    default_team: "trendy_team_ravenwood",
+}
+
+ravenwood_classpath_file = "texts/ravenwood-classpath.txt"
+
+// Policies that should be applied in hoststubgen for framework code in ravenwood-runtime
+// and ravenizer for test code.
+filegroup {
+    name: "ravenwood-common-policies",
+    srcs: [
+        "texts/ravenwood-common-policies.txt",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+// Shared commandline options that should be set in both hoststubgen and ravenizer.
+filegroup {
+    name: "ravenwood-common-options",
+    srcs: [
+        "texts/ravenwood-common-options.txt",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+// Default commandline options passed to ravenizer.
+filegroup {
+    name: "ravenizer-standard-options",
+    srcs: [
+        "texts/ravenizer-standard-options.txt",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+filegroup {
+    name: "ravenwood-known-bad-tests",
+    srcs: [
+        "texts/ravenwood-known-bad-tests.txt",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+filegroup {
+    name: "ravenwood-all-text-files",
+    srcs: [
+        "texts/*",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+filegroup {
+    name: "ravenwood-all-scripts",
+    srcs: [
+        "scripts/*",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+// Common code that is shared across host and device.
+java_library {
+    name: "ravenwood-common-utils",
+    host_supported: true,
+    sdk_version: "core_current",
+    srcs: ["runtime/src-ravenwood-common/**/*.java"],
+    static_libs: ["modules-utils-ravenwood"],
+    libs: [
+        "junit",
+        "framework-annotations-lib",
+    ],
+    visibility: [":__subpackages__"],
+    jarjar_rules: "texts/ravenwood-module-utils-jarjar-rules.txt",
+}
+
+java_device_for_host {
+    name: "framework-modules.ravenwood-host",
+    libs: ["framework-modules.ravenwood"],
+    visibility: ["//visibility:private"],
+}
+
+// Some code needs to be built against OpenJDK, so use java_library_host.
+java_library_host {
+    name: "ravenwood-openjdk.host",
+    srcs: [
+        "runtime/src-ravenwood-libcore-fake/**/*.java",
+        "runtime/src-ravenwood-jdk/**/*.java",
+    ],
+    libs: [
+        "app-compat-annotations",
+        "framework-annotations-lib",
+        "ravenwood-common-utils",
+        "framework-modules.ravenwood-host",
+        "objenesis",
+    ],
+    javacflags: [
+        "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_host_for_device {
+    name: "ravenwood-openjdk",
+    libs: ["ravenwood-openjdk.host"],
+    visibility: ["//visibility:private"],
+}
+
+// We use java_import to ignore sdk_version of libraries, e.g. AndroidX.
+// This allows us to build ravenwood-junit-impl with core_current.
+java_import {
+    name: "ravenwood-static-deps",
+    jars: [
+        ":androidx.test.runner",
+        // Adds android.os.ext.SdkExtensions
+        ":framework-sdkextensions.impl{.jar}",
+        // Adds android.test.mock classes
+        ":android.test.mock.impl{.jar}",
+        // Adds android.test classes
+        ":android.test.legacy{.jar}",
+        // Adds android.testing classes
+        ":testable-framework-libs{.jar}",
+        // Adds vogar.expect.ExpectationStore
+        ":vogarexpect",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_import {
+    name: "ravenwood-shared-deps",
+    jars: [
+        ":okhttp-for-host",
+        ":services.core",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_library {
+    name: "ravenwood-junit-impl",
+    srcs: [
+        ":framework-configinfrastructure-ravenwood-sources",
+        ":framework-ravenwood-sources",
+        ":libcore-ravenwood-sources",
+        ":icu-ravenwood-sources",
+        ":services.core-ravenwood-extra-sources",
+        ":services.fakes-sources",
+        ":ravenwood-test-annotations",
+        "runtime/src-ravenwood-junit-impl/**/*.java",
+        "runtime/src-ravenwood-junit-common/**/*.java",
+    ],
+    java_resource_dirs: ["runtime/javares"],
+    java_resources: [":ravenwood-known-bad-tests"],
+    static_libs: [
+        "ravenwood-static-deps",
+        "ravenwood-common-utils",
+        "ravenwood-openjdk",
+        "ow2-asm",
+        "ow2-asm-analysis",
+        "ow2-asm-commons",
+        "ow2-asm-tree",
+        "ow2-asm-util",
+    ],
+    libs: [
+        "ravenwood-shared-deps",
+        "framework-minus-apex.ravenwood",
+        "framework-modules.ravenwood",
+        "hoststubgen-runtime-helper",
+        "ravenwood-framework",
+        "objenesis",
+        "mockito-ravenwood-prebuilt",
+    ],
+    sdk_version: "core_current",
+    visibility: [":__subpackages__"],
+    jarjar_rules: "texts/ravenwood-runtime-jarjar-rules.txt",
+}
+
+// We also need to build services.core-ravenwood-extra-sources without jarjar for
+// the case when a test statically links services.core.
+java_library {
+    name: "services.core-ravenwood-extra",
+    srcs: [
+        ":services.core-ravenwood-extra-sources",
+    ],
+    libs: [
+        "ravenwood-junit-impl",
+        "services.core",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_device_for_host {
+    name: "ravenwood-junit-for-ravenizer",
+    libs: [
+        "ravenwood-junit",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+// The "impl" library above is what ships inside the Ravenwood environment to actually drive any
+// API access to implementation details.
+java_library {
+    name: "ravenwood-junit",
+    srcs: [
+        ":ravenwood-test-annotations",
+        "runtime/src-ravenwood-junit-common/**/*.java",
+        "runtime/src-ravenwood-junit-stub/**/*.java",
+    ],
+    sdk_version: "core_current",
+    static_libs: ["ravenwood-common-utils"],
+    libs: [
+        "ravenwood-static-deps",
+        "framework-minus-apex.ravenwood",
+        "junit",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+// Library used to publish a handful of `android.ravenwood` APIs into
+// the Ravenwood BCP; we don't want to publish these APIs into the BCP
+// on physical devices, which is why this is a separate library
+java_library {
+    name: "ravenwood-framework",
+    srcs: [
+        "runtime/src-framework-example/**/*.java",
+    ],
+    libs: [
+        "framework-minus-apex.ravenwood",
+    ],
+    sdk_version: "core_current",
+    visibility: ["//visibility:public"],
+}
+
+cc_defaults {
+    name: "ravenwood_jni_defaults",
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wthread-safety",
+    ],
+    static_libs: [
+        "libnativehelper_jvm",
+    ],
+    shared_libs: [
+        "liblog",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+// We need this as a separate library because we need to overload the
+// sysprop symbols before libbase is loaded into the process
+cc_library_host_shared {
+    name: "libravenwood_initializer",
+    defaults: ["ravenwood_jni_defaults"],
+    header_libs: ["libcutils_headers"],
+    generated_headers: ["generated_android_ids"],
+    srcs: ["runtime/ravenwood-runtime-jni/ravenwood_initializer.cpp"],
+}
+
+cc_library_host_shared {
+    name: "libravenwood_runtime",
+    defaults: ["ravenwood_jni_defaults"],
+    header_libs: ["libicuuc_headers"],
+    srcs: ["runtime/ravenwood-runtime-jni/ravenwood_runtime.cpp"],
+    shared_libs: [
+        "libbase",
+        "libcutils",
+        "libutils",
+        "libinput",
+        "libandroid_runtime_ravenwood",
+        "libjavacore-ravenwood",
+        "libicu_jni-ravenwood",
+        "libicuuc",
+    ],
+}
+
+// Combines the API stats CSV files from hoststubgen into a single CSV.
+genrule {
+    name: "ravenwood-api-stats-gen",
+    tool_files: ["scripts/ravenwood-api-stats-generator.py"],
+    device_common_srcs: [
+        ":framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_apis.csv}",
+        ":services.core.ravenwood-stats{hoststubgen_services.core_apis.csv}",
+        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_apis.csv}",
+    ],
+    out: ["ravenwood-api-stats.csv"],
+    cmd: "$(location scripts/ravenwood-api-stats-generator.py) " +
+        "--input-f $(location :framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_apis.csv}) " +
+        "--input-sc $(location :services.core.ravenwood-stats{hoststubgen_services.core_apis.csv}) " +
+        "--input-fmod $(location :framework-modules.ravenwood-stats{hoststubgen_framework-modules_apis.csv}) " +
+        "-o $(out)",
+}
+
+// Generate the supported API stats CSV at
+// $ANDROID_HOST_OUT/etc/ravenwood/ravenwood-api-stats.csv
+// go/ravenwood-stats will use it. See this page on how to import it.
+prebuilt_etc_host {
+    name: "ravenwood-api-stats",
+    src: ":ravenwood-api-stats-gen",
+    filename: "ravenwood-api-stats.csv",
+    sub_dir: "ravenwood",
+    dist: {
+        targets: [
+            "ravenwood-tests",
+            "droidcore",
+        ],
+        dir: "ravenwood",
+        dest: "ravenwood-api-stats.csv",
+    },
+}
+
+// On Ravenwood, we now use Mockito 5 throughout.
+// Mockito 5 doesn't have an "inline-*" module, which only contained a "marker" file
+// which would signal Mockito 4 used inline-mockito.
+// Mockito 5 uses the "inline" strategy by default, so we no longer need an "inline"
+// module.
+java_import {
+    name: "mockito-ravenwood-prebuilt",
+    jars: [":mockito5-hostside-prebuilt"],
+    sdk_version: "core_current",
+}
+
+// We define our own version of platform_compat_config's here, because:
+// - The original version (e.g. "framework-platform-compat-config) is built from
+//   the output file of the device side jar, rather than the host jar, meaning
+//   they're slow to build because they depend on D8/R8 output.
+// - The original services one ("services-platform-compat-config") is built from services.jar,
+//   which includes service.permission, which is very slow to rebuild because of kotlin.
+//
+// Because we're re-defining the same compat-IDs that are defined elsewhere,
+// they should all have `include_in_merged_xml: false`. Otherwise, generating
+// merged_compat_config.xml would fail due to duplicate IDs.
+//
+// These module names must end with "compat-config" because these will be used as the filename,
+// and at runtime, we only loads files that match `*compat-config.xml`.
+platform_compat_config {
+    name: "ravenwood-framework-platform-compat-config",
+    src: ":framework-minus-apex-for-host",
+    include_in_merged_xml: false,
+    visibility: ["//visibility:private"],
+}
+
+platform_compat_config {
+    name: "ravenwood-services.core-platform-compat-config",
+    src: ":services.core-for-host",
+    include_in_merged_xml: false,
+    visibility: ["//visibility:private"],
+}
+
+filegroup {
+    name: "ravenwood-data",
+    device_common_srcs: [
+        ":framework-res",
+        ":motion_predictor_model",
+        ":ravenwood-empty-res",
+        ":ravenwood-framework-platform-compat-config",
+        ":ravenwood-services.core-platform-compat-config",
+        ":system-build.prop",
+        "texts/enablement-policy-CtsViewTestCasesRavenwood_exp.txt",
+    ],
+    device_first_srcs: [
+        ":apex_icu.dat",
+        ":public.libraries.android.txt",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+// Keep in sync with build/make/target/product/generic/Android.bp
+filegroup {
+    name: "ravenwood-fonts",
+    device_common_srcs: [
+        ":AndroidClock.ttf",
+        ":CarroisGothicSC-Regular.ttf",
+        ":ComingSoon.ttf",
+        ":CutiveMono.ttf",
+        ":DancingScript-Regular.ttf",
+        ":DroidSansMono.ttf",
+        ":NotoColorEmoji.ttf",
+        ":NotoColorEmojiFlags.ttf",
+        ":NotoNaskhArabic-Bold.ttf",
+        ":NotoNaskhArabic-Regular.ttf",
+        ":NotoNaskhArabicUI-Bold.ttf",
+        ":NotoNaskhArabicUI-Regular.ttf",
+        ":NotoSansAdlam-VF.ttf",
+        ":NotoSansAhom-Regular.otf",
+        ":NotoSansAnatolianHieroglyphs-Regular.otf",
+        ":NotoSansArmenian-VF.ttf",
+        ":NotoSansAvestan-Regular.ttf",
+        ":NotoSansBalinese-Regular.ttf",
+        ":NotoSansBamum-Regular.ttf",
+        ":NotoSansBassaVah-Regular.otf",
+        ":NotoSansBatak-Regular.ttf",
+        ":NotoSansBengali-VF.ttf",
+        ":NotoSansBengaliUI-VF.ttf",
+        ":NotoSansBhaiksuki-Regular.otf",
+        ":NotoSansBrahmi-Regular.ttf",
+        ":NotoSansBuginese-Regular.ttf",
+        ":NotoSansBuhid-Regular.ttf",
+        ":NotoSansCJK-Regular.ttc",
+        ":NotoSansCanadianAboriginal-Regular.ttf",
+        ":NotoSansCarian-Regular.ttf",
+        ":NotoSansChakma-Regular.otf",
+        ":NotoSansCham-Bold.ttf",
+        ":NotoSansCham-Regular.ttf",
+        ":NotoSansCherokee-Regular.ttf",
+        ":NotoSansCoptic-Regular.ttf",
+        ":NotoSansCuneiform-Regular.ttf",
+        ":NotoSansCypriot-Regular.ttf",
+        ":NotoSansDeseret-Regular.ttf",
+        ":NotoSansDevanagari-VF.ttf",
+        ":NotoSansDevanagariUI-VF.ttf",
+        ":NotoSansEgyptianHieroglyphs-Regular.ttf",
+        ":NotoSansElbasan-Regular.otf",
+        ":NotoSansEthiopic-VF.ttf",
+        ":NotoSansGeorgian-VF.ttf",
+        ":NotoSansGlagolitic-Regular.ttf",
+        ":NotoSansGothic-Regular.ttf",
+        ":NotoSansGrantha-Regular.ttf",
+        ":NotoSansGujarati-Bold.ttf",
+        ":NotoSansGujarati-Regular.ttf",
+        ":NotoSansGujaratiUI-Bold.ttf",
+        ":NotoSansGujaratiUI-Regular.ttf",
+        ":NotoSansGunjalaGondi-Regular.otf",
+        ":NotoSansGurmukhi-VF.ttf",
+        ":NotoSansGurmukhiUI-VF.ttf",
+        ":NotoSansHanifiRohingya-Regular.otf",
+        ":NotoSansHanunoo-Regular.ttf",
+        ":NotoSansHatran-Regular.otf",
+        ":NotoSansHebrew-Bold.ttf",
+        ":NotoSansHebrew-Regular.ttf",
+        ":NotoSansImperialAramaic-Regular.ttf",
+        ":NotoSansInscriptionalPahlavi-Regular.ttf",
+        ":NotoSansInscriptionalParthian-Regular.ttf",
+        ":NotoSansJavanese-Regular.otf",
+        ":NotoSansKaithi-Regular.ttf",
+        ":NotoSansKannada-VF.ttf",
+        ":NotoSansKannadaUI-VF.ttf",
+        ":NotoSansKayahLi-Regular.ttf",
+        ":NotoSansKharoshthi-Regular.ttf",
+        ":NotoSansKhmer-VF.ttf",
+        ":NotoSansKhmerUI-Bold.ttf",
+        ":NotoSansKhmerUI-Regular.ttf",
+        ":NotoSansKhojki-Regular.otf",
+        ":NotoSansLao-Bold.ttf",
+        ":NotoSansLao-Regular.ttf",
+        ":NotoSansLaoUI-Bold.ttf",
+        ":NotoSansLaoUI-Regular.ttf",
+        ":NotoSansLepcha-Regular.ttf",
+        ":NotoSansLimbu-Regular.ttf",
+        ":NotoSansLinearA-Regular.otf",
+        ":NotoSansLinearB-Regular.ttf",
+        ":NotoSansLisu-Regular.ttf",
+        ":NotoSansLycian-Regular.ttf",
+        ":NotoSansLydian-Regular.ttf",
+        ":NotoSansMalayalam-VF.ttf",
+        ":NotoSansMalayalamUI-VF.ttf",
+        ":NotoSansMandaic-Regular.ttf",
+        ":NotoSansManichaean-Regular.otf",
+        ":NotoSansMarchen-Regular.otf",
+        ":NotoSansMasaramGondi-Regular.otf",
+        ":NotoSansMedefaidrin-VF.ttf",
+        ":NotoSansMeeteiMayek-Regular.ttf",
+        ":NotoSansMeroitic-Regular.otf",
+        ":NotoSansMiao-Regular.otf",
+        ":NotoSansModi-Regular.ttf",
+        ":NotoSansMongolian-Regular.ttf",
+        ":NotoSansMro-Regular.otf",
+        ":NotoSansMultani-Regular.otf",
+        ":NotoSansMyanmar-Bold.otf",
+        ":NotoSansMyanmar-Medium.otf",
+        ":NotoSansMyanmar-Regular.otf",
+        ":NotoSansMyanmarUI-Bold.otf",
+        ":NotoSansMyanmarUI-Medium.otf",
+        ":NotoSansMyanmarUI-Regular.otf",
+        ":NotoSansNKo-Regular.ttf",
+        ":NotoSansNabataean-Regular.otf",
+        ":NotoSansNewTaiLue-Regular.ttf",
+        ":NotoSansNewa-Regular.otf",
+        ":NotoSansOgham-Regular.ttf",
+        ":NotoSansOlChiki-Regular.ttf",
+        ":NotoSansOldItalic-Regular.ttf",
+        ":NotoSansOldNorthArabian-Regular.otf",
+        ":NotoSansOldPermic-Regular.otf",
+        ":NotoSansOldPersian-Regular.ttf",
+        ":NotoSansOldSouthArabian-Regular.ttf",
+        ":NotoSansOldTurkic-Regular.ttf",
+        ":NotoSansOriya-Bold.ttf",
+        ":NotoSansOriya-Regular.ttf",
+        ":NotoSansOriyaUI-Bold.ttf",
+        ":NotoSansOriyaUI-Regular.ttf",
+        ":NotoSansOsage-Regular.ttf",
+        ":NotoSansOsmanya-Regular.ttf",
+        ":NotoSansPahawhHmong-Regular.otf",
+        ":NotoSansPalmyrene-Regular.otf",
+        ":NotoSansPauCinHau-Regular.otf",
+        ":NotoSansPhagsPa-Regular.ttf",
+        ":NotoSansPhoenician-Regular.ttf",
+        ":NotoSansRejang-Regular.ttf",
+        ":NotoSansRunic-Regular.ttf",
+        ":NotoSansSamaritan-Regular.ttf",
+        ":NotoSansSaurashtra-Regular.ttf",
+        ":NotoSansSharada-Regular.otf",
+        ":NotoSansShavian-Regular.ttf",
+        ":NotoSansSinhala-VF.ttf",
+        ":NotoSansSinhalaUI-VF.ttf",
+        ":NotoSansSoraSompeng-Regular.otf",
+        ":NotoSansSoyombo-VF.ttf",
+        ":NotoSansSundanese-Regular.ttf",
+        ":NotoSansSylotiNagri-Regular.ttf",
+        ":NotoSansSymbols-Regular-Subsetted.ttf",
+        ":NotoSansSymbols-Regular-Subsetted2.ttf",
+        ":NotoSansSyriacEastern-Regular.ttf",
+        ":NotoSansSyriacEstrangela-Regular.ttf",
+        ":NotoSansSyriacWestern-Regular.ttf",
+        ":NotoSansTagalog-Regular.ttf",
+        ":NotoSansTagbanwa-Regular.ttf",
+        ":NotoSansTaiLe-Regular.ttf",
+        ":NotoSansTaiTham-Regular.ttf",
+        ":NotoSansTaiViet-Regular.ttf",
+        ":NotoSansTakri-VF.ttf",
+        ":NotoSansTamil-VF.ttf",
+        ":NotoSansTamilUI-VF.ttf",
+        ":NotoSansTelugu-VF.ttf",
+        ":NotoSansTeluguUI-VF.ttf",
+        ":NotoSansThaana-Bold.ttf",
+        ":NotoSansThaana-Regular.ttf",
+        ":NotoSansThai-Bold.ttf",
+        ":NotoSansThai-Regular.ttf",
+        ":NotoSansThaiUI-Bold.ttf",
+        ":NotoSansThaiUI-Regular.ttf",
+        ":NotoSansTifinagh-Regular.otf",
+        ":NotoSansUgaritic-Regular.ttf",
+        ":NotoSansVai-Regular.ttf",
+        ":NotoSansWancho-Regular.otf",
+        ":NotoSansWarangCiti-Regular.otf",
+        ":NotoSansYi-Regular.ttf",
+        ":NotoSerif-Bold.ttf",
+        ":NotoSerif-BoldItalic.ttf",
+        ":NotoSerif-Italic.ttf",
+        ":NotoSerif-Regular.ttf",
+        ":NotoSerifArmenian-VF.ttf",
+        ":NotoSerifBengali-VF.ttf",
+        ":NotoSerifCJK-Regular.ttc",
+        ":NotoSerifDevanagari-VF.ttf",
+        ":NotoSerifDogra-Regular.ttf",
+        ":NotoSerifEthiopic-VF.ttf",
+        ":NotoSerifGeorgian-VF.ttf",
+        ":NotoSerifGujarati-VF.ttf",
+        ":NotoSerifGurmukhi-VF.ttf",
+        ":NotoSerifHebrew-Bold.ttf",
+        ":NotoSerifHebrew-Regular.ttf",
+        ":NotoSerifHentaigana.ttf",
+        ":NotoSerifKannada-VF.ttf",
+        ":NotoSerifKhmer-Bold.otf",
+        ":NotoSerifKhmer-Regular.otf",
+        ":NotoSerifLao-Bold.ttf",
+        ":NotoSerifLao-Regular.ttf",
+        ":NotoSerifMalayalam-VF.ttf",
+        ":NotoSerifMyanmar-Bold.otf",
+        ":NotoSerifMyanmar-Regular.otf",
+        ":NotoSerifNyiakengPuachueHmong-VF.ttf",
+        ":NotoSerifSinhala-VF.ttf",
+        ":NotoSerifTamil-VF.ttf",
+        ":NotoSerifTelugu-VF.ttf",
+        ":NotoSerifThai-Bold.ttf",
+        ":NotoSerifThai-Regular.ttf",
+        ":NotoSerifTibetan-VF.ttf",
+        ":NotoSerifYezidi-VF.ttf",
+        ":Roboto-Regular.ttf",
+        ":RobotoFlex-Regular.ttf",
+        ":RobotoStatic-Regular.ttf",
+        ":SourceSansPro-Bold.ttf",
+        ":SourceSansPro-BoldItalic.ttf",
+        ":SourceSansPro-Italic.ttf",
+        ":SourceSansPro-Regular.ttf",
+        ":SourceSansPro-SemiBold.ttf",
+        ":SourceSansPro-SemiBoldItalic.ttf",
+    ],
+    device_first_srcs: [
+        ":font_fallback.xml",
+        ":fonts.xml",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+filegroup {
+    name: "ravenwood-keyboard-files",
+    device_first_srcs: [
+        ":keylayout_data",
+        ":keychars_data",
+        ":idc_data",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+filegroup {
+    name: "ravenwood-tzdata",
+    device_first_srcs: [
+        ":apex_tz_version_ver10",
+        ":apex_tzdata_ver10",
+        ":apex_tzlookup.xml_ver10",
+        ":apex_telephonylookup.xml_ver10",
+        ":apex_icu_res_files_ver10",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+filegroup {
+    name: "ravenwood-sysconfig",
+    device_first_srcs: [
+        ":framework-sysconfig.xml",
+        ":handheld_core_hardware.prebuilt.xml",
+        ":platform.xml",
+        ":privapp-permissions-platform.xml",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+// The libraries listed in ravenwood-runtime.* should be in sync with
+// texts/ravenwood-classpath.txt.
+// ravenwood-classpath.txt determines the order of the jar files in the classpath.
+
+filegroup {
+    name: "ravenwood-core-data",
+    device_common_srcs: [
+        "texts/ravenwood-build.prop",
+        ravenwood_classpath_file,
+        "texts/ravenwood-binder-services.txt",
+        "texts/ravenwood-system-services.txt",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-runtime.ravenwood-core",
+    data: [
+        {
+            path: "ravenwood-data",
+            srcs: [":ravenwood-core-data"],
+        },
+    ],
+    libs: [
+        "hoststubgen-runtime-helper",
+        "ravenwood-framework",
+        "ravenwood-junit-impl",
+    ],
+    jni_libs: [
+        // Libraries has to be loaded in the following order
+        "libravenwood_initializer",
+        "libravenwood_runtime",
+    ],
+    // Install it along with "ravenwood-runtime".
+    install_name: "ravenwood-runtime",
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-runtime.framework-minus-apex",
+    libs: [
+        "framework-minus-apex.ravenwood",
+    ],
+    // Install it along with "ravenwood-runtime".
+    install_name: "ravenwood-runtime",
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-runtime.services.core",
+    libs: [
+        "services.core.ravenwood-jarjar",
+        "services.core-ravenwood-extra",
+    ],
+    // Install it along with "ravenwood-runtime".
+    install_name: "ravenwood-runtime",
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-runtime.framework-modules",
+    libs: [
+        "framework-modules.ravenwood",
+    ],
+    // Install it along with "ravenwood-runtime".
+    install_name: "ravenwood-runtime",
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-runtime",
+    data: [
+        {
+            path: "ravenwood-data",
+            srcs: [
+                ":ravenwood-data",
+                ":ravenwood-runtime-integrity-check",
+            ],
+        },
+        {
+            path: "fonts",
+            srcs: [":ravenwood-fonts"],
+        },
+        {
+            path: "hyph-data",
+            srcs: [":hyph-data"],
+        },
+        {
+            path: "keymaps",
+            srcs: [":ravenwood-keyboard-files"],
+        },
+        {
+            path: "tzdata",
+            srcs: [":ravenwood-tzdata"],
+        },
+        {
+            path: "sysconfig",
+            srcs: [":ravenwood-sysconfig"],
+        },
+    ],
+    subruntimes: [
+        "ravenwood-runtime.ravenwood-core",
+        "ravenwood-runtime.framework-minus-apex",
+        "ravenwood-runtime.framework-modules",
+        "ravenwood-runtime.services.core",
+    ],
+    libs: [
+        "ext",
+        "apache-xml",
+        "okhttp-for-host",
+        "icu4j-icudata-jarjar",
+        "icu4j-icutzdata-jarjar",
+        "mockito-ravenwood-prebuilt",
+        "extended-mockito-wrapper",
+    ],
+}
+
+android_ravenwood_libgroup {
+    name: "ravenwood-utils",
+    libs: [
+        "junit",
+        "mockito-ravenwood-prebuilt",
+        "ravenwood-framework",
+        "ravenwood-junit",
+    ],
+}
+
+// This is a dummy target to build all the Ravenwood specific artifacts:
+// - ravenwood-runtime
+// - ravenwood-utils
+// - ravenizer
+// - and their dependencies such as hoststubgen
+// This allows projects like go/sonata to easily build all the necessary artifacts.
+android_ravenwood_test {
+    name: "ravenwood",
+    required: [
+        // Explicitly pull it in, so that it'll work even if we remove it
+        // from the implicit dependencies.
+        "ravenwood-runtime",
+    ],
+    defaults: ["RavenwoodMinimumTest-defaults"],
+}
+
+java_genrule {
+    name: "ravenwood-runtime-integrity-check",
+    tools: ["ravenhelper"],
+    srcs: [
+        ":ravenwood-junit-impl",
+        ":hoststubgen-runtime-helper",
+        ":ravenwood-framework",
+        ":extended-mockito-wrapper",
+        ":mockito-ravenwood-prebuilt",
+        ":framework-minus-apex.ravenwood",
+        ":ext{.jar}",
+        ":apache-xml{.jar}",
+        ":okhttp-for-host",
+        ":services.core.ravenwood-jarjar",
+        ":framework-modules.ravenwood",
+        ":icu4j-icudata-jarjar",
+        ":icu4j-icutzdata-jarjar",
+        ravenwood_classpath_file,
+    ],
+    cmd: "$(location ravenhelper) runtime-check " +
+        "--classpath-file $(location " + ravenwood_classpath_file + ") " +
+        "--in-jar $(location :ravenwood-junit-impl) " +
+        "--in-jar $(location :hoststubgen-runtime-helper) " +
+        "--in-jar $(location :ravenwood-framework) " +
+        "--in-jar $(location :extended-mockito-wrapper) " +
+        "--in-jar $(location :mockito-ravenwood-prebuilt) " +
+        "--in-jar $(location :framework-minus-apex.ravenwood) " +
+        "--in-jar $(location :ext{.jar}) " +
+        "--in-jar $(location :apache-xml{.jar}) " +
+        "--in-jar $(location :okhttp-for-host) " +
+        "--in-jar $(location :services.core.ravenwood-jarjar) " +
+        "--in-jar $(location :framework-modules.ravenwood) " +
+        "--in-jar $(location :icu4j-icudata-jarjar) " +
+        "--in-jar $(location :icu4j-icutzdata-jarjar) " +
+        "--out $(out)",
+    out: ["ravenwood-runtime-integrity-check.txt"],
+}
+
+build = [
+    "Framework.bp",
+]

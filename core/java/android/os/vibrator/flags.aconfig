@@ -1,0 +1,170 @@
+package: "android.os.vibrator"
+container: "system"
+
+flag {
+    namespace: "haptics"
+    name: "vibration_attribute_ime_usage_api"
+    is_exported: true
+    description: "A public API for IME usage vibration attribute"
+    bug: "304262887"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "normalized_pwle_effects"
+    is_exported: true
+    description: "Enables functionality to create PWLE effects using advanced and simple APIs"
+    bug: "341052318"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "haptic_feedback_with_custom_usage"
+    description: "API to play haptic feedback with custom usage types."
+    bug: "408393305"
+    is_exported: true
+    metadata {
+      purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "haptic_pcm_generation"
+    description: "Enables the feature to generate Haptic PCM from vibration effects"
+    bug: "417649629"
+    is_exported: true
+    metadata {
+      purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "composition_pwle_apis"
+    description: "Enabled public APIs to support composition of PWLE effects and primitives"
+    bug: "442507169"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+
+flag {
+    namespace: "haptics"
+    name: "composition_api"
+    description: "Provides comprehensive composition API for vibration effects."
+    bug: "469962388"
+    is_exported: true
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "keyboard_intensity_slider_enabled"
+    description: "Enables keyboard vibration intensity slider."
+    bug: "475731062"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "beating_effect_api"
+    description: "Enables beating vibration effect public API support."
+    bug: "494145523"
+    is_exported: true
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "context_aware_vibration"
+    description: "Enables context-aware vibration by sending metadata to HAL."
+    bug: "489638097"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "fix_redundant_priority_comparison"
+    description: "Remove redundant comparison step when manage vibration requests priorities"
+    bug: "498852017"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "audio_coupled_haptics_ducking"
+    description: "Enables the audio coupled haptics ducking feature."
+    bug: "514595838"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "fix_click_fallback_amplitude_issue"
+    description: "Fix max amplitude issue for click effect fallback."
+    bug: "512304905"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "haptics_fallback_support"
+    description: "Provides fallback support for haptics."
+    bug: "519066033"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "vibration_xml_apis_v2"
+    is_exported: true
+    description: "Enables vibration XML APIs v2."
+    bug: "506752517"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "multi_motor_primary_routing"
+    description: "Gate the primary motor routing and getInfo/isVibrating alignment for multi-motor haptics."
+    bug: "520249268"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "sync_vibrate_when_ringing_setting"
+    description: "Syncs the new ring vibration intensity with the legacy vibrate when ringing setting"
+    bug: "510991479"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

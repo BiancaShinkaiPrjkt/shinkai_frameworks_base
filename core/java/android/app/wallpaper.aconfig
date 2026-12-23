@@ -1,0 +1,55 @@
+package: "android.app"
+container: "system"
+
+flag {
+  name: "live_wallpaper_content_handling"
+  namespace: "systemui"
+  description: "Support for user-generated content in live wallpapers. Only effective after rebooting."
+  bug: "347235611"
+  is_exported: true
+}
+
+flag {
+  name: "enable_wallpaper_transform_surface_control_command"
+  namespace: "systemui"
+  description: "Enables sending SurfaceControl to onCommand that could be used to transform the wallpaper"
+  bug: "399077623"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "enable_wallpaper_description_set_component"
+  namespace: "systemui"
+  description: "Expose setComponent method in WallpaperDescription"
+  bug: "448138290"
+  is_exported: true
+}
+
+flag {
+  name: "optimize_default_wallpaper"
+  namespace: "systemui"
+  description: "Optimize the default wallpaper image by scaling it to the display's resolution."
+  bug: "443948180"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "clock_manager_service"
+  namespace: "systemui"
+  description: "Enable framework clock manager service."
+  bug: "503780073"
+}
+
+flag {
+  name: "dim_by_app_id"
+  namespace: "systemui"
+  description: "Store dim by user id + app id. Make sure that work profiles or private spaces share the same dim as their parent profile"
+  bug: "487261750"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

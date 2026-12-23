@@ -1,0 +1,226 @@
+package: "com.android.text.flags"
+container: "system"
+
+
+
+flag {
+  name: "complete_font_load_in_system_services_ready"
+  namespace: "text"
+  description: "Fix to ensure that font loading is complete on system-services-ready boot phase."
+  # Make read only, as font loading is in the critical boot path which happens before the read-write
+  # flags propagate to the device.
+  is_fixed_read_only: true
+  bug: "327941215"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "insert_mode_crash_when_delete"
+  namespace: "text"
+  description: "A feature flag for fixing the crash while delete text in insert mode."
+  bug: "314254153"
+}
+
+flag {
+  name: "insert_mode_highlight_range"
+  namespace: "text"
+  description: "Make the highlight range stick after editing, this handles the corner cases where the entire text is replaced with itself(or transformed by developer) after each editing."
+  bug: "355137282"
+}
+
+flag {
+  name: "insert_mode_not_update_selection"
+  namespace: "text"
+  description: "Fix that InputService#onUpdateSelection is not called when insert mode gesture is performed."
+  bug: "300850862"
+}
+
+flag {
+  name: "insert_mode_crash_update_layout_span"
+  namespace: "text"
+  description: "Fix insert mode crash when the text has UpdateLayout span attached."
+  bug: "355137282"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "handwriting_cursor_position"
+  namespace: "text"
+  description: "When handwriting is initiated in an unfocused TextView, cursor is placed at the end of the closest paragraph."
+  bug: "323376217"
+}
+
+flag {
+  name: "missing_getter_apis"
+  namespace: "text"
+  description: "Fix the lint warning about missing getters."
+  bug: "340875345"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+  is_exported: true
+}
+
+flag {
+  name: "rust_hyphenator"
+  namespace: "text"
+  description: "Reimplement hyphenator for safe file read"
+  # Hyphenator is initialized in Zygote
+  is_fixed_read_only: true
+  bug: "346915432"
+}
+
+flag {
+  name: "handwriting_gesture_with_transformation"
+  namespace: "text"
+  description: "Fix handwriting gesture is not working when view has transformation."
+  bug: "342619429"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "typeface_cache_for_var_settings"
+  namespace: "text"
+  description: "Cache Typeface instance for font variation settings."
+  bug: "355462362"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "typeface_redesign_readonly"
+  namespace: "text"
+  description: "Decouple variation settings, weight and style information from Typeface class"
+  bug: "361260253"
+  # This feature does not support runtime flag switch which leads crash in System UI.
+  is_fixed_read_only: true
+  is_exported: true
+}
+
+flag {
+  name: "handwriting_track_disabled"
+  namespace: "text"
+  description: "Handwriting initiator tracks focused view even if handwriting is disabled to fix initiation bug."
+  bug: "361256391"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "tts_span_duration"
+  namespace: "text"
+  description: "Feature flag for adding a TYPE_DURATION to TtsSpan"
+  bug: "337103893"
+  is_exported: true
+}
+
+flag {
+  name: "deprecate_elegant_text_height_api"
+  namespace: "text"
+  description: "Deprecate the Paint#elegantTextHeight API and stick it to true"
+  bug: "349519475"
+  is_exported: true
+}
+
+flag {
+  name: "vertical_text_layout"
+  namespace: "text"
+  description: "Make Paint class work for vertical layout text."
+  bug: "355296926"
+  is_exported: true
+}
+
+flag {
+  name: "use_fontation_by_default"
+  namespace: "text"
+  description: "Use Fontation(Skrifa) as a default text reader."
+  bug: "539356213"
+}
+
+flag {
+  name: "language_specific_extent"
+  namespace: "text"
+  description: "Use BASE table in OpenType for fixing vertical clipping."
+  bug: "400594036"
+  # Being read only because this is used in the performance critical path.
+  is_fixed_read_only: true
+}
+
+flag {
+    name: "insert_font_family"
+    namespace: "text"
+    description: "Feature flag for inserting new font family in front of an existing font family"
+    bug: "447199827"
+    is_exported: true
+}
+
+flag {
+    name: "split_show_passwords_to_touch_and_physical"
+    namespace: "systemui"
+    description: "Splits the 'Show passwords' setting into two new settings: one for touch inputs and one for physical inputs."
+    bug: "417951523"
+    is_exported: true
+}
+
+flag {
+  name: "check_attach_state_in_start_action_mode"
+  namespace: "text"
+  description: "Fix Editor.startActionModeInternal will crash if the TextView is not attached to the window."
+  bug: "481597603"
+}
+
+flag {
+  name: "per_app_fontation_settings"
+  namespace: "text"
+  description: "Make text renderer backend configurable per apps for updating screenshot test cases"
+  bug: "405267306"
+}
+
+flag {
+  name: "use_region_for_font_fallback"
+  namespace: "text"
+  description: "Include region matching as a factor in the locale matching score for font fallbacks"
+  bug: "428080972"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "emoji_presentation_font_fallback"
+  namespace: "text"
+  description: "Improve font fallback scoring by considering a character's default emoji or text presentation when explicit style requests are missing."
+  bug: "489551478"
+}
+flag {
+  name: "add_supplemental_font"
+  namespace: "text"
+  description: "Provide API to update the supplemental font at the bottom of the font fallback list."
+  bug: "515127683"
+  is_exported: true
+}
+
+flag {
+  name: "default_font_customization"
+  namespace: "text"
+  description: "Enable device vendor to customize the default font of the device."
+  bug: "492383702"
+}
+
+flag {
+  name: "cleanup_duplicate_font_fallbacks"
+  namespace: "text"
+  description: "Cleanup duplicate fallback font families to improve font variation settings resolution performance."
+  bug: "530001752"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
