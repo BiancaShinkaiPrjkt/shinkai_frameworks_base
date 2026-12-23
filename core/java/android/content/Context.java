@@ -6186,8 +6186,8 @@ public abstract class Context {
 
     /**
      * System service name for the PowerInsightService.
-     * @hide
      */
+    @Hide
     public static final String POWER_INSIGHT_SERVICE = "power_insight";
 
     /**
@@ -6324,9 +6324,7 @@ public abstract class Context {
      */
     public static final String APP_OPS_SERVICE = "appops";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String AX_SANDBOX_SERVICE = "ax_sandbox";
 
     /**
@@ -7054,9 +7052,7 @@ public abstract class Context {
      */
     public static final String LOCALE_SERVICE = "locale";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String APP_DATA_BACKUP_SERVICE = "app_data_backup";
 
     /**

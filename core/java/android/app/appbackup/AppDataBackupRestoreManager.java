@@ -16,6 +16,7 @@
 
 package android.app.appbackup;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -28,9 +29,7 @@ import android.util.Log;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 @SystemService(Context.APP_DATA_BACKUP_SERVICE)
 public class AppDataBackupRestoreManager {
 

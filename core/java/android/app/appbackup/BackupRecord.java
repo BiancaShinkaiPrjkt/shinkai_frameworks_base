@@ -16,12 +16,11 @@
 
 package android.app.appbackup;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public final class BackupRecord implements Parcelable {
 
     public static final int STATE_OK = 0;

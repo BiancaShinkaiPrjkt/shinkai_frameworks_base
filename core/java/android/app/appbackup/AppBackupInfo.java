@@ -16,12 +16,11 @@
 
 package android.app.appbackup;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public final class AppBackupInfo implements Parcelable {
 
     private final String mPackageName;

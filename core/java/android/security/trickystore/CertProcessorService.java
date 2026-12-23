@@ -16,6 +16,7 @@
 
 package android.security.trickystore;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.hardware.security.keymint.KeyParameter;
 import android.hardware.security.keymint.Tag;
@@ -57,8 +58,8 @@ import javax.security.auth.x500.X500Principal;
  * keystore2 certificate post-processor. Only TrickyStore targets with a keybox
  * loaded are touched; everything else gets the stock Keystore answer.
  *
- * @hide
  */
+@Hide
 public final class CertProcessorService extends IKeystoreCertificatePostProcessor.Stub {
     private static final String TAG = "CertProcessorService";
 

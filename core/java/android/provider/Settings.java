@@ -3207,8 +3207,8 @@ public final class Settings {
      * <p>
      * Output: Nothing
      *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PRIVATE_DNS_SETTING =
             "com.android.settings.PRIVATE_DNS_SETTINGS";
@@ -7083,15 +7083,15 @@ public final class Settings {
 
         /**
          * GameSpace: List of added games by user
-         * @hide
          */
+        @Hide
         @Readable
         public static final String GAMESPACE_GAME_LIST = "gamespace_game_list";
 
         /**
          * GameSpace: Whether fullscreen intent will be suppressed while in game session
-         * @hide
          */
+        @Hide
         @Readable
         public static final String GAMESPACE_SUPPRESS_FULLSCREEN_INTENT = "gamespace_suppress_fullscreen_intent";
 
@@ -7114,8 +7114,8 @@ public final class Settings {
 
         /**
          * Whether to show the battery info on the lockscreen while charging
-         * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_BATTERY_INFO = "lockscreen_battery_info";
 
 	/**
@@ -7124,39 +7124,39 @@ public final class Settings {
          * will resume automatically when volume is restored.
          *   0 = disabled
          *   1 = enabled
-         * @hide
          */
+	@Hide
         public static final String ADAPTIVE_PLAYBACK_ENABLED = "adaptive_playback_enabled";
 
         /**
          * Adaptive playback's timeout in ms
-         * @hide
          */
+        @Hide
         public static final String ADAPTIVE_PLAYBACK_TIMEOUT = "adaptive_playback_timeout";
         
         /**
          * Show app volume rows in volume panel
-         * @hide
          */
+        @Hide
         public static final String SHOW_APP_VOLUME = "show_app_volume";
 
         /**
          * Whether to show rotation suggestion
-         * @hide
          */
+        @Hide
         @Readable
         public static final String ENABLE_ROTATION_BUTTON = "enable_rotation_button";
 
         /**
          * Whether to display cross sign for a data disabled connection
-         * @hide
          */
+        @Hide
         public static final String DATA_DISABLED_ICON = "data_disabled_icon";
 
         /**
          * Whether to display 4G icon instead LTE
-         * @hide
          */
+        @Hide
         public static final String SHOW_FOURG_ICON = "show_fourg_icon";
 
         /**
@@ -12130,8 +12130,8 @@ public final class Settings {
 
         /**
          * Package name of the custom app to launch on double tap of the power button.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String DOUBLE_TAP_POWER_BUTTON_GESTURE_CUSTOM_APP =
                 "double_tap_power_button_gesture_custom_app";
@@ -12139,8 +12139,8 @@ public final class Settings {
         /**
          * Whether built-in Now Playing song recognition is enabled.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_ENABLED =
                 "shinkai_now_playing_enabled";
@@ -12148,8 +12148,8 @@ public final class Settings {
         /**
          * Whether built-in Now Playing automatically identifies songs when waking on lock screen.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_AUTO_DETECT =
                 "now_playing_auto_detect";
@@ -12158,8 +12158,8 @@ public final class Settings {
          * Whether built-in Now Playing performs low-power periodic song identification while
          * the screen is off / on AOD.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_SCREEN_OFF_AUTO_DETECT =
                 "now_playing_screen_off_auto_detect";
@@ -12167,16 +12167,16 @@ public final class Settings {
         /**
          * Whether to show an on-demand identify song button on the lock screen.
          * 0 = hidden, 1 = shown (default).
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_LOCKSCREEN_BUTTON =
                 "now_playing_lockscreen_button";
 
         /**
          * JSON array storing recent Now Playing identified song history.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_HISTORY =
                 "now_playing_history";
@@ -12184,24 +12184,24 @@ public final class Settings {
         /**
          * Preferred music service key for opening Now Playing songs
          * (e.g. "spotify", "ytmusic", "applemusic", "youtube", or "" for default/ask).
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_MUSIC_APP =
                 "now_playing_music_app";
 
         /**
          * Horizontal offset in dp for the Ambient Now Playing indication on the lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_OFFSET_X =
                 "now_playing_offset_x";
 
         /**
          * Vertical offset in dp for the Ambient Now Playing indication on the lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_OFFSET_Y =
                 "now_playing_offset_y";
@@ -12209,8 +12209,8 @@ public final class Settings {
         /**
          * Whether to disable Quick Settings tiles on a secure lock screen.
          * 0 = enabled (default), 1 = disabled on secure lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String SECURE_LOCKSCREEN_QS_DISABLED =
                 "secure_lockscreen_qs_disabled";
@@ -12218,8 +12218,8 @@ public final class Settings {
         /**
          * Whether Pocket Mode (accidental touch prevention on lock screen) is enabled.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String POCKET_MODE_ENABLED =
                 "pocket_mode_enabled";
@@ -12693,7 +12693,6 @@ public final class Settings {
          * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
          * session. A value of -1 represents to never unbind.
          *
-         * @hide
          */
         @Hide
         public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
@@ -14815,36 +14814,25 @@ public final class Settings {
 
         /**
          * Custom device spoof profiles for per-app spoofing
-         * @hide
          */
         @Hide
         @Readable
         public static final String CUSTOM_SPOOF_PROFILES = "custom_spoof_profiles";
 
-        /**
-         * @hide
-         */
         @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF = "per_apps_device_spoof";
 
-        /**
-         * @hide
-         */
         @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_ENABLED = "per_apps_device_spoof_enabled";
 
-        /**
-         * @hide
-         */
         @Hide
         @Readable
         public static final String PER_APPS_DEVICE_SPOOF_CACHE = "per_apps_device_spoof_cache";
 
         /**
          * Whether to use PixelProps spoof for google apps
-         * @hide
          */
         @Hide
         @Readable
@@ -14852,7 +14840,6 @@ public final class Settings {
 
         /**
          * Whether to spoof Tensor features
-         * @hide
          */
         @Hide
         @Readable
@@ -14860,7 +14847,6 @@ public final class Settings {
 
         /**
          * Comma-separated package list of Tensor targets
-         * @hide
          */
         @Hide
         @Readable
@@ -14868,7 +14854,6 @@ public final class Settings {
 
         /**
          * Whether to use PIF spoof for Play store
-         * @hide
          */
         @Hide
         @Readable
@@ -14876,7 +14861,6 @@ public final class Settings {
 
         /**
          * Whether to use spoof for photos
-         * @hide
          */
         @Hide
         @Readable
@@ -14884,89 +14868,51 @@ public final class Settings {
 
         /**
          * Whether to use spoof for snapchat
-         * @hide
          */
         @Hide
         @Readable
         public static final String PI_SNAPCHAT_SPOOF = "pi_snapchat_spoof";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_GAMEPROPS_CONFIG = "spoof_gameprops_config";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_TRICKYSTORE_TARGET = "spoof_trickystore_target";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_TRICKYSTORE_KEYBOX = "spoof_trickystore_keybox";
 
-        /** @hide */
         @Hide
         public static final String SPOOF_DUCK_RKP_ENABLED = "spoof_duck_rkp_enabled";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_HIDE_APPLIST_ENABLED = "spoof_hide_applist_enabled";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_HIDE_APPLIST_CONFIG = "spoof_hide_applist_config";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_HIDE_APPLIST_BLOCKED_COUNT =
                 "spoof_hide_applist_blocked_count";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_PLAYSTORE_DETACH_ENABLED =
                 "spoof_playstore_detach_enabled";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_PLAYSTORE_DETACH_PACKAGES =
                 "spoof_playstore_detach_packages";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_ISOLATION_POLICY_ENABLED =
                 "spoof_isolation_policy_enabled";
 
-        /**
-         * @hide
-         */
         @Hide
         public static final String SPOOF_ISOLATION_POLICY_PACKAGES =
                 "spoof_isolation_policy_packages";
@@ -18605,22 +18551,22 @@ public final class Settings {
          * Use FORCE_LTE_CA_1 for SIM slot 1 (second SIM)
          * 
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA = "force_lte_ca";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 0
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA_0 = "force_lte_ca_0";
 
         /**
          * Force LTE Carrier Aggregation for SIM slot 1
          * Type: int (0 = disabled, 1 = enabled)
-         * @hide
          */
+        @Hide
         public static final String FORCE_LTE_CA_1 = "force_lte_ca_1";
 
         /**
@@ -21258,8 +21204,8 @@ public final class Settings {
         
         /**
          * Control whether application downgrade is allowed.
-         * @hide
          */
+        @Hide
         public static final String PM_DOWNGRADE_ALLOWED = "pm_downgrade_allowed";
 
         /**
@@ -23574,9 +23520,7 @@ public final class Settings {
         public static final String ACTION_VOLUME =
                 "android.settings.panel.action.VOLUME";
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String ACTION_APP_VOLUME =
                 "android.settings.panel.action.APP_VOLUME";
     }
