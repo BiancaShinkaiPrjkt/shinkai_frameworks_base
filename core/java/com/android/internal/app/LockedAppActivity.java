@@ -830,7 +830,7 @@ public final class LockedAppActivity extends Activity {
             if (biometricsAllowed && canBiometric) {
                 final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(this)
                         .setTitle(getString(R.string.biometric_dialog_default_title))
-                        .setDescription(getString(R.string.locked_app_biometric_prompt_description))
+                        .setDescription(getBiometricPromptDescription(getPackagesWithVisibleAppLockOverlayLabels()))
                         .setLogoDescription(mPackageLabel != null ? mPackageLabel.toString() : "")
                         .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG)
                         .setNegativeButton(getString(R.string.cancel), getMainExecutor(), (dialog, which) -> {
@@ -849,13 +849,18 @@ public final class LockedAppActivity extends Activity {
                             public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                                 super.onAuthenticationSucceeded(result);
                                 mIsAuthFlowActive = false;
+                                if (isClearStorageMode()) {
+                                    setResult(RESULT_OK);
+                                    finish();
+                                    return;
+                                }
                                 if (isUninstallMode()) {
                                     mInjector.getPackageManager(LockedAppActivity.this).getPackageInstaller()
                                             .uninstall(mUninstallVersionedPackage, mUninstallFlags, mUninstallStatusReceiver);
                                     finish();
                                     return;
                                 }
-                                mAppLockInternal.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
+                                mAppLockManager.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
                                 completeUnlockAndFinish();
                             }
 
@@ -1016,13 +1021,18 @@ public final class LockedAppActivity extends Activity {
         customView.setOnUnlockListener(new AppLockCustomCredentialView.OnUnlockListener() {
             @Override
             public void onUnlocked() {
+                if (isClearStorageMode()) {
+                    setResult(RESULT_OK);
+                    finish();
+                    return;
+                }
                 if (isUninstallMode()) {
                     mInjector.getPackageManager(LockedAppActivity.this).getPackageInstaller()
                             .uninstall(mUninstallVersionedPackage, mUninstallFlags, mUninstallStatusReceiver);
                     finish();
                     return;
                 }
-                mAppLockInternal.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
+                mAppLockManager.setAppLockEnabledPackageSuccessfullyAuthenticated(mPackageName, mUserId);
                 completeUnlockAndFinish();
             }
 
