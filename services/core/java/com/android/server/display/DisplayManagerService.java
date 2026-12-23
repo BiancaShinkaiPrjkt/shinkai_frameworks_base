@@ -2888,7 +2888,7 @@ public final class DisplayManagerService extends SystemService {
     private void registerFreeformDisplayAdapterLocked() {
         mFreeformDisplayAdapter = new LMOFreeformDisplayAdapter(
                 mSyncRoot, mContext, mHandler, mDisplayDeviceRepo, mLogicalDisplayMapper,
-                mUiHandler, mFlags);
+                mUiHandler);
         registerDisplayAdapterLocked(mFreeformDisplayAdapter);
     }
 
