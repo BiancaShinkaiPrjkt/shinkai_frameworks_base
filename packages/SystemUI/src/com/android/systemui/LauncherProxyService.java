@@ -16,7 +16,6 @@
 
 package com.android.systemui;
 
-import static com.android.window.flags.Flags.betterDeskDeactivationInRecentsTransition;
 import static android.content.Intent.ACTION_PACKAGE_ADDED;
 import static android.content.Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST;
 import static android.content.pm.PackageManager.MATCH_SYSTEM_ONLY;
@@ -422,7 +421,6 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         public void onOverviewShown(int displayId) {
             verifyCallerAndClearCallingIdentityPostMain("onOverviewShown", () -> {
                 notifyOverviewVisibilityChanged(displayId, true /* visible */);
-                if (!betterDeskDeactivationInRecentsTransition()) return;
                 for (int i = mConnectionCallbacks.size() - 1; i >= 0; --i) {
                     mConnectionCallbacks.get(i).onOverviewShown();
                 }
@@ -440,7 +438,6 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         public void onOverviewHidden(int displayId) {
             verifyCallerAndClearCallingIdentityPostMain("onOverviewHidden", () -> {
                 notifyOverviewVisibilityChanged(displayId, false /* visible */);
-                if (!betterDeskDeactivationInRecentsTransition()) return;
                 mShellInterface.onOverviewHidden(displayId);
             });
         }
