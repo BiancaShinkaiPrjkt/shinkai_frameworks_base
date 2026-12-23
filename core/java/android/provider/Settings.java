@@ -7148,9 +7148,103 @@ public final class Settings {
 
         /**
          * Whether to display 4G icon instead LTE
-         * @Hide
          */
+        @Hide
         public static final String SHOW_FOURG_ICON = "show_fourg_icon";
+
+        /**
+         * Whether compact media player mode is enabled in Quick Settings.
+         *
+         * 0 indicates normal and 1 indicates compact.
+         */
+        @Hide
+        @Readable
+        public static final String QS_COMPACT_MEDIA_PLAYER_MODE = "qs_compact_media_player_mode";
+
+        /**
+         * Position of the media player in Quick Settings.
+         *
+         * 0 indicates bottom (default), 1 indicates above bottom sliders and 2 indicates top.
+         */
+        @Hide
+        @Readable
+        public static final String QS_MEDIA_PLAYER_POSITION = "qs_media_player_position";
+
+        /**
+         * Controls when the volume slider is shown in Quick Settings.
+         *
+         * 0 indicates never shown, 1 indicates shown when Quick Settings is expanded and 2
+         * indicates shown always. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_VOLUME_SLIDER = "qs_show_volume_slider";
+
+        /**
+         * Position of the volume slider in Quick Settings.
+         *
+         * 0 indicates top and 1 indicates bottom. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_VOLUME_SLIDER_POSITION = "qs_volume_slider_position";
+
+        /**
+         * Whether the ringer mode button is shown next to the volume slider in Quick Settings.
+         *
+         * 0 indicates hidden and 1 indicates shown. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_RINGER_MODE = "qs_show_ringer_mode";
+
+        /**
+         * Controls when the brightness slider is shown in Quick Settings.
+         *
+         * 0 indicates never shown, 1 indicates shown when Quick Settings is expanded and 2
+         * indicates shown always. A non existent value should be treated as 1.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_BRIGHTNESS_SLIDER = "qs_show_brightness_slider";
+
+        /**
+         * Position of the brightness slider in Quick Settings.
+         *
+         * 0 indicates top and 1 indicates bottom. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_BRIGHTNESS_SLIDER_POSITION = "qs_brightness_slider_position";
+
+        /**
+         * Whether the auto/manual brightness button is shown next to the brightness slider in
+         * Quick Settings.
+         *
+         * 0 indicates hidden and 1 indicates shown. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_AUTO_BRIGHTNESS = "qs_show_auto_brightness";
+
+        /**
+         * Whether data usage is shown in the Wi-Fi and mobile data Quick Settings tiles.
+         *
+         * 0 indicates hidden and 1 indicates shown. A non existent value should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SHOW_DATA_USAGE_TILE = "qs_show_data_usage_tile";
+
+        /**
+         * Reset cycle used for the data usage shown in Quick Settings.
+         *
+         * 0 indicates 1 day, 1 indicates 2 days and 2 indicates 1 month. A non existent value
+         * should be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_DATA_USAGE_CYCLE = "qs_data_usage_cycle";
 
         /**
          * Keys we no longer back up under the current schema, but want to continue to
@@ -12138,8 +12232,8 @@ public final class Settings {
         /**
          * Whether to disable Quick Settings tiles on a secure lock screen.
          * 0 = enabled (default), 1 = disabled on secure lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String SECURE_LOCKSCREEN_QS_DISABLED =
                 "secure_lockscreen_qs_disabled";
@@ -12147,8 +12241,8 @@ public final class Settings {
         /**
          * Whether Pocket Mode (accidental touch prevention on lock screen) is enabled.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String POCKET_MODE_ENABLED =
                 "pocket_mode_enabled";
@@ -12156,8 +12250,8 @@ public final class Settings {
         /**
          * Whether built-in Now Playing song recognition is enabled.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_ENABLED =
                 "shinkai_now_playing_enabled";
@@ -12165,8 +12259,8 @@ public final class Settings {
         /**
          * Whether built-in Now Playing automatically identifies songs when waking on lock screen.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_AUTO_DETECT =
                 "now_playing_auto_detect";
@@ -12175,8 +12269,8 @@ public final class Settings {
          * Whether built-in Now Playing performs low-power periodic song identification while
          * the screen is off / on AOD.
          * 0 = disabled (default), 1 = enabled.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_SCREEN_OFF_AUTO_DETECT =
                 "now_playing_screen_off_auto_detect";
@@ -12184,16 +12278,16 @@ public final class Settings {
         /**
          * Whether to show an on-demand identify song button on the lock screen.
          * 0 = hidden, 1 = shown (default).
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_LOCKSCREEN_BUTTON =
                 "now_playing_lockscreen_button";
 
         /**
          * JSON array storing recent Now Playing identified song history.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_HISTORY =
                 "now_playing_history";
@@ -12201,24 +12295,24 @@ public final class Settings {
         /**
          * Preferred music service key for opening Now Playing songs
          * (e.g. "spotify", "ytmusic", "applemusic", "youtube", or "" for default/ask).
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_MUSIC_APP =
                 "now_playing_music_app";
 
         /**
          * Horizontal offset in dp for the Ambient Now Playing indication on the lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_OFFSET_X =
                 "now_playing_offset_x";
 
         /**
          * Vertical offset in dp for the Ambient Now Playing indication on the lock screen.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String NOW_PLAYING_OFFSET_Y =
                 "now_playing_offset_y";
@@ -12691,8 +12785,6 @@ public final class Settings {
          * Timeout to be used to automatically disconnect the configured remote
          * {@link android.service.ondeviceintelligence.OnDeviceIntelligenceGatewayService}
          * session. A value of -1 represents to never unbind.
-         *
-         * @hide
          */
         @Hide
         public static final String ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS =
@@ -13963,8 +14055,8 @@ public final class Settings {
 
         /**
          * Control whether to hide ADB and Developer settings enable status.
-         * @hide
          */
+        @Hide
         @Readable
         public static final String HIDE_DEVELOPER_STATUS = "hide_developer_status";
 
@@ -22322,8 +22414,8 @@ public final class Settings {
 
             /*
              * Controls the launcher ui mode on wearable devices.
-             * @hide
              */
+            @Hide
             @Readable
             public static final String WEAR_LAUNCHER_UI_MODE = "wear_launcher_ui_mode";
 

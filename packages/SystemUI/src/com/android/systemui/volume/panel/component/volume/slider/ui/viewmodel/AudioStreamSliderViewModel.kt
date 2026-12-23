@@ -269,10 +269,10 @@ constructor(
                         R.drawable.ic_volume_off
                     }
                 } else {
-                    if (audioStream.value == AudioManager.STREAM_MUSIC && inAudioSharing) {
-                        R.drawable.ic_volume_media_bt_mute
-                    } else {
-                        R.drawable.ic_volume_off
+                    when {
+                        audioStream.value != AudioManager.STREAM_MUSIC -> R.drawable.ic_volume_off
+                        inAudioSharing -> R.drawable.ic_volume_media_bt_mute
+                        else -> R.drawable.ic_speaker_mute
                     }
                 }
             } else {
@@ -293,7 +293,7 @@ constructor(
                     R.drawable.ic_volume_media_bt
                 } else if (context.resources.getBoolean(R.bool.config_enableDesktopAudioUiCustomizations)) {
                     R.drawable.ic_volume_on
-                } else R.drawable.ic_music_note
+                } else R.drawable.ic_speaker_on
             AudioManager.STREAM_VOICE_CALL -> R.drawable.ic_call
             AudioManager.STREAM_RING -> R.drawable.ic_ring_volume
             AudioManager.STREAM_NOTIFICATION -> R.drawable.ic_volume_ringer

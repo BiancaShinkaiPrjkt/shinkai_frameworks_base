@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.modifiers.thenIf
+import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
@@ -62,6 +63,8 @@ import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.res.R
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 
 @Composable
@@ -72,6 +75,9 @@ fun ContentScope.QuickSettingsContent(
     isTransitioningFromQuickSettingsToShade: () -> Boolean = { false },
     mediaSquishiness: () -> Float = { 1f },
     enableRevealEffect: Boolean = TileRevealFlag.isEnabledInSingleShade,
+    volumeSliderViewModel: AudioStreamSliderViewModel? = null,
+    ringerMode: StateFlow<RingerMode>? = null,
+    onRingerModeClicked: () -> Unit = {},
 ) {
     val contentScope = this
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
@@ -84,10 +90,19 @@ fun ContentScope.QuickSettingsContent(
             null
         }
 
+    val volumeSettings = rememberQsVolumeSettings()
+    val brightnessSettings = rememberQsBrightnessSettings()
+    val showVolumeSlider =
+        volumeSliderViewModel != null &&
+            ringerMode != null &&
+            volumeSettings.volumeMode != VOLUME_SLIDER_MODE_NEVER
+    val showBrightnessSlider =
+        viewModel.isBrightnessSliderVisible &&
+            brightnessSettings.showSlider != BRIGHTNESS_SLIDER_MODE_NEVER
     QuickSettingsPanelLayout(
         brightness =
             @Composable {
-                if (viewModel.isBrightnessSliderVisible) {
+                if (showBrightnessSlider) {
                     var isBrightnessSliderInteractable by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) {
                         snapshotFlow { Elements.QuickSettingsContent.currentAlpha() }
@@ -95,25 +110,46 @@ fun ContentScope.QuickSettingsContent(
                             .collect { isBrightnessSliderInteractable = it >= .5f }
                     }
                     Element(modifier = Modifier, key = Elements.BrightnessSlider) {
-                        BrightnessSliderContainer(
-                            viewModel.brightnessSliderViewModel,
-                            containerColors =
-                                ContainerColors(
-                                    Color.Transparent,
-                                    ContainerColors.defaultContainerColor,
-                                ),
+                        QsBrightnessSliderRow(
+                            showAutoBrightness = brightnessSettings.showAutoBrightness,
                             modifier =
                                 Modifier.padding(
-                                        vertical =
-                                            dimensionResource(id = R.dimen.qs_brightness_margin_top)
-                                    )
-                                    .thenIf(!isBrightnessSliderInteractable) {
+                                    vertical =
+                                        dimensionResource(id = R.dimen.qs_brightness_margin_top)
+                                ),
+                        ) { sliderModifier ->
+                            BrightnessSliderContainer(
+                                viewModel.brightnessSliderViewModel,
+                                containerColors =
+                                    ContainerColors(
+                                        Color.Transparent,
+                                        ContainerColors.defaultContainerColor,
+                                    ),
+                                modifier =
+                                    sliderModifier.thenIf(!isBrightnessSliderInteractable) {
                                         Modifier.gesturesDisabled()
                                     },
-                        )
+                            )
+                        }
                     }
                 }
             },
+        brightnessAtTop = brightnessSettings.sliderAtTop,
+        volume =
+            @Composable {
+                val sliderViewModel = volumeSliderViewModel
+                val mode = ringerMode
+                if (showVolumeSlider && sliderViewModel != null && mode != null) {
+                    QsVolumeSliderRow(
+                        viewModel = sliderViewModel,
+                        ringerMode = mode,
+                        onRingerModeClicked = onRingerModeClicked,
+                        showRingerMode = volumeSettings.showRingerMode,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+        volumeAtTop = volumeSettings.sliderAtTop,
         tiles =
             @Composable {
                 var listening by remember { mutableStateOf(false) }
@@ -211,6 +247,9 @@ fun ContentScope.QuickSettingsContent(
 @Composable
 private fun QuickSettingsPanelLayout(
     brightness: @Composable ColumnScope.() -> Unit,
+    brightnessAtTop: Boolean,
+    volume: @Composable ColumnScope.() -> Unit,
+    volumeAtTop: Boolean,
     tiles: @Composable ColumnScope.() -> Unit,
     media: @Composable ColumnScope.() -> Unit,
     ordering: QsShadeComponentOrdering?,
@@ -224,13 +263,24 @@ private fun QuickSettingsPanelLayout(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier,
         ) {
-            brightness()
+            if (brightnessAtTop) {
+                brightness()
+            }
+            if (volumeAtTop) {
+                volume()
+            }
             Row(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) { tiles() }
                 Column(modifier = Modifier.weight(1f)) { media() }
+            }
+            if (!brightnessAtTop) {
+                brightness()
+            }
+            if (!volumeAtTop) {
+                volume()
             }
         }
     } else {
@@ -240,20 +290,57 @@ private fun QuickSettingsPanelLayout(
                 ordering = ordering,
                 showMedia = showMedia,
                 media = media,
-                sliders = brightness,
+                sliders = {
+                    if (brightnessAtTop) {
+                        brightness()
+                    }
+                    if (volumeAtTop) {
+                        volume()
+                    }
+                    if (!brightnessAtTop) {
+                        brightness()
+                    }
+                    if (!volumeAtTop) {
+                        volume()
+                    }
+                },
                 tiles = tiles,
                 modifier = modifier,
             )
         } else {
+            val mediaPosition = rememberQsMediaPlayerPosition()
             Column(
                 verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = modifier,
             ) {
-                brightness()
+                if (showMedia) {
+                    if (mediaPosition == MEDIA_PLAYER_POSITION_TOP) {
+                        media()
+                    }
+                }
+                if (brightnessAtTop) {
+                    brightness()
+                }
+                if (volumeAtTop) {
+                    volume()
+                }
                 tiles()
                 if (showMedia) {
-                    media()
+                    if (mediaPosition == MEDIA_PLAYER_POSITION_ABOVE_SLIDERS) {
+                        media()
+                    }
+                }
+                if (!brightnessAtTop) {
+                    brightness()
+                }
+                if (!volumeAtTop) {
+                    volume()
+                }
+                if (showMedia) {
+                    if (mediaPosition == MEDIA_PLAYER_POSITION_BOTTOM) {
+                        media()
+                    }
                 }
             }
         }

@@ -98,6 +98,7 @@ import com.android.compose.animation.scene.ElementMatcher
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayout
+import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
@@ -129,6 +130,7 @@ import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
+import com.android.systemui.media.remedia.ui.compose.rememberQsCompactMediaPlayerMode
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.plugins.qs.QS
 import com.android.systemui.plugins.qs.QSContainerController
@@ -147,9 +149,21 @@ import com.android.systemui.qs.panels.ui.compose.EditMode
 import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
+import com.android.systemui.qs.ui.composable.BRIGHTNESS_SLIDER_MODE_ALWAYS
+import com.android.systemui.qs.ui.composable.BRIGHTNESS_SLIDER_MODE_NEVER
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_ABOVE_SLIDERS
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_BOTTOM
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_TOP
+import com.android.systemui.qs.ui.composable.QsBrightnessSliderRow
+import com.android.systemui.qs.ui.composable.QsVolumeSliderRow
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.composable.QuickSettingsTheme
+import com.android.systemui.qs.ui.composable.VOLUME_SLIDER_MODE_ALWAYS
+import com.android.systemui.qs.ui.composable.VOLUME_SLIDER_MODE_NEVER
+import com.android.systemui.qs.ui.composable.rememberQsBrightnessSettings
+import com.android.systemui.qs.ui.composable.rememberQsMediaPlayerPosition
+import com.android.systemui.qs.ui.composable.rememberQsVolumeSettings
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.policy.ConfigurationController
@@ -758,6 +772,30 @@ constructor(
                         }
                     }
 
+                val volumeSettings = rememberQsVolumeSettings()
+                val brightnessSettings = rememberQsBrightnessSettings()
+                val VolumeSlider: @Composable () -> Unit = {
+                    if (volumeSettings.volumeMode == VOLUME_SLIDER_MODE_ALWAYS) {
+                        Element(Elements.VolumeSlider, modifier = modifier) {
+                            QsVolumeSliderRow(
+                                viewModel = viewModel.volumeSliderViewModel,
+                                ringerMode = viewModel.ringerMode,
+                                onRingerModeClicked = viewModel::onRingerModeClicked,
+                                showRingerMode = volumeSettings.showRingerMode,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+                val BrightnessSlider: @Composable () -> Unit = {
+                    Element(Elements.BrightnessSlider, modifier = modifier) {
+                        BrightnessSlider(
+                            viewModel = viewModel,
+                            layoutState = layoutState,
+                            showAutoBrightness = brightnessSettings.showAutoBrightness,
+                        )
+                    }
+                }
                 if (viewModel.isQsEnabled) {
                     Box(
                         modifier =
@@ -769,6 +807,9 @@ constructor(
                                 .padding(horizontal = qsHorizontalMargin())
                     ) {
                         QuickQuickSettingsLayout(
+                            brightness = BrightnessSlider,
+                            volume = VolumeSlider,
+                            volumeAtTop = volumeSettings.sliderAtTop,
                             tiles = Tiles,
                             media = Media,
                             mediaInRow = viewModel.qqsMediaInRow,
@@ -833,38 +874,30 @@ constructor(
                         Spacer(
                             modifier = Modifier.height { qqsPadding + qsExtraPadding.roundToPx() }
                         )
-                        val BrightnessSlider =
-                            @Composable {
-                                Box(
-                                    Modifier.systemGestureExclusionInShade(
-                                        enabled = {
-                                            /*
-                                             * While we are transitioning into QS (either from QQS
-                                             * or from gone), the global position of the brightness
-                                             * slider will change in every frame. This causes
-                                             * the modifier to send a new gesture exclusion
-                                             * rectangle on every frame. Instead, only apply the
-                                             * modifier when this is settled.
-                                             */
-                                            layoutState.transitionState is TransitionState.Idle &&
-                                                viewModel.isNotTransitioning
-                                        }
+                        val volumeSettings = rememberQsVolumeSettings()
+                        val brightnessSettings = rememberQsBrightnessSettings()
+                        val VolumeSlider: @Composable () -> Unit = {
+                            if (volumeSettings.volumeMode != VOLUME_SLIDER_MODE_NEVER) {
+                                Element(Elements.VolumeSlider, modifier = modifier) {
+                                    QsVolumeSliderRow(
+                                        viewModel = viewModel.volumeSliderViewModel,
+                                        ringerMode = viewModel.ringerMode,
+                                        onRingerModeClicked = viewModel::onRingerModeClicked,
+                                        showRingerMode = volumeSettings.showRingerMode,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
-                                ) {
-                                    AlwaysDarkMode {
-                                        BrightnessSliderContainer(
-                                            viewModel =
-                                                containerViewModel.brightnessSliderViewModel,
-                                            containerColors =
-                                                ContainerColors(
-                                                    Color.Transparent,
-                                                    ContainerColors.defaultContainerColor,
-                                                ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
                                 }
                             }
+                        }
+                        val BrightnessSlider: @Composable () -> Unit = {
+                            Element(Elements.BrightnessSlider, modifier = modifier) {
+                                BrightnessSlider(
+                                    viewModel = viewModel,
+                                    layoutState = layoutState,
+                                    showAutoBrightness = brightnessSettings.showAutoBrightness,
+                                )
+                            }
+                        }
                         // When always compose is false, this will always be true, and
                         // we'll be listening whenever this is composed. When always
                         // compose is true, we look a the second condition and we'll
@@ -920,10 +953,12 @@ constructor(
                             QuickSettingsLayout(
                                 brightness =
                                     if (viewModel.isBrightnessSliderVisible) {
-                                        { BrightnessSlider() }
+                                        BrightnessSlider
                                     } else {
                                         {}
                                     },
+                                volume = VolumeSlider,
+                                volumeAtTop = volumeSettings.sliderAtTop,
                                 tiles = TileGrid,
                                 media = Media,
                                 mediaInRow = viewModel.qsMediaInRow,
@@ -941,6 +976,47 @@ constructor(
                 }
             }
             Spacer(Modifier.height { bottomContentPadding }.fillMaxWidth())
+        }
+    }
+
+    @Composable
+    private fun BrightnessSlider(
+        viewModel: QSFragmentComposeViewModel,
+        layoutState: SceneTransitionLayoutState,
+        showAutoBrightness: Boolean,
+    ) {
+        Box(
+            Modifier.systemGestureExclusionInShade(
+                enabled = {
+                    /*
+                     * While we are transitioning into QS (either from QQS
+                     * or from gone), the global position of the brightness
+                     * slider will change in every frame. This causes
+                     * the modifier to send a new gesture exclusion
+                     * rectangle on every frame. Instead, only apply the
+                     * modifier when this is settled.
+                     */
+                    layoutState.transitionState is TransitionState.Idle &&
+                        viewModel.isNotTransitioning
+                }
+            )
+        ) {
+            AlwaysDarkMode {
+                QsBrightnessSliderRow(
+                    showAutoBrightness = showAutoBrightness,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { sliderModifier ->
+                    BrightnessSliderContainer(
+                        viewModel = viewModel.containerViewModel.brightnessSliderViewModel,
+                        containerColors =
+                            ContainerColors(
+                                Color.Transparent,
+                                ContainerColors.defaultContainerColor,
+                            ),
+                        modifier = sliderModifier,
+                    )
+                }
+            }
         }
     }
 
@@ -1378,10 +1454,14 @@ private fun ContentScope.MediaObject(
     expansion: () -> Float,
 ) {
     if (MediaControlsInComposeFlag.isEnabled) {
+        val compactMediaPlayer = rememberQsCompactMediaPlayerMode()
         Element(
             key = Media.Elements.MediaCarousel,
             modifier =
-                modifier.thenIf(mediaPresentationStyle == MediaPresentationStyle.Compressed) {
+                modifier.thenIf(
+                    mediaPresentationStyle == MediaPresentationStyle.Compressed &&
+                        !compactMediaPlayer
+                ) {
                     Modifier.height {
                         lerp(Media.COMPRESSED_HEIGHT, Media.DEFAULT_HEIGHT, expansion()).roundToPx()
                     }
@@ -1420,22 +1500,57 @@ private fun ContentScope.MediaObject(
 @Composable
 @VisibleForTesting
 fun QuickQuickSettingsLayout(
+    brightness: @Composable () -> Unit = {},
+    volume: @Composable () -> Unit = {},
+    volumeAtTop: Boolean = false,
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     mediaInRow: Boolean,
 ) {
-    if (mediaInRow) {
-        Row(
-            horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.weight(1f)) { tiles() }
-            Box(modifier = Modifier.weight(1f)) { media() }
-        }
-    } else {
-        Column(verticalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))) {
-            tiles()
+    val brightnessSettings = rememberQsBrightnessSettings()
+    val sliderAtTop = brightnessSettings.sliderAtTop
+    val showSlider = brightnessSettings.showSlider
+    val mediaPosition = rememberQsMediaPlayerPosition()
+
+    Column(verticalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))) {
+        if (!mediaInRow && mediaPosition == MEDIA_PLAYER_POSITION_TOP) {
             media()
+        }
+        if (showSlider == BRIGHTNESS_SLIDER_MODE_ALWAYS && sliderAtTop) {
+            brightness()
+        }
+        if (volumeAtTop) {
+            volume()
+        }
+
+        if (mediaInRow) {
+            Row(
+                horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) { tiles() }
+                Box(modifier = Modifier.weight(1f)) { media() }
+            }
+            if (showSlider == BRIGHTNESS_SLIDER_MODE_ALWAYS && !sliderAtTop) {
+                brightness()
+            }
+            if (!volumeAtTop) {
+                volume()
+            }
+        } else {
+            tiles()
+            if (mediaPosition == MEDIA_PLAYER_POSITION_ABOVE_SLIDERS) {
+                media()
+            }
+            if (showSlider == BRIGHTNESS_SLIDER_MODE_ALWAYS && !sliderAtTop) {
+                brightness()
+            }
+            if (!volumeAtTop) {
+                volume()
+            }
+            if (mediaPosition == MEDIA_PLAYER_POSITION_BOTTOM) {
+                media()
+            }
         }
     }
 }
@@ -1445,16 +1560,32 @@ fun QuickQuickSettingsLayout(
 @VisibleForTesting
 fun QuickSettingsLayout(
     brightness: @Composable () -> Unit,
+    volume: @Composable () -> Unit = {},
+    volumeAtTop: Boolean = false,
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     mediaInRow: Boolean,
 ) {
-    if (mediaInRow) {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    val brightnessSettings = rememberQsBrightnessSettings()
+    val sliderAtTop = brightnessSettings.sliderAtTop
+    val showSlider = brightnessSettings.showSlider
+    val mediaPosition = rememberQsMediaPlayerPosition()
+
+    Column(
+        verticalArrangement = spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (!mediaInRow && mediaPosition == MEDIA_PLAYER_POSITION_TOP) {
+            media()
+        }
+        if (showSlider != BRIGHTNESS_SLIDER_MODE_NEVER && sliderAtTop) {
             brightness()
+        }
+        if (volumeAtTop) {
+            volume()
+        }
+
+        if (mediaInRow) {
             Row(
                 horizontalArrangement = spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1462,15 +1593,26 @@ fun QuickSettingsLayout(
                 Box(modifier = Modifier.weight(1f)) { tiles() }
                 Box(modifier = Modifier.weight(1f)) { media() }
             }
-        }
-    } else {
-        Column(
-            verticalArrangement = spacedBy(QuickSettingsShade.Dimensions.VerticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            brightness()
+            if (showSlider != BRIGHTNESS_SLIDER_MODE_NEVER && !sliderAtTop) {
+                brightness()
+            }
+            if (!volumeAtTop) {
+                volume()
+            }
+        } else {
             tiles()
-            media()
+            if (mediaPosition == MEDIA_PLAYER_POSITION_ABOVE_SLIDERS) {
+                media()
+            }
+            if (showSlider != BRIGHTNESS_SLIDER_MODE_NEVER && !sliderAtTop) {
+                brightness()
+            }
+            if (!volumeAtTop) {
+                volume()
+            }
+            if (mediaPosition == MEDIA_PLAYER_POSITION_BOTTOM) {
+                media()
+            }
         }
     }
 }

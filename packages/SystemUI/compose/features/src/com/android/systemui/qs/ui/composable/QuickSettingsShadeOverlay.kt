@@ -42,7 +42,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -78,8 +77,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.android.compose.PlatformSliderDefaults
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
@@ -92,6 +89,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
@@ -116,7 +114,6 @@ import com.android.systemui.qs.panels.ui.compose.TileGrid
 import com.android.systemui.qs.panels.ui.compose.toolbar.Toolbar
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.ToolbarViewModel
-import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsContainerViewModel
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayActionsViewModel
@@ -136,12 +133,12 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.AudioStreamSliderViewModel
-import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSlider
 import com.android.systemui.volume.panel.component.volume.ui.composable.VolumeSliderDimensions
 import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 @SysUISingleton
@@ -425,7 +422,8 @@ private fun ContentScope.QuickSettingsContainer(
                     buildNumberViewModelFactory = contentViewModel.buildNumberViewModelFactory,
                     isTransparencyEnabled = contentViewModel.isTransparencyEnabled,
                     volumeSliderViewModel = contentViewModel.volumeSliderViewModel,
-                    audioDetailsViewModelFactory = contentViewModel.audioDetailsViewModelFactory,
+                    ringerMode = contentViewModel.ringerMode,
+                    onRingerModeClicked = contentViewModel::onRingerModeClicked,
                     modifier = Modifier.sysuiResTag("quick_settings_panel"),
                 )
             }
@@ -442,9 +440,13 @@ private fun ContentScope.QuickSettingsLayout(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     isTransparencyEnabled: Boolean,
     volumeSliderViewModel: AudioStreamSliderViewModel?,
-    audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
+    ringerMode: StateFlow<RingerMode>,
+    onRingerModeClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val volumeSettings = rememberQsVolumeSettings()
+    val brightnessSettings = rememberQsBrightnessSettings()
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
@@ -491,6 +493,13 @@ private fun ContentScope.QuickSettingsLayout(
                 null
             }
 
+        val showBrightnessSlider =
+            qsContainerViewModel.isBrightnessSliderVisible &&
+                brightnessSettings.showSlider != BRIGHTNESS_SLIDER_MODE_NEVER
+        val showVolumeSlider =
+            volumeSliderViewModel != null &&
+                volumeSettings.volumeMode != VOLUME_SLIDER_MODE_NEVER
+
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
             showMedia = qsContainerViewModel.showMedia,
@@ -506,7 +515,7 @@ private fun ContentScope.QuickSettingsLayout(
                 )
             },
             sliders = {
-                if (qsContainerViewModel.isBrightnessSliderVisible) {
+                if (showBrightnessSlider) {
                     Box(
                         Modifier.systemGestureExclusionInShade(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
@@ -516,20 +525,25 @@ private fun ContentScope.QuickSettingsLayout(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            BrightnessSliderContainer(
-                                viewModel = qsContainerViewModel.brightnessSliderViewModel,
-                                containerColors =
-                                    ContainerColors(
-                                        idleColor = Color.Transparent,
-                                        mirrorColor =
-                                            OverlayPanel.Colors.panelBackground(
-                                                isTransparencyEnabled
-                                            ),
-                                    ),
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
-                                dimensions =
-                                    QuickSettingsShade.Dimensions.brightnessSliderDimensions,
-                            )
+                            QsBrightnessSliderRow(
+                                showAutoBrightness = brightnessSettings.showAutoBrightness,
+                                modifier = Modifier.weight(1f),
+                            ) { sliderModifier ->
+                                BrightnessSliderContainer(
+                                    viewModel = qsContainerViewModel.brightnessSliderViewModel,
+                                    containerColors =
+                                        ContainerColors(
+                                            idleColor = Color.Transparent,
+                                            mirrorColor =
+                                                OverlayPanel.Colors.panelBackground(
+                                                    isTransparencyEnabled
+                                                ),
+                                        ),
+                                    modifier = sliderModifier,
+                                    dimensions =
+                                        QuickSettingsShade.Dimensions.brightnessSliderDimensions,
+                                )
+                            }
                             if (contentViewModel.isNightLightButtonVisible) {
                                 Spacer(Modifier.width(8.dp))
                                 NightLightButton(viewModel = contentViewModel)
@@ -538,72 +552,20 @@ private fun ContentScope.QuickSettingsLayout(
                     }
                 }
 
-                if (volumeSliderViewModel != null) {
-                    val volumeSliderState by
-                        volumeSliderViewModel.slider.collectAsStateWithLifecycle()
-
+                if (showVolumeSlider) {
                     VerticalSeparator(QuickSettingsShade.Dimensions.VolumeSliderExtraPadding)
                     Box(
                         Modifier.systemGestureExclusionInShade(
                             enabled = { layoutState.transitionState is TransitionState.Idle }
                         )
                     ) {
-                        Row(
+                        QsVolumeSliderRow(
+                            viewModel = volumeSliderViewModel,
+                            ringerMode = ringerMode,
+                            onRingerModeClicked = onRingerModeClicked,
+                            showRingerMode = volumeSettings.showRingerMode,
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            VolumeSlider(
-                                modifier = Modifier.weight(1f),
-                                showLabel = false,
-                                state = volumeSliderState,
-                                onValueChange = { newValue: Float ->
-                                    volumeSliderViewModel.onValueChanged(
-                                        volumeSliderState,
-                                        newValue,
-                                    )
-                                },
-                                onValueChangeFinished = {
-                                    volumeSliderViewModel.onValueChangeFinished()
-                                },
-                                onIconTapped = {
-                                    volumeSliderViewModel.toggleMuted(volumeSliderState)
-                                },
-                                sliderColors = PlatformSliderDefaults.defaultPlatformSliderColors(),
-                                hapticsViewModelFactory =
-                                    volumeSliderViewModel.getSliderHapticsViewModelFactory(),
-                                dimensions = QuickSettingsShade.Dimensions.VolumeSliderDimensions,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            IconButton(
-                                modifier =
-                                    Modifier.size(
-                                        QuickSettingsShade.Dimensions.VolumeSliderDimensions
-                                            .trackHeight
-                                    ),
-                                colors =
-                                    IconButtonDefaults.iconButtonColors(
-                                        containerColor =
-                                            LocalAndroidColorScheme.current.surfaceEffect1,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                    ),
-                                onClick = {
-                                    qsContainerViewModel.detailsViewModel
-                                        .onVolumeSettingsButtonClicked(
-                                            audioDetailsViewModelFactory.create()
-                                        )
-                                },
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_tuner),
-                                    contentDescription = stringResource(R.string.volume_settings),
-                                    modifier =
-                                        Modifier.size(
-                                            QuickSettingsShade.Dimensions.VolumeSliderDimensions
-                                                .iconSize
-                                        ),
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             },

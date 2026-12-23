@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
@@ -103,6 +104,8 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
+import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -113,6 +116,7 @@ import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
+import com.android.systemui.media.remedia.ui.compose.rememberQsCompactMediaPlayerMode
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.AnimatedEmptyNotificationShade
@@ -134,9 +138,19 @@ import com.android.systemui.qs.panels.ui.compose.QuickQuickSettings
 import com.android.systemui.qs.panels.ui.viewmodel.QsShadeComponentsViewModel
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
+import com.android.systemui.qs.ui.composable.BRIGHTNESS_SLIDER_MODE_ALWAYS
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_ABOVE_SLIDERS
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_BOTTOM
+import com.android.systemui.qs.ui.composable.MEDIA_PLAYER_POSITION_TOP
+import com.android.systemui.qs.ui.composable.QsBrightnessSliderRow
+import com.android.systemui.qs.ui.composable.QsVolumeSliderRow
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
+import com.android.systemui.qs.ui.composable.VOLUME_SLIDER_MODE_ALWAYS
+import com.android.systemui.qs.ui.composable.rememberQsBrightnessSettings
+import com.android.systemui.qs.ui.composable.rememberQsMediaPlayerPosition
+import com.android.systemui.qs.ui.composable.rememberQsVolumeSettings
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
@@ -196,8 +210,11 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val volumeSliderCoroutineScope = rememberCoroutineScope()
         val viewModel =
-            rememberViewModel("ShadeScene-viewModel") { contentViewModelFactory.create() }
+            rememberViewModel("ShadeScene-viewModel") {
+                contentViewModelFactory.create(volumeSliderCoroutineScope)
+            }
         val headerViewModel =
             rememberViewModel("ShadeScene-headerViewModel") {
                 viewModel.shadeHeaderViewModelFactory.create()
@@ -444,6 +461,61 @@ private fun ContentScope.SingleShade(
                             isTransitioning && isMediaHunActive
                         }
                     }
+                val brightnessSettings = rememberQsBrightnessSettings()
+                val collapsedBrightness: (@Composable () -> Unit)? =
+                    if (
+                        viewModel.isQsEnabled &&
+                            brightnessSettings.showSlider == BRIGHTNESS_SLIDER_MODE_ALWAYS
+                    ) {
+                        {
+                            val brightnessContainerViewModel =
+                                rememberViewModel(
+                                    traceName = "SingleShade.BrightnessContainerViewModel"
+                                ) {
+                                    viewModel.qsContainerViewModelFactory.create(
+                                        supportsBrightnessMirroring = false
+                                    )
+                                }
+                            if (brightnessContainerViewModel.isBrightnessSliderVisible) {
+                                QsBrightnessSliderRow(
+                                    showAutoBrightness = brightnessSettings.showAutoBrightness,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { sliderModifier ->
+                                    BrightnessSliderContainer(
+                                        brightnessContainerViewModel.brightnessSliderViewModel,
+                                        containerColors =
+                                            ContainerColors(
+                                                Color.Transparent,
+                                                ContainerColors.defaultContainerColor,
+                                            ),
+                                        modifier = sliderModifier,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    }
+                val volumeSettings = rememberQsVolumeSettings()
+                val volumeSliderViewModel = viewModel.volumeSliderViewModel
+                val collapsedVolume: (@Composable () -> Unit)? =
+                    if (
+                        viewModel.isQsEnabled &&
+                            volumeSliderViewModel != null &&
+                            volumeSettings.volumeMode == VOLUME_SLIDER_MODE_ALWAYS
+                    ) {
+                        {
+                            QsVolumeSliderRow(
+                                viewModel = volumeSliderViewModel,
+                                ringerMode = viewModel.ringerMode,
+                                onRingerModeClicked = viewModel::onRingerModeClicked,
+                                showRingerMode = volumeSettings.showRingerMode,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    } else {
+                        null
+                    }
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
@@ -547,10 +619,12 @@ private fun ContentScope.SingleShade(
                                         0f
                                     }
                                 }
+                                val compactMediaPlayer = rememberQsCompactMediaPlayerMode()
                                 val mediaModifier =
                                     Modifier.thenIf(
                                             Flags.mediaComposeCompressedDefaultTransition() &&
-                                                mediaInRow
+                                                mediaInRow &&
+                                                !compactMediaPlayer
                                         ) {
                                             Modifier.height {
                                                 lerp(
@@ -668,6 +742,10 @@ private fun ContentScope.SingleShade(
                     },
                     ordering = shadeComponentsViewModel?.qsShadeComponents,
                     mediaInRow = mediaInRow,
+                    brightness = collapsedBrightness,
+                    brightnessAtTop = brightnessSettings.sliderAtTop,
+                    volume = collapsedVolume,
+                    volumeAtTop = volumeSettings.sliderAtTop,
                 )
             },
             scrollableScrim = { onContentHeightChanged, isScrimAtRest ->
@@ -761,26 +839,37 @@ private fun MediaAndQqsLayout(
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
     ordering: QsShadeComponentOrdering?,
+    brightness: (@Composable () -> Unit)?,
+    brightnessAtTop: Boolean,
+    volume: (@Composable () -> Unit)?,
+    volumeAtTop: Boolean,
     mediaInRow: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val modifierAnimated =
         modifier.animateContentSizeNoClip(MaterialTheme.motionScheme.defaultSpatialSpec())
     if (mediaInRow) {
-        Row(
-            modifier = modifierAnimated,
-            horizontalArrangement =
-                if (Flags.mediaComposeCompressedDefaultTransition()) {
-                    spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
-                } else {
-                    spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.weight(1f)) { tiles() }
-            Box(modifier = Modifier.weight(1f)) { media() }
+        Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
+            if (brightness != null && brightnessAtTop) brightness()
+            if (volume != null && volumeAtTop) volume()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    if (Flags.mediaComposeCompressedDefaultTransition()) {
+                        spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
+                    } else {
+                        spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) { tiles() }
+                Box(modifier = Modifier.weight(1f)) { media() }
+            }
+            if (brightness != null && !brightnessAtTop) brightness()
+            if (volume != null && !volumeAtTop) volume()
         }
     } else {
+        val mediaPosition = rememberQsMediaPlayerPosition()
         Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
             // ordering is null if layout mode is off
             if (ordering != null) {
@@ -788,12 +877,22 @@ private fun MediaAndQqsLayout(
                     when (it) {
                         QsShadeComponent.MEDIA -> media()
                         QsShadeComponent.TILES_GRID -> tiles()
-                        else -> {} // No brightness displayed
+                        QsShadeComponent.BRIGHTNESS -> {
+                            if (brightness != null) brightness()
+                        }
                     }
                 }
+                if (volume != null && volumeAtTop) volume()
+                if (volume != null && !volumeAtTop) volume()
             } else {
+                if (mediaPosition == MEDIA_PLAYER_POSITION_TOP) media()
+                if (brightness != null && brightnessAtTop) brightness()
+                if (volume != null && volumeAtTop) volume()
                 tiles()
-                media()
+                if (mediaPosition == MEDIA_PLAYER_POSITION_ABOVE_SLIDERS) media()
+                if (brightness != null && !brightnessAtTop) brightness()
+                if (volume != null && !volumeAtTop) volume()
+                if (mediaPosition == MEDIA_PLAYER_POSITION_BOTTOM) media()
             }
         }
     }
@@ -958,6 +1057,11 @@ private fun ContentScope.SplitShade(
                                                 // In Split Shade, the notification scrim does not
                                                 // slide down from the top of the screen.
                                                 enableRevealEffect = false,
+                                                volumeSliderViewModel =
+                                                    viewModel.volumeSliderViewModel,
+                                                ringerMode = viewModel.ringerMode,
+                                                onRingerModeClicked =
+                                                    viewModel::onRingerModeClicked,
                                             )
                                         }
                                         FooterActionsWithAnimatedVisibility(

@@ -18,6 +18,9 @@
 
 package com.android.systemui.media.remedia.ui.compose
 
+import android.database.ContentObserver
+import android.os.UserHandle
+import android.provider.Settings
 import android.util.Log
 import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedVisibility
@@ -89,6 +92,7 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -219,6 +223,48 @@ private val LocalCardRippleEffect = staticCompositionLocalOf<(Offset) -> Unit> {
 private val LocalCardCoordinates = staticCompositionLocalOf<() -> LayoutCoordinates?> { { null } }
 
 private val DISABLED_ALPHA = 0.38f
+private const val COMPACT_MEDIA_PLAYER_MODE = "qs_compact_media_player_mode"
+
+@Composable
+fun rememberQsCompactMediaPlayerMode(): Boolean {
+    val context = LocalContext.current
+    val cr = remember(context) { context.contentResolver } ?: return false
+
+    fun readCurrent(): Boolean =
+        runCatching {
+                Settings.System.getIntForUser(
+                    cr,
+                    COMPACT_MEDIA_PLAYER_MODE,
+                    0,
+                    UserHandle.USER_CURRENT,
+                ) != 0
+            }
+            .getOrDefault(false)
+
+    var compactMode by remember(context) { mutableStateOf(readCurrent()) }
+
+    DisposableEffect(context) {
+        val observer =
+            object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) {
+                    context.mainExecutor.execute { compactMode = readCurrent() }
+                }
+            }
+
+        runCatching {
+            cr.registerContentObserver(
+                Settings.System.getUriFor(COMPACT_MEDIA_PLAYER_MODE),
+                false,
+                observer,
+                UserHandle.USER_ALL,
+            )
+        }
+
+        onDispose { runCatching { cr.unregisterContentObserver(observer) } }
+    }
+
+    return compactMode
+}
 
 /**
  * Renders media carousel inside a [ContentScope], enabling STL shared element transitions if the
@@ -302,17 +348,30 @@ fun Media(
             .collect { canShow -> viewModel.updateCanShowMediaSettings(canShow) }
     }
 
+    val isCompactMode = rememberQsCompactMediaPlayerMode()
+    val forceCompressed =
+        isCompactMode &&
+            (location == Media.Location.QS ||
+                location == Media.Location.SHADE ||
+                location == Media.Location.LOCKSCREEN) &&
+            (presentationStyle == MediaPresentationStyle.Default ||
+                presentationStyle == MediaPresentationStyle.Compressed)
+    val effectivePresentationStyle =
+        if (forceCompressed) MediaPresentationStyle.Compressed else presentationStyle
+    val effectiveExpansion: () -> Float = if (forceCompressed) ({ 0f }) else expansion
+
     CardCarousel(
         viewModel = viewModel,
-        presentationStyle = presentationStyle,
+        presentationStyle = effectivePresentationStyle,
         behavior = behavior,
         onDismissed = onDismissed,
         modifier = modifier,
         mediaSquishiness = mediaSquishiness,
-        expansion = expansion,
+        expansion = effectiveExpansion,
         carouselExpansion = carouselExpansion,
         contentScope = contentScope,
         cornerShape = cornerShape,
+        allowCompressedExpansion = !forceCompressed,
     )
 }
 
@@ -336,6 +395,7 @@ private fun CardCarousel(
     carouselExpansion: () -> Float,
     contentScope: ContentScope?,
     cornerShape: RoundedCornerShape,
+    allowCompressedExpansion: Boolean = true,
 ) {
     AnimatedVisibility(
         visible = viewModel.isCarouselVisible,
@@ -353,6 +413,7 @@ private fun CardCarousel(
             carouselExpansion = carouselExpansion,
             contentScope = contentScope,
             cornerShape = cornerShape,
+            allowCompressedExpansion = allowCompressedExpansion,
         )
     }
 }
@@ -369,6 +430,7 @@ private fun CardCarouselContent(
     carouselExpansion: () -> Float,
     contentScope: ContentScope?,
     cornerShape: RoundedCornerShape,
+    allowCompressedExpansion: Boolean = true,
 ) {
     val carouselState =
         rememberCarouselState(initialItem = viewModel.currentIndex) {
@@ -504,6 +566,7 @@ private fun CardCarouselContent(
                                             .sysuiResTag(MediaRes.MEDIA_CONTROLS),
                                     cornerShape = cornerShape,
                                     scope = scope,
+                                    allowCompressedExpansion = allowCompressedExpansion,
                                 )
                             }
                         }
@@ -566,10 +629,11 @@ private fun Card(
     expansion: () -> Float,
     cornerShape: RoundedCornerShape,
     scope: CoroutineScope,
+    allowCompressedExpansion: Boolean = true,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
     val initialScene = remember {
-        if (Flags.mediaComposeCompressedDefaultTransition()) {
+        if (Flags.mediaComposeCompressedDefaultTransition() && allowCompressedExpansion) {
             if (cardStyle == MediaPresentationStyle.Compressed && expansion() > 0.5f) {
                 Media.Scenes.Default
             } else {
@@ -588,8 +652,21 @@ private fun Card(
     val colorScheme = rememberAnimatedColorScheme(viewModel.colorScheme)
 
     // Each time the presentation style changes, animate to the corresponding scene.
-    LaunchedEffect(cardStyle) {
-        stlState.setTargetScene(targetScene = cardStyle.toScene(), animationScope = this)
+    LaunchedEffect(cardStyle, carouselStyle, allowCompressedExpansion) {
+        if (
+            allowCompressedExpansion &&
+                cardStyle != MediaPresentationStyle.Thumbnail &&
+                carouselStyle == MediaPresentationStyle.Compressed
+        ) {
+            synchronizeMediaState(
+                stlState,
+                expansion,
+                Media.Scenes.Compressed,
+                Media.Scenes.Default,
+            )
+        } else {
+            stlState.setTargetScene(targetScene = cardStyle.toScene(), animationScope = this)
+        }
     }
 
     val activeRipples = remember { mutableStateListOf<RippleEffect>() }
@@ -735,22 +812,6 @@ private fun Card(
                             Spacer(modifier = thumbnailModifier.fillMaxWidth())
                         }
                     }
-                }
-            }
-        }
-
-        LaunchedEffect(cardStyle) {
-            launch {
-                if (
-                    cardStyle != MediaPresentationStyle.Thumbnail &&
-                        carouselStyle == MediaPresentationStyle.Compressed
-                ) {
-                    synchronizeMediaState(
-                        stlState,
-                        expansion,
-                        Media.Scenes.Compressed,
-                        Media.Scenes.Default,
-                    )
                 }
             }
         }

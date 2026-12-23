@@ -21,6 +21,7 @@ import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryBypassInteractor
+import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.log.table.logcatTableLogBuffer
@@ -40,6 +41,8 @@ import com.android.systemui.shade.domain.interactor.shadeStatusBarComponentsInte
 import com.android.systemui.shade.largeScreenHeaderHelper
 import com.android.systemui.shade.transition.largeScreenShadeInterpolator
 import com.android.systemui.statusbar.sysuiStatusBarStateController
+import com.android.systemui.volume.domain.interactor.audioVolumeInteractor
+import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 import kotlinx.coroutines.CoroutineScope
 
 val Kosmos.qsFragmentComposeViewModelFactory by
@@ -73,6 +76,9 @@ val Kosmos.qsFragmentComposeViewModelFactory by
                     mediaCarouselInteractor,
                     mediaViewModelFactory,
                     shadeStatusBarComponentsInteractor,
+                    audioStreamSliderViewModelFactory,
+                    audioVolumeInteractor,
+                    vibratorHelper,
                 )
             }
         }

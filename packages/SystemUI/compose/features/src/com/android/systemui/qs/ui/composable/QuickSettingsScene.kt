@@ -142,8 +142,11 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val volumeSliderCoroutineScope = rememberCoroutineScope()
         val viewModel =
-            rememberViewModel("QuickSettingsScene-viewModel") { contentViewModelFactory.create() }
+            rememberViewModel("QuickSettingsScene-viewModel") {
+                contentViewModelFactory.create(volumeSliderCoroutineScope)
+            }
         val notificationsPlaceholderViewModel =
             rememberViewModel("QuickSettingsScene-notifPlaceholderViewModel") {
                 notificationsPlaceholderViewModelFactory.create(Scenes.QuickSettings)
@@ -489,6 +492,9 @@ private fun ContentScope.QuickSettingsContent(
                         isTransitioningFromQuickSettingsToShade =
                             isTransitioningFromQuickSettingsToShade,
                         modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                        volumeSliderViewModel = viewModel.volumeSliderViewModel,
+                        ringerMode = viewModel.ringerMode,
+                        onRingerModeClicked = viewModel::onRingerModeClicked,
                     )
                 }
             }

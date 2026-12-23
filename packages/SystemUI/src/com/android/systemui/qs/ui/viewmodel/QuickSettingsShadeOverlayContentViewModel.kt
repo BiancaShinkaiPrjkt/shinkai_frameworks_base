@@ -22,7 +22,9 @@ import android.media.AudioManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.settingslib.volume.domain.interactor.AudioVolumeInteractor
 import com.android.settingslib.volume.shared.model.AudioStream
+import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.systemui.accessibility.data.repository.AccessibilityRepository
 import com.android.systemui.accessibility.domain.interactor.NightDisplayButtonInteractor
 import com.android.systemui.dagger.qualifiers.Main
@@ -43,6 +45,7 @@ import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shared.Flags.enableSurfaceShadow
+import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
@@ -59,10 +62,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -80,6 +86,8 @@ constructor(
     val audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     val buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
+    private val audioVolumeInteractor: AudioVolumeInteractor,
+    private val vibratorHelper: VibratorHelper,
     val shadeInteractor: ShadeInteractor,
     val shadeModeInteractor: ShadeModeInteractor,
     val sceneInteractor: SceneInteractor,
@@ -193,10 +201,8 @@ constructor(
         }
     }
 
-    private val showVolumeSlider = expandedAudioTileDetailsFeatureInteractor.isEnabled()
-
     val volumeSliderViewModel =
-        if (showVolumeSlider && volumeSliderCoroutineScope != null) {
+        if (volumeSliderCoroutineScope != null) {
             audioStreamSliderViewModelFactory.create(
                 AudioStreamSliderViewModel.FactoryAudioStreamWrapper(
                     SliderType.Stream(AudioStream(AudioManager.STREAM_MUSIC)).stream
@@ -206,6 +212,26 @@ constructor(
         } else {
             null
         }
+
+    val ringerMode: StateFlow<RingerMode> = audioVolumeInteractor.ringerMode
+
+    private val hasVibrator: Boolean
+        get() = vibratorHelper.hasVibrator()
+
+    fun onRingerModeClicked() {
+        val nextMode =
+            when (ringerMode.value.value) {
+                AudioManager.RINGER_MODE_NORMAL ->
+                    if (hasVibrator) {
+                        AudioManager.RINGER_MODE_VIBRATE
+                    } else {
+                        AudioManager.RINGER_MODE_SILENT
+                    }
+                AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
+                else -> AudioManager.RINGER_MODE_NORMAL
+            }
+        volumeSliderCoroutineScope?.launch { audioVolumeInteractor.setRingerMode(nextMode) }
+    }
 
     /**
      * Monitors changes to the shade touchable state that would make this overlay stale, and
@@ -225,6 +251,23 @@ constructor(
                     )
                 }
             }
+    }
+
+    override suspend fun onActivated() {
+        coroutineScope {
+            launch {
+                shadeInteractor.isShadeTouchable
+                    .distinctUntilChanged()
+                    .filter { !it }
+                    .collect {
+                        withContext(mainDispatcher) {
+                            shadeInteractor.collapseQuickSettingsShade(
+                                loggingReason = "device became non-interactive"
+                            )
+                        }
+                    }
+            }
+        }
         awaitCancellation()
     }
 
