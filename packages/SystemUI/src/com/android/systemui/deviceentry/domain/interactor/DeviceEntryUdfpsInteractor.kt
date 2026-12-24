@@ -41,6 +41,10 @@ constructor(
     /** Whether the device supports an under display fingerprint sensor. */
     val isUdfpsSupported: StateFlow<Boolean> = fingerprintPropertyInteractor.isUdfps
 
+    /** Whether any fingerprint sensor (including side-mounted) is enrolled and enabled. */
+    val isFingerprintEnrolledAndEnabled: StateFlow<Boolean> =
+        biometricSettingsRepository.isFingerprintEnrolledAndEnabled
+
     /** Whether the under-display fingerprint sensor is enrolled and enabled for device entry. */
     val isUdfpsEnrolledAndEnabled: Flow<Boolean> =
         combine(isUdfpsSupported, biometricSettingsRepository.isFingerprintEnrolledAndEnabled) {

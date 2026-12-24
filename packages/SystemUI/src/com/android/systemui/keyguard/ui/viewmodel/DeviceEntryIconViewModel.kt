@@ -37,6 +37,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.customization.data.SensorLocation
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,7 @@ constructor(
     accessibilityInteractor: AccessibilityInteractor,
     @Application private val scope: CoroutineScope,
     private val sceneInteractor: Lazy<SceneInteractor>,
+    secureSettingsRepository: SecureSettingsRepository,
 ) {
     val isUdfpsSupported: StateFlow<Boolean> = deviceEntryUdfpsInteractor.isUdfpsSupported
     val udfpsLocation: StateFlow<SensorLocation?> =
@@ -195,7 +197,32 @@ constructor(
         }
     }
 
-    val useBackgroundProtection: StateFlow<Boolean> = isUdfpsSupported
+    private val showCosmeticFingerprintIcon: StateFlow<Boolean> =
+        combine(
+                isUdfpsSupported,
+                deviceEntryUdfpsInteractor.isFingerprintEnrolledAndEnabled,
+                secureSettingsRepository.boolSetting(
+                    LOCKSCREEN_FINGERPRINT_ICON,
+                    defaultValue = true,
+                ),
+            ) { udfpsSupported, fpEnrolled, enabled ->
+                !udfpsSupported && fpEnrolled && enabled
+            }
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.Eagerly,
+                initialValue = false,
+            )
+
+    val useBackgroundProtection: StateFlow<Boolean> =
+        combine(isUdfpsSupported, showCosmeticFingerprintIcon) { udfps, cosmeticFp ->
+                udfps || cosmeticFp
+            }
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.Eagerly,
+                initialValue = isUdfpsSupported.value,
+            )
     val burnInOffsets: Flow<BurnInOffsets> =
         deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled
             .flatMapLatest { udfpsEnrolled ->
@@ -255,9 +282,11 @@ constructor(
             }
 
     val iconType: Flow<DeviceEntryIconView.IconType> =
-        combine(deviceEntryUdfpsInteractor.isListeningForUdfps, isUnlocked) {
-            isListeningForUdfps,
-            isUnlocked ->
+        combine(
+            deviceEntryUdfpsInteractor.isListeningForUdfps,
+            isUnlocked,
+            showCosmeticFingerprintIcon,
+        ) { isListeningForUdfps, isUnlocked, cosmeticFp ->
             if (isListeningForUdfps) {
                 if (isUnlocked) {
                     // Don't show any UI until isUnlocked=false. This covers the case
@@ -269,6 +298,8 @@ constructor(
                 }
             } else if (isUnlocked) {
                 DeviceEntryIconView.IconType.UNLOCK
+            } else if (cosmeticFp) {
+                DeviceEntryIconView.IconType.FINGERPRINT
             } else {
                 DeviceEntryIconView.IconType.LOCK
             }
@@ -342,6 +373,7 @@ constructor(
     }
 
     companion object {
+        private const val LOCKSCREEN_FINGERPRINT_ICON = "lockscreen_fingerprint_icon"
         const val UNLOCKED_DELAY_MS = 50L
     }
 }
