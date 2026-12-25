@@ -1922,7 +1922,21 @@ public final class BatteryService extends SystemService {
                     break;
             }
 
-            return mHealthServiceWrapper.getProperty(id, prop);
+            int result = mHealthServiceWrapper.getProperty(id, prop);
+            if (id == BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH
+                    && (result != 0 || prop.getLong() <= 0)) {
+                synchronized (mLock) {
+                    if (mHealthInfo.batteryFullChargeUah > 0
+                            && mHealthInfo.batteryFullChargeDesignCapacityUah > 0) {
+                        long soh = Math.round(
+                                (mHealthInfo.batteryFullChargeUah * 100.0)
+                                        / mHealthInfo.batteryFullChargeDesignCapacityUah);
+                        prop.setLong(Math.max(1L, Math.min(100L, soh)));
+                        return 0;
+                    }
+                }
+            }
+            return result;
         }
         @Override
         public void scheduleUpdate() throws RemoteException {
