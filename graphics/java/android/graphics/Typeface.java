@@ -1691,6 +1691,26 @@ public class Typeface {
 
         sFontName = fontFamily;
 
+        synchronized (SYSTEM_FONT_MAP_LOCK) {
+            if (sOriginalDefault == null) {
+                sOriginalDefault = resolveConcrete(DEFAULT);
+                sOriginalDefaultBold = resolveConcrete(DEFAULT_BOLD);
+            }
+        }
+
+        if (FontController.isDefaultFont(fontFamily) && !FontController.hasCustomFont()) {
+            retargetStaticDefaults(null, null);
+            if (sOriginalDefault != null && sOriginalDefaultBold != null) {
+                Typeface origItalic = create(sOriginalDefault, ITALIC);
+                Typeface origBoldItalic = create(sOriginalDefault, BOLD_ITALIC);
+                changeDefaultFontForTest(
+                        Arrays.asList(
+                                sOriginalDefault, sOriginalDefaultBold, origItalic, origBoldItalic),
+                        Arrays.asList(sOriginalDefault, Typeface.SERIF, Typeface.MONOSPACE));
+            }
+            return;
+        }
+
         // Use FontController's fallback resolver to handle family-list
         // entries (e.g. google-sans-flex) that may not register in
         // sSystemFontMap by their list name, falling back through known
