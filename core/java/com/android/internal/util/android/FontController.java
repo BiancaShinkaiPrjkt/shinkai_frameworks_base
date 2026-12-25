@@ -192,6 +192,10 @@ public class FontController {
 
         String currentFont = getCurrentFont();
 
+        if (isDefaultFont(currentFont) && !hasCustomFont()) {
+            return null;
+        }
+
         if (isFontOrVariant(fontToOverride, currentFont)) {
             if (sDebug) logger(fontToOverride + " matches current font root '" + currentFont + "', skipping override!");
             return null;
@@ -300,7 +304,11 @@ public class FontController {
     }
 
     public static boolean isDefaultFont(String fontFamily) {
-        return fontFamily != null && fontFamily.contains(DEFAULT_FONT_ROOT);
+        if (fontFamily == null) return true;
+        return fontFamily.contains(DEFAULT_FONT_ROOT)
+                || fontFamily.equals("google-sans")
+                || fontFamily.equals("google-sans-text")
+                || fontFamily.equals("sans-serif");
     }
 
     private Typeface resolveDefaultTypeface() {
@@ -330,6 +338,13 @@ public class FontController {
         mInitialized = true;
         String pkgName = getCurrentPackageName();
         if (pkgName == null || EXCLUDED_APPS.contains(pkgName)) return;
+        if (isDefaultFont(sFontFamily) && !hasCustomFont()) {
+            if (!isDefaultFont(Typeface.getFontName())) {
+                logger("handleOnConfiguration: Restoring default system font");
+                Typeface.changeFont();
+            }
+            return;
+        }
         logger("handleOnConfiguration: Changing default font to: " + Typeface.getFontName());
         Typeface.changeFont();
     }
