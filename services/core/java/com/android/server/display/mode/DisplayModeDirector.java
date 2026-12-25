@@ -32,6 +32,9 @@ import android.annotation.IntegerRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.app.ActivityTaskManager;
+import android.app.TaskStackListener;
+import android.util.ArrayMap;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
@@ -144,6 +147,7 @@ public class DisplayModeDirector {
     private final SettingsObserver mSettingsObserver;
     private final DisplayObserver mDisplayObserver;
     private final UdfpsObserver mUdfpsObserver;
+    private final PerAppRefreshRateObserver mPerAppRefreshRateObserver;
     private final ProximitySensorObserver mSensorObserver;
     private final HbmObserver mHbmObserver;
     private final SkinThermalStatusObserver mSkinThermalStatusObserver;
@@ -235,6 +239,7 @@ public class DisplayModeDirector {
         mHbmObserver = new HbmObserver(injector, mVotesStorage, BackgroundThread.getHandler(),
                 mDeviceConfigDisplaySettings);
         mSystemRequestObserver = mInjector.getSystemRequestObserver(mVotesStorage);
+        mPerAppRefreshRateObserver = new PerAppRefreshRateObserver(context, handler, mVotesStorage);
         mAlwaysRespectAppRequest = false;
         mSupportsFrameRateOverride = injector.supportsFrameRateOverride();
     }
@@ -273,6 +278,7 @@ public class DisplayModeDirector {
         // UDFPS observer registers a listener with SystemUI which might not be ready until the
         // system is fully booted.
         mUdfpsObserver.observe();
+        mPerAppRefreshRateObserver.observe();
     }
 
     /**
@@ -3461,4 +3467,96 @@ public class DisplayModeDirector {
                     ServiceManager.getService(Context.THERMAL_SERVICE));
         }
     }
+
+    private static final class PerAppRefreshRateObserver extends ContentObserver {
+        private static final String KEY_PER_APP_REFRESH_RATE = "per_app_refresh_rate";
+        private final Context mContext;
+        private final VotesStorage mVotesStorage;
+        private final ArrayMap<String, Float> mAppRates = new ArrayMap<>();
+        private String mCurrentPkg = null;
+
+        PerAppRefreshRateObserver(Context context, Handler handler, VotesStorage votesStorage) {
+            super(handler);
+            mContext = context;
+            mVotesStorage = votesStorage;
+        }
+
+        void observe() {
+            mContext.getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(KEY_PER_APP_REFRESH_RATE),
+                    false, this, UserHandle.USER_ALL);
+            reloadMap();
+            try {
+                ActivityTaskManager.getService().registerTaskStackListener(
+                        new TaskStackListener() {
+                            @Override
+                            public void onTaskStackChanged() {
+                                updateTopApp();
+                            }
+                        });
+            } catch (Exception e) {
+                Slog.w(TAG, "Failed to register PerAppRefreshRate TaskStackListener", e);
+            }
+            updateTopApp();
+        }
+
+        @Override
+        public void onChange(boolean selfChange) {
+            reloadMap();
+            applyVoteForCurrentPkg();
+        }
+
+        private synchronized void reloadMap() {
+            mAppRates.clear();
+            String raw = Settings.System.getStringForUser(
+                    mContext.getContentResolver(),
+                    KEY_PER_APP_REFRESH_RATE,
+                    UserHandle.USER_CURRENT);
+            if (raw == null || raw.isEmpty()) return;
+            for (String entry : raw.split(",")) {
+                int eq = entry.indexOf('=');
+                if (eq <= 0 || eq >= entry.length() - 1) continue;
+                String pkg = entry.substring(0, eq).trim();
+                try {
+                    float hz = Float.parseFloat(entry.substring(eq + 1).trim());
+                    if (!pkg.isEmpty() && hz > 0f) {
+                        mAppRates.put(pkg, hz);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+
+        private void updateTopApp() {
+            try {
+                ActivityTaskManager.RootTaskInfo info =
+                        ActivityTaskManager.getService().getFocusedRootTaskInfo();
+                String pkg = (info != null && info.topActivity != null)
+                        ? info.topActivity.getPackageName() : null;
+                synchronized (this) {
+                    if (Objects.equals(pkg, mCurrentPkg)) return;
+                    mCurrentPkg = pkg;
+                }
+                applyVoteForCurrentPkg();
+            } catch (Exception ignored) {
+            }
+        }
+
+        private void applyVoteForCurrentPkg() {
+            Float hz;
+            synchronized (this) {
+                hz = mCurrentPkg != null ? mAppRates.get(mCurrentPkg) : null;
+            }
+            final Vote vote;
+            if (hz != null && hz > 0f) {
+                vote = new CombinedVote(List.of(
+                        Vote.forPhysicalRefreshRates(hz, hz),
+                        Vote.forRenderFrameRates(hz, hz)));
+            } else {
+                vote = null;
+            }
+            mVotesStorage.updateGlobalVote(Vote.PRIORITY_USER_PREFERRED, vote);
+        }
+    }
+
 }

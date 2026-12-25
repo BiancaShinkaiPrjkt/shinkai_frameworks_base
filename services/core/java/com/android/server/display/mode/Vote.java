@@ -154,9 +154,12 @@ interface Vote {
     // set to a high priority.
     int PRIORITY_PROXIMITY = 23;
 
+    // User preferred refresh rate for specific apps
+    int PRIORITY_USER_PREFERRED = 24;
+
     // The Under-Display Fingerprint Sensor (UDFPS) needs the refresh rate to be locked in order
     // to function, so this needs to be the highest priority of all votes.
-    int PRIORITY_UDFPS = 24;
+    int PRIORITY_UDFPS = 25;
 
     @IntDef(prefix = { "PRIORITY_" }, value = {
             PRIORITY_DEFAULT_RENDER_FRAME_RATE,
@@ -183,6 +186,7 @@ interface Vote {
             PRIORITY_FLICKER_REFRESH_RATE_SWITCH,
             PRIORITY_SKIN_TEMPERATURE,
             PRIORITY_PROXIMITY,
+            PRIORITY_USER_PREFERRED,
             PRIORITY_UDFPS
     })
     @Retention(RetentionPolicy.SOURCE)
@@ -328,6 +332,8 @@ interface Vote {
                 return "PRIORITY_LOW_POWER_MODE_RENDER_RATE";
             case PRIORITY_SKIN_TEMPERATURE:
                 return "PRIORITY_SKIN_TEMPERATURE";
+            case PRIORITY_USER_PREFERRED:
+                return "PRIORITY_USER_PREFERRED";
             case PRIORITY_UDFPS:
                 return "PRIORITY_UDFPS";
             case PRIORITY_USER_SETTING_MIN_RENDER_FRAME_RATE:
