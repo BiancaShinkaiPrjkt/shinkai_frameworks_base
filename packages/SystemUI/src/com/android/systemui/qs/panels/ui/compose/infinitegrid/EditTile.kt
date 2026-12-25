@@ -189,7 +189,9 @@ import com.android.systemui.qs.panels.ui.compose.EditTileListState.Companion.INV
 import com.android.systemui.qs.panels.ui.compose.dragAndDropRemoveZone
 import com.android.systemui.qs.panels.ui.compose.dragAndDropTileList
 import com.android.systemui.qs.panels.ui.compose.dragAndDropTileSource
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.ActiveTileCornerRadius
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.InactiveTileCornerRadius
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.rememberTileShapeMode
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileArrangementPadding
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileHeight
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.ToggleTargetSize
@@ -1255,6 +1257,7 @@ private fun LazyGridItemScope.TileGridCell(
     InteractiveTileContainer(
         tileState = tileState,
         resizingState = resizingState,
+        iconOnly = cell.isIcon,
         modifier =
             modifier
                 .height(TileHeight)
@@ -1404,6 +1407,7 @@ private fun LazyGridItemScope.TileGridCell(
                 .tileBackground(
                     cornerRadius = InactiveTileCornerRadius,
                     alpha = { containerAlpha },
+                    iconOnly = cell.isIcon,
                     color = { colors.background },
                 )
                 .thenIf(isSelectable) { selectableModifier }
@@ -1516,7 +1520,10 @@ private fun AvailableTileGridCell(
             Box(
                 Modifier.then(draggableModifier)
                     .fillMaxSize()
-                    .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
+                    .tileBackground(
+                        cornerRadius = InactiveTileCornerRadius,
+                        iconOnly = true,
+                    ) { colors.background }
                     .indication(
                         interactionSource = interactionSource,
                         indication =
@@ -1721,13 +1728,36 @@ private fun MeasureScope.iconHorizontalCenter(
     return (containerSize - toggleTargetSize.roundToPx()) / 2f - padding.toPx()
 }
 
+@Composable
 private fun Modifier.tileBackground(
     cornerRadius: Dp,
     alpha: () -> Float = { 1f },
+    iconOnly: Boolean = false,
     color: () -> Color,
 ): Modifier {
+    val shapeMode = rememberTileShapeMode()
+    if (shapeMode == 4 && iconOnly) {
+        return drawBehind {
+            val radius = minOf(size.width, size.height) / 2f
+            drawCircle(
+                color = color(),
+                radius = radius,
+                center = Offset(size.width / 2f, size.height / 2f),
+                alpha = alpha(),
+            )
+        }
+    }
+    val resolvedRadius =
+        when (shapeMode) {
+            1, 4 -> InactiveTileCornerRadius
+            2 -> ActiveTileCornerRadius
+            3 -> 0.dp
+            else -> cornerRadius
+        }
     // Clip tile contents from overflowing past the tile
-    return clip(RoundedCornerShape(cornerRadius)).drawBehind { drawRect(color(), alpha = alpha()) }
+    return clip(RoundedCornerShape(resolvedRadius)).drawBehind {
+        drawRect(color(), alpha = alpha())
+    }
 }
 
 private fun Modifier.keyboardShortcuts(
