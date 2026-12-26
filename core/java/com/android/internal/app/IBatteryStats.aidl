@@ -301,4 +301,8 @@ interface IBatteryStats {
     /** Exposed as a test API. */
     @EnforcePermission("DEVICE_POWER")
     void suspendBatteryInput();
+
+    /** @hide */
+    @EnforcePermission("BATTERY_STATS")
+    void resetAllStats();
 }

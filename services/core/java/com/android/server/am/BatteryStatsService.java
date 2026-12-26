@@ -3952,4 +3952,21 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
         mBatteryManagerInternal.suspendBatteryInput();
     }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.BATTERY_STATS)
+    public void resetAllStats() {
+        super.resetAllStats_enforcePermission();
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            awaitCompletion();
+            synchronized (mStats) {
+                mStats.resetAllStatsAndHistoryLocked(
+                        BatteryStatsImpl.RESET_REASON_ADB_COMMAND);
+                mPowerStatsStore.reset();
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
 }
