@@ -1109,12 +1109,11 @@ interface IActivityManager {
 
     String getSpoofPifConfig();
     String getSpoofGamePropsConfig();
-    String getSpoofTrickyStoreTarget();
-    String getSpoofTrickyStoreKeyBox();
-    String getSpoofTrickyStorePatch();
+    IBinder getSpoofAttestationProcessor();
     Bundle getDuckRkpState();
     void setDuckRkpEnabled(boolean enabled);
     void provisionDuckRkp();
+    String getSpoofTrickyStoreKeyBox();
     void setSpoofTrickyStoreKeyBox(String keybox);
 
     boolean isSandboxAppLocked(String packageName, int userId);
