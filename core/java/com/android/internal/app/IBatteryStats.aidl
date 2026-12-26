@@ -255,7 +255,6 @@ interface IBatteryStats {
     @EnforcePermission(anyOf = {"UPDATE_DEVICE_STATS", "BATTERY_STATS"})
     WifiBatteryStats getWifiBatteryStats();
 
-    /** @hide */
     @EnforcePermission("BATTERY_STATS")
     GpsBatteryStats getGpsBatteryStats();
 
@@ -301,4 +300,8 @@ interface IBatteryStats {
     /** Exposed as a test API. */
     @EnforcePermission("DEVICE_POWER")
     void suspendBatteryInput();
+
+    /** @hide */
+    @EnforcePermission("BATTERY_STATS")
+    void resetAllStats();
 }
