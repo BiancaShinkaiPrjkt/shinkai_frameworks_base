@@ -15,22 +15,40 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.keyguard.ui.viewmodel.KeyguardIndicationAreaViewModel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.shade.ShadeDisplayAware
+import com.google.android.systemui.ambientmusic.AmbientIndicationContainer
+import com.google.android.systemui.ambientmusic.AmbientIndicationRepository
 import javax.inject.Inject
 
+/**
+ * Provides the Now Playing / Ambient Indication pill on the Scene Container (Flexiglass) lock
+ * screen, mirroring the legacy [AmbientIndicationSection] blueprint section.
+ */
 @SysUISingleton
 class AmbientIndicationAreaProvider
 @Inject
-constructor(@param:ShadeDisplayAware private val context: Context) : LockscreenElementProvider {
+constructor(
+    @param:ShadeDisplayAware private val context: Context,
+    private val repository: AmbientIndicationRepository,
+    private val keyguardIndicationAreaViewModel: KeyguardIndicationAreaViewModel,
+) : LockscreenElementProvider {
 
     override val elements: List<LockscreenElement> by lazy {
         listOf(AmbientIndicationAreaElement())
@@ -42,7 +60,33 @@ constructor(@param:ShadeDisplayAware private val context: Context) : LockscreenE
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            // This is the AOSP implementation, this is intentionally empty.
+            val providerContext = this@AmbientIndicationAreaProvider.context
+            val state by repository.state.collectAsStateWithLifecycle()
+            val indicationAreaVisible by
+                keyguardIndicationAreaViewModel.visible.collectAsStateWithLifecycle(
+                    initialValue = false
+                )
+            val density = providerContext.resources.displayMetrics.density
+            val offsetX by repository.offsetXDp.collectAsStateWithLifecycle()
+            val offsetY by repository.offsetYDp.collectAsStateWithLifecycle()
+            val view = remember(providerContext) { AmbientIndicationContainer(providerContext) }
+            val keyguardVisible = indicationAreaVisible
+
+            DisposableEffect(view) {
+                onDispose {
+                    view.updateState(null, false)
+                }
+            }
+
+            AndroidView(
+                factory = { view },
+                modifier = Modifier.wrapContentHeight(),
+                update = { container ->
+                    container.translationX = offsetX * density
+                    container.translationY = offsetY * density
+                    container.updateState(state, keyguardVisible)
+                },
+            )
         }
 
         override val context = this@AmbientIndicationAreaProvider.context

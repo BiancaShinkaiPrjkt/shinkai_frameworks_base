@@ -18,7 +18,16 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
 import com.android.systemui.keyguard.ui.composable.elements.AmbientIndicationAreaProvider
+import com.android.systemui.keyguard.ui.viewmodel.KeyguardIndicationAreaViewModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.util.mockito.mock
+import com.google.android.systemui.ambientmusic.AmbientIndicationRepository
 
 val Kosmos.ambientIndicationAreaProvider by
-    Kosmos.Fixture { AmbientIndicationAreaProvider(context = testableContext) }
+    Kosmos.Fixture {
+        AmbientIndicationAreaProvider(
+            context = testableContext,
+            repository = AmbientIndicationRepository(),
+            keyguardIndicationAreaViewModel = mock<KeyguardIndicationAreaViewModel>(),
+        )
+    }

@@ -261,6 +261,21 @@ constructor(
                                 UserHandle.USER_CURRENT,
                             )
                         }
+                        if (intent.getBooleanExtra(EXTRA_SETTING_CLEAR_HISTORY, false)) {
+                            lastSavedLocalTrackKey = null
+                            Settings.Secure.putStringForUser(
+                                resolver,
+                                Settings.Secure.NOW_PLAYING_HISTORY,
+                                "",
+                                UserHandle.USER_CURRENT,
+                            )
+                        } else if (intent.hasExtra(EXTRA_SETTING_REMOVE_HISTORY_TIMESTAMPS)) {
+                            val removed =
+                                intent.getLongArrayExtra(EXTRA_SETTING_REMOVE_HISTORY_TIMESTAMPS)
+                            if (removed != null && removed.isNotEmpty()) {
+                                removeHistoryByTimestamps(removed)
+                            }
+                        }
                     }
                 }
             }
@@ -1121,6 +1136,44 @@ constructor(
         context.sendBroadcastAsUser(intent, UserHandle.ALL)
     }
 
+    private fun removeHistoryByTimestamps(timestamps: LongArray) {
+        val removeSet = timestamps.toHashSet()
+        scope.launch(Dispatchers.IO) {
+            try {
+                val resolver = context.contentResolver
+                val existing =
+                    Settings.Secure.getStringForUser(
+                        resolver,
+                        Settings.Secure.NOW_PLAYING_HISTORY,
+                        UserHandle.USER_CURRENT,
+                    )
+                if (existing.isNullOrBlank()) return@launch
+                val oldArray =
+                    try {
+                        JSONArray(existing)
+                    } catch (_: Exception) {
+                        return@launch
+                    }
+                val newArray = JSONArray()
+                for (i in 0 until oldArray.length()) {
+                    val item = oldArray.optJSONObject(i) ?: continue
+                    val ts = item.optLong("timestamp", -1L)
+                    if (ts !in removeSet) {
+                        newArray.put(item)
+                    }
+                }
+                Settings.Secure.putStringForUser(
+                    resolver,
+                    Settings.Secure.NOW_PLAYING_HISTORY,
+                    if (newArray.length() == 0) "" else newArray.toString(),
+                    UserHandle.USER_CURRENT,
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to prune Now Playing history", e)
+            }
+        }
+    }
+
     private fun saveToHistory(song: RecognizedSong, displayTitle: String, timestamp: Long) {
         scope.launch(Dispatchers.IO) {
             try {
@@ -1145,11 +1198,7 @@ constructor(
                 var wasFavorite = false
                 for (i in 0 until oldArray.length()) {
                     val item = oldArray.optJSONObject(i) ?: continue
-                    if (
-                        (item.optString("title") == displayTitle ||
-                            item.optString("title") == song.title) &&
-                            item.optString("artist") == song.artist
-                    ) {
+                    if (isSameTrack(item, displayTitle, song.title, song.artist)) {
                         wasFavorite = item.optBoolean("favorite", false)
                         break
                     }
@@ -1171,12 +1220,9 @@ constructor(
                 for (i in 0 until oldArray.length()) {
                     if (newArray.length() >= MAX_HISTORY_ITEMS) break
                     val item = oldArray.optJSONObject(i) ?: continue
-                    if (
-                        i == 0 &&
-                            (item.optString("title") == displayTitle ||
-                                item.optString("title") == song.title) &&
-                            item.optString("artist") == song.artist
-                    ) {
+                    // Drop every duplicate of this track, not only index 0, so a re-recognized
+                    // song never leaves stale copies behind.
+                    if (isSameTrack(item, displayTitle, song.title, song.artist)) {
                         continue
                     }
                     newArray.put(item)
@@ -1192,6 +1238,29 @@ constructor(
                 Log.w(TAG, "Failed to save Now Playing history", e)
             }
         }
+    }
+
+    /**
+     * A history entry matches the recognized track when its display or raw title matches and its
+     * artist matches. SystemUI stores "Title" / rawTitle and the app stores the album-formatted
+     * title, so both forms must be compared.
+     */
+    private fun isSameTrack(
+        item: JSONObject,
+        displayTitle: String,
+        rawTitle: String,
+        artist: String,
+    ): Boolean {
+        val itemTitle = item.optString("title", "")
+        val itemRawTitle = item.optString("rawTitle", "")
+        val titleMatches =
+            itemTitle == displayTitle ||
+                itemTitle == rawTitle ||
+                itemRawTitle == rawTitle ||
+                itemRawTitle == displayTitle
+        if (!titleMatches) return false
+        val itemArtist = item.optString("artist", "")
+        return itemArtist == artist || (itemArtist.isEmpty() && artist.isEmpty())
     }
 
     private fun isInCall(): Boolean =
@@ -1218,6 +1287,8 @@ constructor(
         const val EXTRA_SETTING_MUSIC_APP = "music_app"
         const val EXTRA_SETTING_OFFSET_X = "offset_x"
         const val EXTRA_SETTING_OFFSET_Y = "offset_y"
+        const val EXTRA_SETTING_CLEAR_HISTORY = "clear_history"
+        const val EXTRA_SETTING_REMOVE_HISTORY_TIMESTAMPS = "remove_history_timestamps"
 
         private const val MIN_OFFSET_X_DP = -120
         private const val MAX_OFFSET_X_DP = 120
