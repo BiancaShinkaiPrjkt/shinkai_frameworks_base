@@ -327,11 +327,12 @@ class HighBrightnessModeController {
                     && mState.isInAllowedAmbientRange();
         }
 
-        return mState.isTimeAvailable()
-                && !mState.isHdrLayerPresent()
-                && mState.isAutoBrightnessEnabled()
-                && !mState.isBlockedByLowPowerMode()
-                && mState.isInAllowedAmbientRange();
+        return !mState.isHdrLayerPresent()
+                && ((mState.isAutoBrightnessEnabled() && mState.isTimeAvailable()
+                        && mState.isInAllowedAmbientRange())
+                    || (!mState.isAutoBrightnessEnabled()
+                        && mState.getHbmData().timeWindowMillis == 0))
+                && !mState.isBlockedByLowPowerMode();
     }
 
     /**
