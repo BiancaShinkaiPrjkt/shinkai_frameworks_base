@@ -3184,6 +3184,9 @@ public class AudioService extends IAudioService.Stub
     }
 
     private void updateCoPlayAvrcpVolume(@NonNull Set<AudioDeviceAttributes> musicDevices) {
+        if (mDeviceBroker == null || mStreamStates == null || mStreamStates.size() == 0) {
+            return;
+        }
         boolean hasA2dp = false;
         boolean hasWired = false;
         for (AudioDeviceAttributes device : musicDevices) {
@@ -3221,8 +3224,10 @@ public class AudioService extends IAudioService.Stub
         mBtWiredCoPlayEnabled = enabled;
         final int status = AudioSystem.setBtWiredCoPlayEnabled(enabled);
         Log.i(TAG, "Bluetooth and wired co-play " + enabled + " status " + status);
-        postObserveDevicesForAllStreams();
-        updateCoPlayAvrcpVolume(getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
+        if (mStreamStates != null && mStreamStates.size() > 0) {
+            postObserveDevicesForAllStreams();
+            updateCoPlayAvrcpVolume(getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
+        }
     }
 
     private void updateMasterBalance(ContentResolver cr) {
@@ -12470,7 +12475,8 @@ public class AudioService extends IAudioService.Stub
                     AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, 0, vss, 0);
         }
         mBtWiredCoPlayAvrcpUnity = false;
-        if (support && mBtWiredCoPlayEnabled) {
+        if (support && mBtWiredCoPlayEnabled
+                && mStreamStates != null && mStreamStates.size() > 0) {
             updateCoPlayAvrcpVolume(getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
         }
     }
