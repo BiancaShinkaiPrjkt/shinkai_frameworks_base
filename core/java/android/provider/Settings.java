@@ -7067,15 +7067,15 @@ public final class Settings {
 
         /**
          * GameSpace: List of added games by user
-         * @hide
          */
+        @Hide
         @Readable
         public static final String GAMESPACE_GAME_LIST = "gamespace_game_list";
 
         /**
          * GameSpace: Whether fullscreen intent will be suppressed while in game session
-         * @hide
          */
+        @Hide
         @Readable
         public static final String GAMESPACE_SUPPRESS_FULLSCREEN_INTENT = "gamespace_suppress_fullscreen_intent";
 
@@ -13768,8 +13768,8 @@ public final class Settings {
          * Use this as intermediate to pass device_config property
          * from our GameSpace to com.android.server.app.GameManagerService
          * so we can set the device_config property from there.
-         * @hide
          */
+        @Hide
         public static final String GAME_OVERLAY = "game_overlay";
 
         /** Zero disables the indicator. Legacy direction modes 1–3 all enable it. */
