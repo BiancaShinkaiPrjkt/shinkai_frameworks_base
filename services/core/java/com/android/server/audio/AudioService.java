@@ -862,6 +862,8 @@ public class AudioService extends IAudioService.Stub
 
     // If absolute volume is supported in AVRCP device
     private volatile boolean mAvrcpAbsVolSupported = false;
+    private volatile boolean mBtWiredCoPlayEnabled = false;
+    private volatile boolean mBtWiredCoPlayAvrcpUnity = false;
 
     /**
      * Total number of audio mode transitions that have occurred.
@@ -3280,12 +3282,71 @@ public class AudioService extends IAudioService.Stub
         AudioSystem.setMasterMono(masterMono);
     }
 
+    private static boolean isBtWiredCoPlayWiredDevice(int deviceType) {
+        return deviceType == AudioSystem.DEVICE_OUT_USB_HEADSET
+                || deviceType == AudioSystem.DEVICE_OUT_USB_DEVICE
+                || deviceType == AudioSystem.DEVICE_OUT_WIRED_HEADSET
+                || deviceType == AudioSystem.DEVICE_OUT_WIRED_HEADPHONE
+                || deviceType == AudioSystem.DEVICE_OUT_LINE;
+    }
+
+    @Nullable
+    private static AudioDeviceAttributes getBtWiredCoPlayWiredDevice(
+            Set<AudioDeviceAttributes> deviceSet) {
+        boolean hasBt = false;
+        AudioDeviceAttributes wiredDevice = null;
+        for (AudioDeviceAttributes device : deviceSet) {
+            final int type = device.getInternalType();
+            if (AudioSystem.isBluetoothA2dpOutDevice(type)
+                    || AudioSystem.isBluetoothLeOutDevice(type)) {
+                hasBt = true;
+            } else if (isBtWiredCoPlayWiredDevice(type) && wiredDevice == null) {
+                wiredDevice = device;
+            }
+        }
+        return (hasBt && wiredDevice != null) ? wiredDevice : null;
+    }
+
+    private void updateCoPlayAvrcpVolume(@NonNull Set<AudioDeviceAttributes> musicDevices) {
+        boolean hasA2dp = false;
+        boolean hasWired = false;
+        for (AudioDeviceAttributes device : musicDevices) {
+            final int type = device.getInternalType();
+            if (AudioSystem.isBluetoothA2dpOutDevice(type)) {
+                hasA2dp = true;
+            } else if (isBtWiredCoPlayWiredDevice(type)) {
+                hasWired = true;
+            }
+        }
+        final boolean needUnity = mBtWiredCoPlayEnabled && mAvrcpAbsVolSupported
+                && hasA2dp && hasWired;
+        if (needUnity) {
+            if (!mBtWiredCoPlayAvrcpUnity) {
+                mBtWiredCoPlayAvrcpUnity = true;
+                // Hold Bluetooth AVRCP at unity (0 dB) so DuplicatingThread software attenuation
+                // controls both wired/USB and Bluetooth equally without double attenuation.
+                mDeviceBroker.postSetAvrcpAbsoluteVolumeIndex(
+                        MAX_STREAM_VOLUME[AudioSystem.STREAM_MUSIC]);
+            }
+        } else if (mBtWiredCoPlayAvrcpUnity) {
+            mBtWiredCoPlayAvrcpUnity = false;
+            if (mAvrcpAbsVolSupported) {
+                final int btIndex = (getVssForStreamOrDefault(AudioSystem.STREAM_MUSIC)
+                        .getIndex(AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP) + 5) / 10;
+                mDeviceBroker.postSetAvrcpAbsoluteVolumeIndex(btIndex);
+            }
+        }
+    }
+
     private void updateBtWiredCoPlay(ContentResolver cr) {
         final boolean enabled = mSettings.getSystemIntForUser(
                 cr, System.BT_WIRED_COPLAY_ENABLED, 0,
                 UserHandle.USER_CURRENT) == 1;
+        mBtWiredCoPlayEnabled = enabled;
         final int status = AudioSystem.setBtWiredCoPlayEnabled(enabled);
         Log.i(TAG, "Bluetooth and wired co-play " + enabled + " status " + status);
+        postObserveDevicesForAllStreams();
+        updateCoPlayAvrcpVolume(getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
     }
 
     private void updateMasterBalance(ContentResolver cr) {
@@ -9675,6 +9736,13 @@ public class AudioService extends IAudioService.Stub
                     == AudioSystem.DEVICE_OUT_SPDIF).findFirst()).isPresent()) {
                 return ada.get();
             } else {
+                // Simultaneous Bluetooth + wired/USB co-play: match native
+                // apm_extract_one_audio_device() so volume adjustments control the shared
+                // software attenuation on the wired/USB output instead of AVRCP on Bluetooth.
+                AudioDeviceAttributes coPlayWired = getBtWiredCoPlayWiredDevice(deviceSet);
+                if (coPlayWired != null) {
+                    return coPlayWired;
+                }
                 // At this point, deviceSet should contain exactly one removable device;
                 // regardless, return the first removable device in numeric order.
                 // If there is no removable device, this falls through to log an error.
@@ -11415,6 +11483,9 @@ public class AudioService extends IAudioService.Stub
             final int prevDevices = AudioSystem.getDeviceMaskFromSet(mObservedDeviceSet);
 
             mObservedDeviceSet = deviceSet;
+            if (mStreamType == AudioSystem.STREAM_MUSIC) {
+                updateCoPlayAvrcpVolume(deviceSet);
+            }
             if (checkOthers) {
                 // one stream's devices have changed, check the others
                 postObserveDevicesForAllStreams(mStreamType);
@@ -12853,6 +12924,10 @@ public class AudioService extends IAudioService.Stub
         if (updateDeviceVolume) {
             sendMsg(mAudioHandler, MSG_SET_DEVICE_VOLUME, SENDMSG_QUEUE,
                     AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, 0, vss, 0);
+        }
+        mBtWiredCoPlayAvrcpUnity = false;
+        if (support && mBtWiredCoPlayEnabled) {
+            updateCoPlayAvrcpVolume(getDeviceSetForStreamDirect(AudioSystem.STREAM_MUSIC));
         }
     }
 
