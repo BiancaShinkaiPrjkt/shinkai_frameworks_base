@@ -120,16 +120,25 @@ class HighBrightnessModeController {
 
     void setAutoBrightnessEnabled(int state) {
         final boolean isEnabled = state == AutomaticBrightnessController.AUTO_BRIGHTNESS_ENABLED;
-        mState.setAutoBrightnessOffByState(
-                state == AutomaticBrightnessController.AUTO_BRIGHTNESS_OFF_DUE_TO_DISPLAY_STATE);
-        if (!deviceSupportsHbm() || isEnabled == mState.isAutoBrightnessEnabled()) {
+        final boolean isOffByState =
+                state == AutomaticBrightnessController.AUTO_BRIGHTNESS_OFF_DUE_TO_DISPLAY_STATE;
+        if (!deviceSupportsHbm()
+                || (isEnabled == mState.isAutoBrightnessEnabled()
+                        && isOffByState == mState.isAutoBrightnessOffByState())) {
             return;
         }
         if (DEBUG) {
             Slog.d(TAG, "setAutoBrightnessEnabled( " + isEnabled + " )");
         }
         mState.setAutoBrightnessEnabled(isEnabled);
-        mState.setInAllowedAmbientRange(false); // reset when auto-brightness switches
+        mState.setAutoBrightnessOffByState(isOffByState);
+        if (isEnabled) {
+            // Preserve a lux reading already delivered in the same update pass.
+            mState.setInAllowedAmbientRange(mAmbientLux >= mState.getHbmData().minimumLux);
+        } else {
+            mState.setInAllowedAmbientRange(false);
+            mAmbientLux = 0f;
+        }
         if (!hbmControllerEnabled()) {
             updateHbmMode(); // Triggers mHbmChangeCallback
             return;
@@ -195,7 +204,8 @@ class HighBrightnessModeController {
         final long runningStartTime = mHighBrightnessModeMetadata.getRunningStartTimeMillis();
         final boolean wasHbmDrainingAvailableTime = runningStartTime != -1;
         final boolean shouldHbmDrainAvailableTime =
-                mState.getBrightness() > mState.getHbmData().transitionPoint
+                mState.getHbmData().timeWindowMillis > 0
+                && mState.getBrightness() > mState.getHbmData().transitionPoint
                 && !mState.isHdrLayerPresent();
         if (wasHbmDrainingAvailableTime != shouldHbmDrainAvailableTime) {
             final long currentTime = mClock.uptimeMillis();
@@ -331,6 +341,7 @@ class HighBrightnessModeController {
                 && ((mState.isAutoBrightnessEnabled() && mState.isTimeAvailable()
                         && mState.isInAllowedAmbientRange())
                     || (!mState.isAutoBrightnessEnabled()
+                        && !mState.isAutoBrightnessOffByState()
                         && mState.getHbmData().timeWindowMillis == 0))
                 && !mState.isBlockedByLowPowerMode();
     }
@@ -407,9 +418,15 @@ class HighBrightnessModeController {
      * Recalculates the allowable HBM time.
      */
     private void recalculateTimeAllowance() {
+        final HighBrightnessModeData hbmData = mState.getHbmData();
+        if (hbmData.timeWindowMillis == 0) {
+            mState.setTimeAvailable(true);
+            mHandler.removeCallbacks(mRecalcRunnable);
+            updateHbmMode();
+            return;
+        }
         final long currentTime = mClock.uptimeMillis();
         final long remainingTime = calculateRemainingTime(currentTime);
-        final HighBrightnessModeData hbmData = mState.getHbmData();
         final float brightness = mState.getBrightness();
 
         // We allow HBM if there is more than the minimum required time available

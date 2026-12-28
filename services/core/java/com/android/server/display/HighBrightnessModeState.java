@@ -92,6 +92,10 @@ class HighBrightnessModeState {
         return mIsAutoBrightnessEnabled;
     }
 
+    boolean isAutoBrightnessOffByState() {
+        return mIsAutoBrightnessOffByState;
+    }
+
     boolean isInAllowedAmbientRange() {
         return mIsInAllowedAmbientRange;
     }
