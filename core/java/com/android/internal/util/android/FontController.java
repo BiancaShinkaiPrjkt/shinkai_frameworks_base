@@ -196,15 +196,22 @@ public class FontController {
             return null;
         }
 
-        if (isFontOrVariant(fontToOverride, currentFont)) {
+        final boolean customActive = hasCustomFont();
+
+        if (CUSTOM_FONT_MARKER_FAMILY.equals(fontToOverride)) {
+            return null;
+        }
+
+        if (!customActive && isFontOrVariant(fontToOverride, currentFont)) {
             if (sDebug) logger(fontToOverride + " matches current font root '" + currentFont + "', skipping override!");
             return null;
         }
 
         // Don't remap variable-* families when the default Google Sans Flex
-        // font stack is active; let them pass through so optical sizing and
-        // ROND axis values in fonts_customization.xml render correctly.
-        if (fontToOverride.contains("variable") && isDefaultFont(currentFont)) {
+        // font stack is active and no custom font is installed; let them pass
+        // through so optical sizing and ROND axis values in
+        // fonts_customization.xml render correctly.
+        if (fontToOverride.contains("variable") && isDefaultFont(currentFont) && !customActive) {
             if (sDebug) logger("Default font active, passing through variable family: " + fontToOverride);
             return null;
         }
@@ -250,7 +257,7 @@ public class FontController {
 
         // Keep the requested weight as is; fontWeightAdjustment is applied by the caller.
         final int clampedWeight = Math.max(1, Math.min(1000, weight));
-        if (!italic) {
+        if (!italic && !hasCustomFont()) {
             Typeface named = TypefaceFactory.resolveNamedVariant(currentFont, clampedWeight, false);
             if (named != null) {
                 logger("Bundled font " + psName + " -> named variant, weight=" + clampedWeight);
@@ -312,7 +319,16 @@ public class FontController {
     }
 
     private Typeface resolveDefaultTypeface() {
-        // First try to resolve the currently active custom font directly
+        // Prefer the user-imported custom font whenever installed, since
+        // config_bodyFontFamily stays on the stock family name.
+        if (hasCustomFont()) {
+            Typeface custom = Typeface.getSystemTypeface(CUSTOM_FONT_MARKER_FAMILY);
+            if (custom != null) {
+                if (sDebug) logger("resolveDefaultTypeface: resolved user custom font");
+                return custom;
+            }
+        }
+        // Try to resolve the currently active overlay font directly
         String currentFont = getCurrentFont();
         Typeface installed = Typeface.getSystemTypeface(currentFont);
         if (installed != null) {
@@ -383,12 +399,14 @@ public class FontController {
             // (e.g. aclonica-semi-bold, nunito-medium) before falling back to
             // dynamic weight building on the base typeface. This gives correct
             // results for fonts that have proper weight files defined.
-            String currentFont = FontController.get().getCurrentFont();
-            Typeface named = resolveNamedVariant(currentFont, weight, isItalic);
-            if (named != null) {
-                if (sDebug) logger("TypefaceFactory.create: resolved named variant for '" +
-                       currentFont + "' weight=" + weight);
-                return named;
+            if (!hasCustomFont()) {
+                String currentFont = FontController.get().getCurrentFont();
+                Typeface named = resolveNamedVariant(currentFont, weight, isItalic);
+                if (named != null) {
+                    if (sDebug) logger("TypefaceFactory.create: resolved named variant for '" +
+                           currentFont + "' weight=" + weight);
+                    return named;
+                }
             }
 
             Typeface result = Typeface.create(base, style);

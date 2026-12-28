@@ -1675,7 +1675,10 @@ public class Typeface {
 
     /** @hide */
     public static void changeFont() {
-        String fontFamily = FontController.getCurrentFontFamily();
+        final boolean hasCustom = FontController.hasCustomFont();
+        String fontFamily = hasCustom
+                ? FontController.CUSTOM_FONT_MARKER_FAMILY
+                : FontController.getCurrentFontFamily();
         synchronized (SYSTEM_FONT_MAP_LOCK) {
             if (fontFamily.equals(sAppliedFontName)) {
                 return;
@@ -1746,7 +1749,7 @@ public class Typeface {
                         tf, tfBold, tfItalic, tfItalicBold),
                 Arrays.asList(tf, Typeface.SERIF, Typeface.MONOSPACE));
 
-        if (FontController.isDefaultFont(fontFamily)) {
+        if (FontController.isDefaultFont(fontFamily) && !hasCustom) {
             retargetStaticDefaults(null, null);
         } else {
             retargetStaticDefaults(tf, tfBold);
