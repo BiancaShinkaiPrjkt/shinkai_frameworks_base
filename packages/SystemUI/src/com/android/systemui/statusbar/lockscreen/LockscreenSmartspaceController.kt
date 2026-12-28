@@ -310,8 +310,9 @@ constructor(
 
     private val onColorsChangedListener =
         ColorExtractor.OnColorsChangedListener { _, which ->
-            if (which == WallpaperManager.FLAG_LOCK) {
+            if ((which and WallpaperManager.FLAG_LOCK) != 0) {
                 updateBackgroundColorFromWallpaper()
+                updateTextColorFromWallpaper()
             }
         }
 
@@ -679,8 +680,17 @@ constructor(
 
     private fun updateTextColorFromWallpaper() {
         if (!regionSamplingEnabled || regionSamplers.isEmpty()) {
+            // @ShadeDisplayAware context theme is not updated by CentralSurfacesImpl on light
+            // lockscreen wallpapers, so resolve wallpaperTextColor via ColorExtractor directly.
+            val themeResId =
+                if (sysuiColorExtractor.neutralColors.supportsDarkText()) {
+                    R.style.Theme_SystemUI_LightWallpaper
+                } else {
+                    R.style.Theme_SystemUI
+                }
+            val themedContext = ContextThemeWrapper(context, themeResId)
             val wallpaperTextColor =
-                Utils.getColorAttrDefaultColor(context, R.attr.wallpaperTextColor)
+                Utils.getColorAttrDefaultColor(themedContext, R.attr.wallpaperTextColor)
             smartspaceViews.forEach { it.setPrimaryTextColor(wallpaperTextColor) }
         } else {
             updateTextColorFromRegionSampler()

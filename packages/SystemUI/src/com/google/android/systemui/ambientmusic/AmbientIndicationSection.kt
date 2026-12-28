@@ -16,8 +16,10 @@
 
 package com.google.android.systemui.ambientmusic
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -29,12 +31,17 @@ import com.android.systemui.keyguard.shared.model.KeyguardSection
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardIndicationAreaViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import com.android.internal.colorextraction.ColorExtractor
+import com.android.settingslib.Utils
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -50,6 +57,8 @@ constructor(
     private val keyguardIndicationAreaViewModel: KeyguardIndicationAreaViewModel,
     private val deviceEntryIconViewModel: Lazy<DeviceEntryIconViewModel>,
     private val activityStarter: ActivityStarter,
+    private val sysuiColorExtractor: SysuiColorExtractor,
+    private val statusBarStateController: StatusBarStateController,
 ) : KeyguardSection() {
 
     private var bindHandle: DisposableHandle? = null
@@ -100,6 +109,51 @@ constructor(
                                 burnInTy + offsetYDp * density
                             }
                             .collect { ty -> view.translationY = ty }
+                    }
+                    launch {
+                        fun applyColors(dozeAmount: Float) {
+                            val themeResId =
+                                if (sysuiColorExtractor.neutralColors.supportsDarkText()) {
+                                    R.style.Theme_SystemUI_LightWallpaper
+                                } else {
+                                    R.style.Theme_SystemUI
+                                }
+                            val themedContext = ContextThemeWrapper(context, themeResId)
+                            val primary =
+                                Utils.getColorAttrDefaultColor(
+                                    themedContext,
+                                    R.attr.wallpaperTextColor,
+                                )
+                            val secondary =
+                                Utils.getColorAttrDefaultColor(
+                                    themedContext,
+                                    R.attr.wallpaperTextColorSecondary,
+                                )
+                            view.setWallpaperTextColor(primary, secondary, dozeAmount)
+                        }
+
+                        val colorListener =
+                            ColorExtractor.OnColorsChangedListener { _, which ->
+                                if ((which and WallpaperManager.FLAG_LOCK) != 0) {
+                                    applyColors(statusBarStateController.dozeAmount)
+                                }
+                            }
+                        val statusListener =
+                            object : StatusBarStateController.StateListener {
+                                override fun onDozeAmountChanged(linear: Float, eased: Float) {
+                                    applyColors(eased)
+                                }
+                            }
+
+                        applyColors(statusBarStateController.dozeAmount)
+                        sysuiColorExtractor.addOnColorsChangedListener(colorListener)
+                        statusBarStateController.addCallback(statusListener)
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            sysuiColorExtractor.removeOnColorsChangedListener(colorListener)
+                            statusBarStateController.removeCallback(statusListener)
+                        }
                     }
                 }
             }

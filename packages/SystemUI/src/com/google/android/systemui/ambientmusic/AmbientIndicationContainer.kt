@@ -20,7 +20,9 @@ import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import androidx.core.graphics.ColorUtils
 import android.graphics.Typeface
 import android.os.UserHandle
 import android.text.TextUtils
@@ -60,6 +62,8 @@ constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(contex
 
     private var currentState: AmbientIndicationState? = null
     private var activityStarter: ActivityStarter? = null
+    private var currentPrimaryColor: Int = Color.WHITE
+    private var currentSecondaryColor: Int = Color.argb(230, 255, 255, 255)
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private var downX = 0f
@@ -195,6 +199,28 @@ constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(contex
         activityStarter = starter
     }
 
+    fun setWallpaperTextColor(primaryColor: Int, secondaryColor: Int, dozeAmount: Float) {
+        currentPrimaryColor = ColorUtils.blendARGB(primaryColor, Color.WHITE, dozeAmount)
+        currentSecondaryColor =
+            ColorUtils.blendARGB(secondaryColor, Color.argb(230, 255, 255, 255), dozeAmount)
+        applyTextAndIconColors()
+    }
+
+    private fun applyTextAndIconColors() {
+        titleView.setTextColor(currentPrimaryColor)
+        subtitleView.setTextColor(currentSecondaryColor)
+        val tint = ColorStateList.valueOf(currentPrimaryColor)
+        iconView.imageTintList = tint
+        favoriteView.imageTintList = tint
+        if (ColorUtils.calculateLuminance(currentPrimaryColor) > 0.5) {
+            titleView.setShadowLayer(2f, 0f, 1f, Color.argb(128, 0, 0, 0))
+            subtitleView.setShadowLayer(2f, 0f, 1f, Color.argb(128, 0, 0, 0))
+        } else {
+            titleView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            subtitleView.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        }
+    }
+
     fun updateState(state: AmbientIndicationState?, keyguardVisible: Boolean) {
         currentState = state
         if (state == null || !keyguardVisible) {
@@ -258,6 +284,7 @@ constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(contex
             favoriteView.visibility = View.GONE
         }
 
+        applyTextAndIconColors()
         isClickable = state.openIntent != null
         visibility = View.VISIBLE
     }
