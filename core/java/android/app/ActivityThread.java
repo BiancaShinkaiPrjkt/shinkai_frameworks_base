@@ -7571,6 +7571,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
         final Application currentApp = getApplication();
         if (currentApp != null) {
+            updateVariableFontFamilies(currentApp);
             FontController.OnConfigurationChanged(currentApp.getResources());
         }
 
@@ -7736,7 +7737,10 @@ public final class ActivityThread extends ClientTransactionHandler
     private static void updateVariableFontFamilies(@NonNull Context context) {
         String headlineFamily = null;
         String bodyFamily = null;
-        if (context.getApplicationInfo().isSystemApp()) {
+        if (FontController.hasCustomFont()) {
+            headlineFamily = FontController.CUSTOM_FONT_MARKER_FAMILY;
+            bodyFamily = FontController.CUSTOM_FONT_MARKER_FAMILY;
+        } else if (context.getApplicationInfo().isSystemApp()) {
             final Resources res = context.getResources();
             headlineFamily = res.getString(com.android.internal.R.string.config_headlineFontFamily);
             bodyFamily = res.getString(com.android.internal.R.string.config_bodyFontFamily);
