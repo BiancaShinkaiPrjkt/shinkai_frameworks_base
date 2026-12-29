@@ -24,8 +24,12 @@ import static com.android.systemui.Flags.enableLockscreenBlur;
 import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 
 import android.app.ActivityManager;
+import android.app.ActivityThread;
+import android.app.Application;
 import android.content.res.Resources;
 import android.os.SystemProperties;
+import android.os.UserHandle;
+import android.provider.Settings;
 
 public abstract class BlurUtils {
 
@@ -43,7 +47,24 @@ public abstract class BlurUtils {
     }
 
     public static boolean isVolumeAndPowerBlurEnabled() {
-        return blurOnMoreSurfaces() && sIsBlurExpansionEnabledOnDevice;
+        return blurOnMoreSurfaces() && sIsBlurExpansionEnabledOnDevice
+                && isExpandedBlurSettingEnabled();
+    }
+
+    private static boolean isExpandedBlurSettingEnabled() {
+        final Application app = ActivityThread.currentApplication();
+        if (app == null) {
+            return true;
+        }
+        try {
+            return Settings.System.getIntForUser(
+                    app.getContentResolver(),
+                    Settings.System.BLUR_ON_MORE_SURFACES,
+                    1,
+                    UserHandle.USER_CURRENT) != 0;
+        } catch (Throwable ignored) {
+            return true;
+        }
     }
 
     public static boolean isLockscreenBlurEnabled() {

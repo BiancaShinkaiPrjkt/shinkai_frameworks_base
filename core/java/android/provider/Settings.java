@@ -7257,6 +7257,16 @@ public final class Settings {
         public static final String QS_SINGLE_TONE = "qs_single_tone";
 
         /**
+         * Whether expanded blur is enabled on additional SystemUI surfaces
+         * (volume dialog, power menu, and bottom sheets).
+         * 0 indicates QPR0 style (QS/Shade and Bouncer only),
+         * 1 indicates QPR2 expanded blur on all surfaces (default).
+         */
+        @Hide
+        @Readable
+        public static final String BLUR_ON_MORE_SURFACES = "blur_on_more_surfaces";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
