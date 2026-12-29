@@ -14050,27 +14050,6 @@ public final class Settings {
         public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
 
         /**
-         * Whether to use PixelProps spoof for google apps
-         */
-        @Hide
-        @Readable
-        public static final String PI_PP_SPOOF = "pi_pp_spoof";
-
-        /**
-         * Whether to use spoof for photos
-         */
-        @Hide
-        @Readable
-        public static final String PI_PHOTOS_SPOOF = "pi_photos_spoof";
-
-        /**
-         * Control whether to hide ADB and Developer settings enable status.
-         */
-        @Hide
-        @Readable
-        public static final String HIDE_DEVELOPER_STATUS = "hide_developer_status";
-
-        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
@@ -14934,18 +14913,6 @@ public final class Settings {
         @Readable
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
-
-        @Hide
-        public static final String SPOOF_PIF_CONFIG = "spoof_pif_config";
-
-        @Hide
-        public static final String SPOOF_TRICKYSTORE_TARGET = "spoof_trickystore_target";
-
-        @Hide
-        public static final String SPOOF_TRICKYSTORE_KEYBOX = "spoof_trickystore_keybox";
-
-        @Hide
-        public static final String SPOOF_TRICKYSTORE_PATCH = "spoof_trickystore_patch";
     }
 
     /**
