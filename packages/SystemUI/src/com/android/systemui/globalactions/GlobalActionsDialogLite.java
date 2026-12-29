@@ -28,6 +28,7 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOM
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 import static com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled;
+import static com.android.systemui.shared.system.BlurUtils.scaleBlurRadius;
 import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import android.animation.Animator;
@@ -3300,7 +3301,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
 
         private void setBlurRadius(int blurRadius) {
             if (mShowBlur && mCurrentDialog != null) {
-                mCurrentDialog.getWindow().setBackgroundBlurRadius(blurRadius);
+                mCurrentDialog.getWindow().setBackgroundBlurRadius(scaleBlurRadius(blurRadius));
             }
         }
 

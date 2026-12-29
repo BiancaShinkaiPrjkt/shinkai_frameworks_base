@@ -44,6 +44,7 @@ import com.android.internal.R as internalR
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
+import com.android.systemui.shared.system.BlurUtils as SharedBlurUtils
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.ringer.ui.util.VolumeDialogRingerDrawerTransitionListener
 import com.android.systemui.volume.dialog.ringer.ui.util.updateCloseState
@@ -574,6 +575,17 @@ constructor(
     }
 
     private fun View.updateBackground() {
+        val blurRadius =
+            SharedBlurUtils.scaleBlurRadius(
+                context.resources.getDimensionPixelSize(
+                    R.dimen.volume_dialog_background_surface_blur_radius
+                )
+            )
+        if (viewModel.showBlur && background is LayerDrawable) {
+            ((background as LayerDrawable).getDrawable(0) as? BackgroundBlurDrawable)
+                ?.setBlurRadius(blurRadius)
+            return
+        }
         if (viewModel.showBlur && background is GradientDrawable) {
             val surfaceEffect = (background as GradientDrawable).mutate()
             // Clear everything drawn underneath this drawable instead of the
@@ -590,11 +602,7 @@ constructor(
                             .getDimensionPixelSize(R.dimen.volume_dialog_background_corner_radius)
                             .toFloat()
                     )
-                    setBlurRadius(
-                        context.resources.getDimensionPixelSize(
-                            R.dimen.volume_dialog_background_surface_blur_radius
-                        )
-                    )
+                    setBlurRadius(blurRadius)
                     setXfermode(null)
                     setVisible(false, false)
                 }

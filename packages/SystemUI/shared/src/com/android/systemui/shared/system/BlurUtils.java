@@ -26,15 +26,26 @@ import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 import android.app.ActivityManager;
 import android.app.ActivityThread;
 import android.app.Application;
+import android.content.ContentResolver;
 import android.content.res.Resources;
+import android.database.ContentObserver;
+import android.net.Uri;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
 
 public abstract class BlurUtils {
 
+    public static final int MIN_BLUR_INTENSITY = 0;
+    public static final int DEFAULT_BLUR_INTENSITY = 100;
+    public static final int MAX_BLUR_INTENSITY = 200;
+
     private static final boolean sIsBlurExpansionEnabledOnDevice = Resources.getSystem().getBoolean(
             com.android.internal.R.bool.config_enableBlurExpansion);
+
+    private static volatile boolean sSettingsInitialized = false;
+    private static volatile boolean sExpandedBlurEnabled = true;
+    private static volatile int sBlurIntensityPercent = DEFAULT_BLUR_INTENSITY;
 
     /**
      * If this device can render blurs.
@@ -51,19 +62,98 @@ public abstract class BlurUtils {
                 && isExpandedBlurSettingEnabled();
     }
 
+    public static int getBlurIntensityPercent() {
+        ensureSettingsObserved();
+        return sBlurIntensityPercent;
+    }
+
+    public static float getBlurIntensityScale() {
+        return getBlurIntensityPercent() / 100f;
+    }
+
+    public static int scaleBlurRadius(int baseRadiusPx) {
+        if (baseRadiusPx <= 0) {
+            return 0;
+        }
+        final int intensity = getBlurIntensityPercent();
+        if (intensity <= 0) {
+            return 0;
+        }
+        if (intensity == DEFAULT_BLUR_INTENSITY) {
+            return baseRadiusPx;
+        }
+        return Math.max(0, Math.round(baseRadiusPx * (intensity / 100f)));
+    }
+
     private static boolean isExpandedBlurSettingEnabled() {
+        ensureSettingsObserved();
+        return sExpandedBlurEnabled;
+    }
+
+    private static void ensureSettingsObserved() {
+        if (sSettingsInitialized) {
+            return;
+        }
         final Application app = ActivityThread.currentApplication();
         if (app == null) {
-            return true;
+            return;
+        }
+        synchronized (BlurUtils.class) {
+            if (sSettingsInitialized) {
+                return;
+            }
+            final ContentResolver cr = app.getContentResolver();
+            refreshBlurSettings(cr);
+            final ContentObserver observer = new ContentObserver(null) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    refreshBlurSettings(cr);
+                }
+            };
+            registerObserverSafe(cr,
+                    Settings.System.getUriFor(Settings.System.BLUR_ON_MORE_SURFACES), observer);
+            registerObserverSafe(cr,
+                    Settings.System.getUriFor(Settings.System.BLUR_INTENSITY), observer);
+            sSettingsInitialized = true;
+        }
+    }
+
+    private static void registerObserverSafe(
+            ContentResolver cr, Uri uri, ContentObserver observer) {
+        if (uri == null) {
+            return;
         }
         try {
-            return Settings.System.getIntForUser(
-                    app.getContentResolver(),
+            cr.registerContentObserver(uri, false, observer, UserHandle.USER_ALL);
+        } catch (SecurityException e) {
+            try {
+                cr.registerContentObserver(uri, false, observer);
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void refreshBlurSettings(ContentResolver cr) {
+        try {
+            sExpandedBlurEnabled = Settings.System.getIntForUser(
+                    cr,
                     Settings.System.BLUR_ON_MORE_SURFACES,
                     1,
                     UserHandle.USER_CURRENT) != 0;
         } catch (Throwable ignored) {
-            return true;
+            sExpandedBlurEnabled = true;
+        }
+        try {
+            final int raw = Settings.System.getIntForUser(
+                    cr,
+                    Settings.System.BLUR_INTENSITY,
+                    DEFAULT_BLUR_INTENSITY,
+                    UserHandle.USER_CURRENT);
+            sBlurIntensityPercent = Math.max(MIN_BLUR_INTENSITY,
+                    Math.min(MAX_BLUR_INTENSITY, raw));
+        } catch (Throwable ignored) {
+            sBlurIntensityPercent = DEFAULT_BLUR_INTENSITY;
         }
     }
 

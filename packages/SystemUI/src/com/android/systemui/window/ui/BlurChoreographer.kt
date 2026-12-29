@@ -27,6 +27,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.ui.view.WindowRootView
+import com.android.systemui.shared.system.BlurUtils as SharedBlurUtils
 import com.android.systemui.statusbar.BlurUtils
 import com.android.systemui.util.Assert
 import com.android.systemui.window.logging.BlurLogger
@@ -201,7 +202,7 @@ class DefaultBlurChoreographer(
     override fun applyBlur(transaction: SurfaceControl.Transaction, radius: Int) {
         val surface = rootView.viewRootImpl?.surfaceControl
         if (surface?.isValid == true) {
-            transaction.setBackgroundBlurRadius(surface, radius)
+            transaction.setBackgroundBlurRadius(surface, SharedBlurUtils.scaleBlurRadius(radius))
         }
     }
 

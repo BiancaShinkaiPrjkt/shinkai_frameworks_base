@@ -7267,6 +7267,14 @@ public final class Settings {
         public static final String BLUR_ON_MORE_SURFACES = "blur_on_more_surfaces";
 
         /**
+         * Blur intensity percentage applied to SystemUI blur surfaces.
+         * Range: 0 (no blur) to 200 (2x default blur radius). Default is 100.
+         */
+        @Hide
+        @Readable
+        public static final String BLUR_INTENSITY = "blur_intensity";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *

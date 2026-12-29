@@ -79,6 +79,7 @@ import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.keyboard.shortcut.ui.composable.hasCompactWindowSize
 import com.android.systemui.res.R
 import com.android.systemui.shared.system.BlurUtils.isVolumeAndPowerBlurEnabled
+import com.android.systemui.shared.system.BlurUtils.scaleBlurRadius
 import kotlin.math.roundToInt
 
 /**
@@ -217,7 +218,7 @@ fun SystemUIDialogFactory.createBottomSheet(
                         if (isBlurSupported) {
                             Modifier.drawBehind {
                                 drawable.apply {
-                                    setBlurRadius(bottomsheetBlurRadius.roundToPx())
+                                    setBlurRadius(scaleBlurRadius(bottomsheetBlurRadius.roundToPx()))
                                     setCornerRadius(cornerRadius.toPx())
                                 }
                                 drawIntoCanvas { canvas ->

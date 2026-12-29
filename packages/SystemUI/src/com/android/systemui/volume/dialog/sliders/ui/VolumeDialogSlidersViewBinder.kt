@@ -29,6 +29,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
+import com.android.systemui.shared.system.BlurUtils as SharedBlurUtils
 import com.android.systemui.util.children
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.sliders.dagger.VolumeDialogSliderComponent
@@ -104,7 +105,15 @@ constructor(
     }
 
     private fun View.updateBackground() {
+        val blurRadius =
+            SharedBlurUtils.scaleBlurRadius(
+                context.resources.getDimensionPixelSize(
+                    R.dimen.volume_dialog_background_surface_blur_radius
+                )
+            )
         if (background is LayerDrawable) {
+            ((background as LayerDrawable).getDrawable(0) as? BackgroundBlurDrawable)
+                ?.setBlurRadius(blurRadius)
             return
         }
         val surfaceEffect = background as GradientDrawable
@@ -115,11 +124,7 @@ constructor(
                         R.dimen.volume_dialog_floating_slider_background_corner_radius
                     )
                 )
-                setBlurRadius(
-                    context.resources.getDimensionPixelSize(
-                        R.dimen.volume_dialog_background_surface_blur_radius
-                    )
-                )
+                setBlurRadius(blurRadius)
                 setVisible(false, false)
             }
         background = LayerDrawable(arrayOf<Drawable>(blurDrawable, surfaceEffect))
