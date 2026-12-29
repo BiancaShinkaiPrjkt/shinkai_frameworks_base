@@ -1,5 +1,7 @@
 package android.security.trickystore;
 
+import android.annotation.Hide;
+
 import android.app.ActivityThread;
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -52,9 +54,7 @@ import java.util.Set;
 
 import javax.security.auth.x500.X500Principal;
 
-/**
- * @hide
- */
+@Hide
 public final class CertificateGenerator {
     private static final String TAG = "CertificateGenerator";
     private static final int MAX_ATTESTATION_CHALLENGE_SIZE = 128;
@@ -66,7 +66,7 @@ public final class CertificateGenerator {
 
     private CertificateGenerator() {}
 
-    /** @hide */
+    @Hide
     public static class KeyGenParameters {
         public int keySize;
         public int algorithm;
