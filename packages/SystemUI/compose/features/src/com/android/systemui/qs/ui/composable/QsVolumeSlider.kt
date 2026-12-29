@@ -61,6 +61,7 @@ private const val KEY_BRIGHTNESS_SLIDER_MODE = "qs_show_brightness_slider"
 private const val KEY_BRIGHTNESS_SLIDER_POSITION = "qs_brightness_slider_position"
 private const val KEY_SHOW_AUTO_BRIGHTNESS = "qs_show_auto_brightness"
 private const val KEY_MEDIA_PLAYER_POSITION = "qs_media_player_position"
+private const val KEY_QS_SINGLE_TONE = "qs_single_tone"
 
 internal const val VOLUME_SLIDER_MODE_NEVER = 0
 internal const val VOLUME_SLIDER_MODE_EXPANDED = 1
@@ -387,6 +388,38 @@ internal fun rememberQsMediaPlayerPosition(): Int {
         )
 
         onDispose { cr.unregisterContentObserver(observer) }
+    }
+
+    return state
+}
+
+@Composable
+internal fun rememberQsSingleTone(): Boolean {
+    val context = LocalContext.current
+    val cr = remember { context.contentResolver }
+
+    fun readCurrent() = cr.readIntSetting(KEY_QS_SINGLE_TONE, 0) != 0
+
+    var state by remember { mutableStateOf(readCurrent()) }
+
+    DisposableEffect(Unit) {
+        val observer =
+            object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) {
+                    context.mainExecutor.execute { state = readCurrent() }
+                }
+            }
+
+        runCatching {
+            cr.registerContentObserver(
+                Settings.System.getUriFor(KEY_QS_SINGLE_TONE),
+                false,
+                observer,
+                UserHandle.USER_ALL,
+            )
+        }
+
+        onDispose { runCatching { cr.unregisterContentObserver(observer) } }
     }
 
     return state

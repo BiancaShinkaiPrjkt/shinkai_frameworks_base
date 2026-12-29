@@ -17,6 +17,9 @@
 package com.android.systemui.shade.ui
 
 import android.content.Context
+import android.graphics.Color
+import android.os.UserHandle
+import android.provider.Settings
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelColor
 import com.android.systemui.res.R
@@ -48,6 +51,19 @@ object ShadeColors {
 
     @JvmStatic
     fun notificationScrim(context: Context, blurSupported: Boolean): Int {
+        val singleTone =
+            runCatching {
+                    Settings.System.getIntForUser(
+                        context.contentResolver,
+                        Settings.System.QS_SINGLE_TONE,
+                        0,
+                        UserHandle.USER_CURRENT,
+                    ) != 0
+                }
+                .getOrDefault(false)
+        if (singleTone) {
+            return Color.TRANSPARENT
+        }
         return if (blurSupported) {
             notificationScrimStandard(context)
         } else {

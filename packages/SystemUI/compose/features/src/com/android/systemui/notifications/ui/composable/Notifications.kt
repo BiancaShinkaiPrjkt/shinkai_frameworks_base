@@ -101,6 +101,7 @@ import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.notifications.ui.YSpace
+import com.android.systemui.qs.ui.composable.rememberQsSingleTone
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
@@ -647,6 +648,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
         },
         background = {
             // NotificationPanel background
+            val singleToneQs = rememberQsSingleTone()
             val scrimBackgroundColor = LocalAndroidColorScheme.current.surfaceEffect0
             val scrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
             Box(
@@ -669,7 +671,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         }
                         .onUnplaced { viewModel.onScrimBoundsChanged(null) }
                         // The background color that makes the surface behind Notifications.
-                        .thenIf(shouldDrawScrimBackground) {
+                        .thenIf(shouldDrawScrimBackground && !singleToneQs) {
                             Modifier.animatedBackground(
                                 alpha = {
                                     (expansionFraction / EXPANSION_FOR_MAX_SCRIM_ALPHA)

@@ -7247,6 +7247,16 @@ public final class Settings {
         public static final String QS_DATA_USAGE_CYCLE = "qs_data_usage_cycle";
 
         /**
+         * Whether Quick Settings and the notification shade use a unified single background tone.
+         *
+         * 0 indicates default dual-tone and 1 indicates single-tone. A non existent value should
+         * be treated as 0.
+         */
+        @Hide
+        @Readable
+        public static final String QS_SINGLE_TONE = "qs_single_tone";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *
