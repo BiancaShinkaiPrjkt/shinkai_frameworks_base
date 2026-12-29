@@ -55,6 +55,7 @@ import android.app.contextualsearch.IContextualSearchCallback;
 import android.app.contextualsearch.IContextualSearchManager;
 import android.app.contextualsearch.flags.Flags;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -78,6 +79,7 @@ import android.os.ResultReceiver;
 import android.os.ServiceManager;
 import android.os.ShellCallback;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.util.Log;
@@ -201,11 +203,34 @@ public class ContextualSearchManagerService extends SystemService {
                 mAssistDataCallbacks, mLock, OP_ASSIST_STRUCTURE, OP_ASSIST_SCREENSHOT);
 
         updateSecureSetting();
+        ensureDefaultEntrypointsEnabled(UserHandle.USER_SYSTEM);
     }
 
     @Override
     public void onStart() {
         publishBinderService(CONTEXTUAL_SEARCH_SERVICE, new ContextualSearchManagerStub());
+    }
+
+    @Override
+    public void onUserStarting(@NonNull TargetUser user) {
+        ensureDefaultEntrypointsEnabled(user.getUserIdentifier());
+    }
+
+    private void ensureDefaultEntrypointsEnabled(int userId) {
+        if (!mContext.getPackageManager().hasSystemFeature(FEATURE_CONTEXTUAL_SEARCH)) {
+            return;
+        }
+        final ContentResolver cr = mContext.getContentResolver();
+        if (Settings.Secure.getIntForUser(
+                cr, Settings.Secure.SEARCH_ALL_ENTRYPOINTS_ENABLED, -1, userId) == -1) {
+            final boolean enabledByDefault = mContext.getResources().getBoolean(
+                    R.bool.config_searchAllEntrypointsEnabledDefault);
+            Settings.Secure.putIntForUser(
+                    cr,
+                    Settings.Secure.SEARCH_ALL_ENTRYPOINTS_ENABLED,
+                    enabledByDefault ? 1 : 0,
+                    userId);
+        }
     }
 
     private void updateSecureSetting() {
