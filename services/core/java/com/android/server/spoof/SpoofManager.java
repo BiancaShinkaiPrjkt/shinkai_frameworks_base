@@ -34,7 +34,6 @@ import android.os.UserHandle;
 import android.provider.Settings;
 import android.security.pif.PlayIntegritySpoofService;
 import android.security.trickystore.TrickyStoreService;
-import android.security.trickystore.TrickyStoreTargets;
 import android.util.Log;
 
 import com.android.internal.util.custom.PixelDeviceRepository;
@@ -331,7 +330,7 @@ public class SpoofManager {
 
         Settings.Secure.putStringForUser(
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET,
-                TrickyStoreTargets.DEFAULT_TARGET_LIST, UserHandle.USER_SYSTEM);
+                TrickyStoreService.DEFAULT_TARGET_LIST, UserHandle.USER_SYSTEM);
         Log.i(TAG, "Seeded default TrickyStore targets");
     }
 
@@ -349,7 +348,7 @@ public class SpoofManager {
      */
     private void onPackageAdded(String pkg) {
         if (!mActivated) return;
-        if (mResolver == null || TrickyStoreTargets.XPOSED_PACKAGES.contains(pkg)) return;
+        if (mResolver == null || TrickyStoreService.XPOSED_PACKAGES.contains(pkg)) return;
 
         String current = Settings.Secure.getStringForUser(
                 mResolver, Settings.Secure.SPOOF_TRICKYSTORE_TARGET, UserHandle.USER_SYSTEM);
@@ -905,7 +904,7 @@ public class SpoofManager {
         }
         final Map<String, TrickyStoreService.Mode> targets = mTargets;
         for (String pkg : packages) {
-            if (TrickyStoreTargets.XPOSED_PACKAGES.contains(pkg)) {
+            if (TrickyStoreService.XPOSED_PACKAGES.contains(pkg)) {
                 continue;
             }
             final TrickyStoreService.Mode mode = targets.get(pkg);
