@@ -31,6 +31,10 @@ data class NotificationIconsViewData(
     val limitType: LimitType = LimitType.MaximumAmount,
     /** Whether the overflow dot is enabled or not. */
     val enableOverflowDot: Boolean = true,
+    /** Whether status bar notification icons should render untinted app launcher icons. */
+    val useColoredIcons: Boolean = false,
+    /** Whether notification count badges should be overlaid on status bar notification icons. */
+    val showNotifCount: Boolean = false,
 ) {
     // TODO(b/305739416): This can be removed once we are no longer looking up the StatusBarIconView
     //  instances from outside of the view-binder layer. Ideally, we would just use MaximumAmount,
@@ -98,7 +102,13 @@ data class NotificationIconsViewData(
 }
 
 /** An Icon, and keys for unique identification. */
-data class NotificationIconInfo(val sourceIcon: Icon, val notifKey: String, val groupKey: String)
+data class NotificationIconInfo(
+    val sourceIcon: Icon,
+    val notifKey: String,
+    val groupKey: String,
+    val packageName: String = "",
+    val notifCount: Int = 0,
+)
 
 /**
  * Construct an [NotificationIconInfo] out of an [ActiveNotificationModel], or return `null` if one
@@ -106,7 +116,13 @@ data class NotificationIconInfo(val sourceIcon: Icon, val notifKey: String, val 
  */
 fun ActiveNotificationIconModel.toIconInfo(sourceIcon: Icon?): NotificationIconInfo? {
     return sourceIcon?.let {
-        NotificationIconInfo(sourceIcon = sourceIcon, notifKey = notifKey, groupKey = groupKey)
+        NotificationIconInfo(
+            sourceIcon = sourceIcon,
+            notifKey = notifKey,
+            groupKey = groupKey,
+            packageName = packageName,
+            notifCount = notifCount,
+        )
     }
 }
 

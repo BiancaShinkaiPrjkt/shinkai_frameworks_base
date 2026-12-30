@@ -224,6 +224,7 @@ private class ActiveNotificationsStoreBuilder(
             isScreenShareNotification = sbn.notification.isScreenShareNotification(),
             isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon(),
             notifStyle = notifStyle(sbn.notification),
+            notifCount = sbn.notification.number,
         )
     }
 }
@@ -266,6 +267,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
     isScreenShareNotification: Boolean,
     isAgentTaskHidingStatusBarIcon: Boolean,
     notifStyle: NotifStyle?,
+    notifCount: Int = 0,
 ): ActiveNotificationModel {
     return individuals[key]?.takeIf {
         it.isCurrent(
@@ -298,6 +300,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             isScreenShareNotification = isScreenShareNotification,
             isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon,
             style = notifStyle,
+            notifCount = notifCount,
         )
     }
         ?: ActiveNotificationModel(
@@ -330,6 +333,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             isScreenShareNotification = isScreenShareNotification,
             isAgentTaskHidingStatusBarIcon = isAgentTaskHidingStatusBarIcon,
             style = notifStyle,
+            notifCount = notifCount,
         )
 }
 
@@ -363,6 +367,7 @@ private fun ActiveNotificationModel.isCurrent(
     isScreenShareNotification: Boolean,
     isAgentTaskHidingStatusBarIcon: Boolean,
     style: NotifStyle?,
+    notifCount: Int = 0,
 ): Boolean {
     return when {
         key != this.key -> false
@@ -396,6 +401,7 @@ private fun ActiveNotificationModel.isCurrent(
         isScreenShareNotification != this.isScreenShareNotification -> false
         isAgentTaskHidingStatusBarIcon != this.isAgentTaskHidingStatusBarIcon -> false
         style != this.style -> false
+        notifCount != this.notifCount -> false
         else -> true
     }
 }

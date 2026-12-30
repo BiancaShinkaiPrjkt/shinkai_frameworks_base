@@ -23,6 +23,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.icon.domain.interactor.statusBarNotificationIconsInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.darkIconInteractor
@@ -40,5 +41,6 @@ val Kosmos.notificationIconContainerStatusBarViewModel by Kosmos.Fixture {
         keyguardInteractor = keyguardInteractor,
         resources = mainResources,
         shadeInteractor = shadeInteractor,
+        systemSettingsRepository = systemSettingsRepository,
     )
 }

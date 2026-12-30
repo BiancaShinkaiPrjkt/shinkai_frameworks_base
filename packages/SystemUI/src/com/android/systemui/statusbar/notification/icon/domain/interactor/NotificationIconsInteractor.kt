@@ -187,6 +187,8 @@ private fun ActiveNotificationModel.toIconModel(): ActiveNotificationIconModel? 
             statusBarIcon = statusBarIcon,
             aodIcon = aodIcon,
             isAmbient = isAmbient,
+            packageName = packageName,
+            notifCount = notifCount,
         )
     }
 
@@ -207,6 +209,10 @@ data class ActiveNotificationIconModel(
     val aodIcon: Icon?,
     /** Is the associated pipeline entry in the ambient / minimized section (lowest priority)? */
     val isAmbient: Boolean,
+    /** Package name of the notifying app for colored app icon lookup. */
+    val packageName: String = "",
+    /** Notification count badge value. */
+    val notifCount: Int = 0,
 )
 
 /** Domain logic related to notification icons shown on the always-on display. */

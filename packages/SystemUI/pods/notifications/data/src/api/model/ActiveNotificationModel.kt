@@ -119,6 +119,8 @@ data class ActiveNotificationModel(
     val isAgentTaskHidingStatusBarIcon: Boolean,
     /** The visual style of the notification, containing additional data relevant to that style. */
     val style: NotifStyle?,
+    /** Pending notification count reported by {@link android.app.Notification#number}. */
+    val notifCount: Int = 0,
 ) : ActiveNotificationEntryModel() {
     companion object {
         private const val TAG = "ActiveNotificationEntryModel"

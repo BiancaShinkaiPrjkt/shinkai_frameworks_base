@@ -17,6 +17,7 @@ package com.android.systemui.statusbar.notification.icon.ui.viewmodel
 
 import android.content.res.Resources
 import android.graphics.Rect
+import android.provider.Settings
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
@@ -26,6 +27,7 @@ import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarou
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
@@ -59,6 +61,7 @@ constructor(
     keyguardInteractor: KeyguardInteractor,
     @Main resources: Resources,
     shadeInteractor: ShadeInteractor,
+    systemSettingsRepository: SystemSettingsRepository,
 ) : FlowDumperImpl(dumpManager) {
 
     private val maxIcons = resources.getInteger(R.integer.max_notif_static_icons)
@@ -130,13 +133,30 @@ constructor(
             .onStart { emit(emptySet()) }
             .distinctUntilChanged()
 
+    private val iconDisplayPrefs: Flow<Pair<Boolean, Boolean>> =
+        combine(
+            systemSettingsRepository.boolSetting(
+                name = Settings.System.STATUSBAR_COLORED_ICONS,
+                defaultValue = false,
+            ),
+            systemSettingsRepository.boolSetting(
+                name = Settings.System.STATUSBAR_NOTIF_COUNT,
+                defaultValue = false,
+            ),
+        ) { useColoredIcons, showNotifCount ->
+            useColoredIcons to showNotifCount
+        }
+            .distinctUntilChanged()
+
     /** [NotificationIconsViewData] indicating which icons to display in the view. */
     val icons: Flow<NotificationIconsViewData> =
         if (StatusBarHeadline.isEnabled) {
-                combine(iconsInteractor.statusBarNotifs, isHeadlineShowing, headlineNotifKeys) {
-                    entries,
+                combine(
+                    iconsInteractor.statusBarNotifs,
                     isHeadlineShowing,
-                    headlineKeys ->
+                    headlineNotifKeys,
+                    iconDisplayPrefs,
+                ) { entries, isHeadlineShowing, headlineKeys, (useColoredIcons, showNotifCount) ->
                     NotificationIconsViewData(
                         visibleIcons =
                             entries
@@ -144,13 +164,19 @@ constructor(
                                 .mapNotNull { it.toIconInfo(it.statusBarIcon) },
                         iconLimit = maxIcons,
                         enableOverflowDot = !isHeadlineShowing,
+                        useColoredIcons = useColoredIcons,
+                        showNotifCount = showNotifCount,
                     )
                 }
             } else {
-                iconsInteractor.statusBarNotifs.map { entries ->
+                combine(iconsInteractor.statusBarNotifs, iconDisplayPrefs) {
+                    entries,
+                    (useColoredIcons, showNotifCount) ->
                     NotificationIconsViewData(
                         visibleIcons = entries.mapNotNull { it.toIconInfo(it.statusBarIcon) },
                         iconLimit = maxIcons,
+                        useColoredIcons = useColoredIcons,
+                        showNotifCount = showNotifCount,
                     )
                 }
             }

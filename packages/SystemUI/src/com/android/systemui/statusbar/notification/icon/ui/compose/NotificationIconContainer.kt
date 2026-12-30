@@ -18,11 +18,15 @@ package com.android.systemui.statusbar.notification.icon.ui.compose
 
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,12 +34,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.integerResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.common.ui.compose.FillDirection
@@ -49,6 +60,8 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.ModelDrivenV
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+private const val SYSUI_PKG = "com.android.systemui"
 
 /**
  * A composable container that displays notification icons in the status bar.
@@ -113,6 +126,8 @@ fun NotificationIconContainer(
                         item(key = iconInfo.notifKey) {
                             NotificationIcon(
                                 iconInfo = iconInfo,
+                                useColoredIcons = iconsData.useColoredIcons,
+                                showNotifCount = iconsData.showNotifCount,
                                 modifier = Modifier.sysuiResTag(iconInfo.notifKey),
                             )
                         }
@@ -127,30 +142,93 @@ fun NotificationIconContainer(
  * A composable that displays a single notification icon.
  *
  * @param iconInfo The data object containing information about the icon to display.
+ * @param useColoredIcons Whether to render the untinted application launcher icon.
+ * @param showNotifCount Whether to overlay a notification count badge when count > 0.
  * @param modifier The modifier to be applied to the icon.
  */
 @Composable
-private fun NotificationIcon(iconInfo: NotificationIconInfo, modifier: Modifier = Modifier) {
+private fun NotificationIcon(
+    iconInfo: NotificationIconInfo,
+    useColoredIcons: Boolean = false,
+    showNotifCount: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
-    var drawable by remember { mutableStateOf<Drawable?>(null) }
+    var loaded by remember { mutableStateOf<Pair<Drawable, Boolean>?>(null) }
 
-    LaunchedEffect(iconInfo.notifKey, iconInfo.sourceIcon) {
-        val newDrawable = withContext(Dispatchers.IO) { iconInfo.sourceIcon.loadDrawable(context) }
-        drawable = newDrawable
+    LaunchedEffect(iconInfo.notifKey, iconInfo.sourceIcon, iconInfo.packageName, useColoredIcons) {
+        loaded =
+            withContext(Dispatchers.IO) {
+                val appIcon =
+                    if (
+                        useColoredIcons &&
+                            iconInfo.packageName.isNotEmpty() &&
+                            iconInfo.packageName != SYSUI_PKG
+                    ) {
+                        runCatching {
+                                context.packageManager.getApplicationIcon(iconInfo.packageName)
+                            }
+                            .getOrNull()
+                    } else {
+                        null
+                    }
+                if (appIcon != null) {
+                    appIcon to true
+                } else {
+                    iconInfo.sourceIcon.loadDrawable(context)?.let { it to false }
+                }
+            }
     }
 
-    val loadedDrawable = drawable
-    if (loadedDrawable != null) {
+    val iconHeight = dimensionResource(R.dimen.status_bar_composable_icon_height)
+    val current = loaded
+    if (current != null) {
+        val (loadedDrawable, isColoredAppIcon) = current
         val painter = rememberDrawablePainter(loadedDrawable)
         val tint = LocalContentColor.current
-        val colorFilter = if (tint == Color.Unspecified) null else ColorFilter.tint(tint)
-        Image(
-            painter = painter,
-            contentDescription = null,
-            colorFilter = colorFilter,
-            modifier = modifier.height(dimensionResource(R.dimen.status_bar_composable_icon_height)),
-        )
+        val colorFilter =
+            if (isColoredAppIcon || tint == Color.Unspecified) null else ColorFilter.tint(tint)
+
+        Box(modifier = modifier.height(iconHeight), contentAlignment = Alignment.Center) {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                colorFilter = colorFilter,
+                modifier = Modifier.height(iconHeight),
+            )
+            if (showNotifCount && iconInfo.notifCount > 0) {
+                val maxNum = integerResource(R.integer.status_bar_notification_info_maxnum)
+                val badgeText =
+                    if (iconInfo.notifCount > maxNum) {
+                        "${maxNum}+"
+                    } else {
+                        iconInfo.notifCount.toString()
+                    }
+                Box(
+                    modifier =
+                        Modifier.align(Alignment.BottomEnd)
+                            .defaultMinSize(minWidth = 10.dp, minHeight = 10.dp)
+                            .background(color = Color.White, shape = RoundedCornerShape(5.dp))
+                            .padding(horizontal = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badgeText,
+                        color = colorResource(R.color.notification_number_text_color),
+                        style =
+                            TextStyle(
+                                fontSize = 7.sp,
+                                lineHeight = 8.sp,
+                                fontWeight = FontWeight.Bold,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            ),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     } else {
-        Box(modifier = modifier.size(dimensionResource(R.dimen.status_bar_composable_icon_height)))
+        Box(modifier = modifier.size(iconHeight))
     }
 }
