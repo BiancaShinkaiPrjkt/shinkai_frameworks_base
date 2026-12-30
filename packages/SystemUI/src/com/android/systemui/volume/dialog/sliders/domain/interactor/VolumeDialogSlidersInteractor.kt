@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 
 private const val DEFAULT_STREAM = AudioManager.STREAM_MUSIC
@@ -60,9 +59,6 @@ constructor(
                         .sortedWith(streamsSorter)
                         .map { model -> model.toType() }
                 LinkedHashSet(sliderTypes)
-            }
-            .runningReduce { sliderTypes, newSliderTypes ->
-                sliderTypes.apply { addAll(newSliderTypes) }
             }
             .map { sliderTypes ->
                 val primarySlider = sliderTypes.firstOrNull()
@@ -93,7 +89,8 @@ constructor(
                 return true
             }
 
-            return streamModel.stream == DEFAULT_STREAM || streamModel.isDynamic
+            return (streamModel.stream == DEFAULT_STREAM &&
+                stateModel.activeStream != AudioManager.STREAM_RING) || streamModel.isDynamic
         }
 
         return false
