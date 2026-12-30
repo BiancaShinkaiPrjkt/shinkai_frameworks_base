@@ -1927,6 +1927,16 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
                 public void onUserChanged(int newUser, @NonNull Context userContext) {
                     // The accessibility settings may be different for the new user
                     updateAccessibilityStateFlags();
+                    if (mView != null) {
+                        View homeHandle = mView.getHomeHandle().getCurrentView();
+                        if (homeHandle instanceof com.android.systemui.navigationbar.gestural.NavigationHandle) {
+                            ((com.android.systemui.navigationbar.gestural.NavigationHandle) homeHandle)
+                                    .updateHiddenState();
+                        }
+                    }
+                    if (mOrientationHandle != null) {
+                        mOrientationHandle.updateHiddenState();
+                    }
                 }
             };
 

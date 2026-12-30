@@ -7285,6 +7285,15 @@ public final class Settings {
         public static final String BLUR_INTENSITY = "blur_intensity";
 
         /**
+         * Whether to hide the gesture navigation bar pill indicator while keeping
+         * gesture navigation enabled.
+         * 0 indicates visible (default) and 1 indicates hidden.
+         */
+        @Hide
+        @Readable
+        public static final String GESTURE_NAVBAR_PILL_HIDDEN = "gesture_navbar_pill_hidden";
+
+        /**
          * Keys we no longer back up under the current schema, but want to continue to
          * process when restoring historical backup datasets.
          *

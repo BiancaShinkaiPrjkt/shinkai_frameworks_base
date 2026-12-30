@@ -40,6 +40,9 @@ public class QuickswitchOrientedNavHandle extends NavigationHandle {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mIsHidden) {
+            return;
+        }
         canvas.drawRoundRect(computeHomeHandleBounds(), mRadius, mRadius, mPaint);
     }
 

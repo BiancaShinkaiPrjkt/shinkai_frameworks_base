@@ -21,9 +21,14 @@ import android.animation.ObjectAnimator;
 import android.annotation.ColorInt;
 import android.content.Context;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
 import android.view.ContextThemeWrapper;
@@ -47,6 +52,16 @@ public class NavigationHandle extends View implements ButtonInterface {
     private final float mShrinkWidthForAnimation;
     private boolean mRequiresInvalidate;
     private boolean mShrink;
+    protected boolean mIsHidden;
+    private boolean mObserverRegistered;
+
+    private final ContentObserver mHiddenObserver =
+            new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    updateHiddenState();
+                }
+            };
 
     private ObjectAnimator mPulseAnimator = null;
     private float mPulseAnimationProgress;
@@ -88,6 +103,42 @@ public class NavigationHandle extends View implements ButtonInterface {
         mDarkColor = Utils.getColorAttrDefaultColor(darkContext, R.attr.homeHandleColor);
         mPaint.setAntiAlias(true);
         setFocusable(false);
+        updateHiddenState();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!mObserverRegistered) {
+            getContext().getContentResolver().registerContentObserver(
+                    Settings.System.getUriFor(Settings.System.GESTURE_NAVBAR_PILL_HIDDEN),
+                    false,
+                    mHiddenObserver,
+                    UserHandle.USER_ALL);
+            mObserverRegistered = true;
+        }
+        updateHiddenState();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (mObserverRegistered) {
+            getContext().getContentResolver().unregisterContentObserver(mHiddenObserver);
+            mObserverRegistered = false;
+        }
+        super.onDetachedFromWindow();
+    }
+
+    public void updateHiddenState() {
+        boolean hidden = Settings.System.getIntForUser(
+                getContext().getContentResolver(),
+                Settings.System.GESTURE_NAVBAR_PILL_HIDDEN,
+                0,
+                UserHandle.USER_CURRENT) != 0;
+        if (mIsHidden != hidden) {
+            mIsHidden = hidden;
+            invalidate();
+        }
     }
 
     @Override
@@ -102,6 +153,9 @@ public class NavigationHandle extends View implements ButtonInterface {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (mIsHidden) {
+            return;
+        }
 
         // Draw that bar
         int navHeight = getHeight();
