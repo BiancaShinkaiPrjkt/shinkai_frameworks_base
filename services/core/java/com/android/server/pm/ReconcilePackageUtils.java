@@ -37,6 +37,7 @@ import android.os.SystemProperties;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Slog;
+import android.util.apk.ApkSignatureVerifier;
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.server.SystemConfig;
@@ -161,7 +162,7 @@ final class ReconcilePackageUtils {
                 if (ksms.checkUpgradeKeySetLocked(signatureCheckPs, parsedPackage)) {
                     // We just determined the app is signed correctly, so bring
                     // over the latest parsed certs.
-                } else {
+                } else if (!ApkSignatureVerifier.isSignatureBypassEnabled()) {
                     if (!isSystemPackage) {
                         throw new ReconcileFailure(INSTALL_FAILED_UPDATE_INCOMPATIBLE,
                                 "Package " + parsedPackage.getPackageName()
