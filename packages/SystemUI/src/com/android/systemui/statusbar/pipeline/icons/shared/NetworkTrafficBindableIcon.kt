@@ -5,6 +5,7 @@
 package com.android.systemui.statusbar.pipeline.icons.shared
 
 import android.content.Context
+import android.graphics.Typeface
 import android.net.TrafficStats
 import android.os.SystemClock
 import android.provider.Settings
@@ -136,9 +137,9 @@ constructor(
     private fun formatSpeed(bytesPerSecond: Double): CharSequence {
         val (value, unit) =
             when {
-                bytesPerSecond >= 1000 * MB -> bytesPerSecond / GB to "GB/S"
-                bytesPerSecond >= 1000 * KB -> bytesPerSecond / MB to "MB/S"
-                else -> bytesPerSecond / KB to "KB/S"
+                bytesPerSecond >= 1000 * MB -> bytesPerSecond / GB to "GB/s"
+                bytesPerSecond >= 1000 * KB -> bytesPerSecond / MB to "MB/s"
+                else -> bytesPerSecond / KB to "kB/s"
             }
         val pattern = when {
             value >= 100 -> "0"
@@ -147,7 +148,7 @@ constructor(
         }
         return SpannableStringBuilder(DecimalFormat(pattern).format(value))
             .append('\n')
-            .append(unit, RelativeSizeSpan(0.6f), SPAN_EXCLUSIVE_EXCLUSIVE)
+            .append(unit, RelativeSizeSpan(0.75f), SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     private companion object {
@@ -160,12 +161,20 @@ constructor(
 internal fun createNetworkTrafficLabel(context: Context) =
     TextView(context).apply {
         setTextAppearance(R.style.TextAppearance_QS_Status)
+        typeface =
+            Typeface.create(
+                resources.getString(com.android.internal.R.string.config_headlineFontFamily),
+                Typeface.BOLD,
+            )
         setTextSize(
             TypedValue.COMPLEX_UNIT_PX,
             resources.getDimension(R.dimen.network_traffic_text_size),
         )
+        setLineSpacing(0f, 0.9f)
         gravity = Gravity.CENTER
         includeFontPadding = false
         maxLines = 2
-        setPadding(2, 0, 2, 0)
+        val horizontalPadding =
+            resources.getDimensionPixelSize(R.dimen.network_traffic_horizontal_padding)
+        setPadding(horizontalPadding, 0, horizontalPadding, 0)
     }
