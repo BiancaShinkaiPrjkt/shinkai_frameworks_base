@@ -93,6 +93,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import com.android.internal.os.BackgroundThread;
 import android.os.WorkSource;
 import android.os.WorkSource.WorkChain;
 import android.provider.Settings;
@@ -288,6 +289,13 @@ public class LocationManagerService extends ILocationManager.Stub implements
     // hold lock for writes, no lock necessary for simple reads
     final CopyOnWriteArrayList<LocationProviderManager> mProviderManagers =
             new CopyOnWriteArrayList<>();
+
+    private static final long BIANCA_MOCK_INTERVAL_MS = 1000L;
+    private static final String[] BIANCA_MOCK_PROVIDERS = {
+            GPS_PROVIDER, NETWORK_PROVIDER, FUSED_PROVIDER
+    };
+    private final ArraySet<String> mBiancaMockedProviders = new ArraySet<>();
+    private final Runnable mBiancaMockPushRunnable = this::pushBiancaNativeMockLocation;
 
     @GuardedBy("mLock")
     @Nullable LocationPackageTagsListener mLocationTagsChangedListener;
@@ -637,6 +645,75 @@ public class LocationManagerService extends ILocationManager.Stub implements
             final LocationProviderManager manager = getOrAddLocationProviderManager(name);
             manager.setMockProvider(new MockLocationProvider(properties,
                     CallerIdentity.fromContext(mContext), Collections.emptySet()));
+        }
+
+        BiancaMockHideHelper.getInstance(mContext).setNativeMockListener(
+                this::onBiancaNativeMockStateChanged);
+    }
+
+    private void onBiancaNativeMockStateChanged(boolean active) {
+        Handler handler = BackgroundThread.getHandler();
+        handler.removeCallbacks(mBiancaMockPushRunnable);
+        if (active) {
+            pushBiancaNativeMockLocation();
+        } else {
+            clearBiancaNativeMockProviders();
+        }
+    }
+
+    private void pushBiancaNativeMockLocation() {
+        BiancaMockHideHelper helper = BiancaMockHideHelper.getInstance(mContext);
+        if (!helper.isNativeMockActive()) {
+            clearBiancaNativeMockProviders();
+            return;
+        }
+        ProviderProperties properties = new ProviderProperties.Builder()
+                .setHasAltitudeSupport(true)
+                .setHasSpeedSupport(true)
+                .setHasBearingSupport(true)
+                .setPowerUsage(ProviderProperties.POWER_USAGE_LOW)
+                .setAccuracy(ProviderProperties.ACCURACY_FINE)
+                .build();
+        CallerIdentity systemIdentity = CallerIdentity.fromContext(mContext);
+        synchronized (mBiancaMockedProviders) {
+            for (String provider : BIANCA_MOCK_PROVIDERS) {
+                LocationProviderManager manager = getLocationProviderManager(provider);
+                if (manager == null) {
+                    continue;
+                }
+                try {
+                    if (!mBiancaMockedProviders.contains(provider) || !manager.isMockProvider()) {
+                        manager.setMockProvider(new MockLocationProvider(
+                                properties, systemIdentity, Collections.emptySet()));
+                        manager.setMockProviderAllowed(true);
+                        mBiancaMockedProviders.add(provider);
+                    }
+                    Location loc = helper.buildMockLocation(provider);
+                    if (loc != null) {
+                        manager.setMockProviderLocation(loc);
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to push native mock location to " + provider, e);
+                }
+            }
+        }
+        BackgroundThread.getHandler().postDelayed(
+                mBiancaMockPushRunnable, BIANCA_MOCK_INTERVAL_MS);
+    }
+
+    private void clearBiancaNativeMockProviders() {
+        synchronized (mBiancaMockedProviders) {
+            for (String provider : mBiancaMockedProviders) {
+                LocationProviderManager manager = getLocationProviderManager(provider);
+                if (manager != null && manager.isMockProvider()) {
+                    try {
+                        manager.setMockProvider(null);
+                    } catch (Exception e) {
+                        Log.w(TAG, "Failed to clear native mock provider " + provider, e);
+                    }
+                }
+            }
+            mBiancaMockedProviders.clear();
         }
     }
 

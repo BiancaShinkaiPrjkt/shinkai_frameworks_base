@@ -1775,6 +1775,12 @@ public class LocationProviderManager extends
         }
     }
 
+    public boolean isMockProvider() {
+        synchronized (mMultiplexerLock) {
+            return mProvider.isMock();
+        }
+    }
+
     public void setMockProvider(@Nullable MockLocationProvider provider) {
         synchronized (mMultiplexerLock) {
             Preconditions.checkState(mState != STATE_STOPPED);
@@ -1855,6 +1861,15 @@ public class LocationProviderManager extends
                         request.isBypass(),
                         Long.MAX_VALUE),
                 permissionLevel);
+
+        if (location == null) {
+            com.android.server.location.BiancaMockHideHelper mockHelper =
+                    com.android.server.location.BiancaMockHideHelper.getInstance(mContext);
+            if (mockHelper.isNativeMockActive()) {
+                location = getPermittedLocation(mockHelper.buildMockLocation(mName),
+                        permissionLevel);
+            }
+        }
 
         if (location != null) {
             // lastly - note app ops
