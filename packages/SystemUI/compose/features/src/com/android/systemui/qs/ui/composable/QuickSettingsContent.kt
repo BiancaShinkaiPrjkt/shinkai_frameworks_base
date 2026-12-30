@@ -109,14 +109,17 @@ fun ContentScope.QuickSettingsContent(
                             .filterNotNull()
                             .collect { isBrightnessSliderInteractable = it >= .5f }
                     }
-                    Element(modifier = Modifier, key = Elements.BrightnessSlider) {
+                    Element(
+                        modifier =
+                            Modifier.padding(
+                                vertical =
+                                    dimensionResource(id = R.dimen.qs_brightness_margin_top)
+                            ),
+                        key = Elements.BrightnessSlider,
+                    ) {
                         QsBrightnessSliderRow(
                             showAutoBrightness = brightnessSettings.showAutoBrightness,
-                            modifier =
-                                Modifier.padding(
-                                    vertical =
-                                        dimensionResource(id = R.dimen.qs_brightness_margin_top)
-                                ),
+                            modifier = Modifier.fillMaxWidth(),
                         ) { sliderModifier ->
                             BrightnessSliderContainer(
                                 viewModel.brightnessSliderViewModel,
@@ -140,13 +143,15 @@ fun ContentScope.QuickSettingsContent(
                 val sliderViewModel = volumeSliderViewModel
                 val mode = ringerMode
                 if (showVolumeSlider && sliderViewModel != null && mode != null) {
-                    QsVolumeSliderRow(
-                        viewModel = sliderViewModel,
-                        ringerMode = mode,
-                        onRingerModeClicked = onRingerModeClicked,
-                        showRingerMode = volumeSettings.showRingerMode,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Element(modifier = Modifier.fillMaxWidth(), key = Elements.VolumeSlider) {
+                        QsVolumeSliderRow(
+                            viewModel = sliderViewModel,
+                            ringerMode = mode,
+                            onRingerModeClicked = onRingerModeClicked,
+                            showRingerMode = volumeSettings.showRingerMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             },
         volumeAtTop = volumeSettings.sliderAtTop,

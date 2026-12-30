@@ -38,6 +38,7 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
     fractionRange(start = 0.43f, end = 1f - SHARED_TILE_PICKER_THRESHOLD) {
         if (TileRevealFlag.isEnabledInSingleShade) {
             fade(Elements.BrightnessSlider)
+            fade(Elements.VolumeSlider)
             fade(QsTileElementNoRevealMatcher)
         } else {
             fade(Elements.QuickSettingsContent)
@@ -47,6 +48,8 @@ fun TransitionBuilder.shadeToQuickSettingsTransition(
     anchoredTranslate(Elements.QuickSettingsContent, Elements.GridAnchor)
 
     sharedElement(Elements.TileElementMatcher, enabled = animateQsTilesAsShared())
+    sharedElement(Elements.BrightnessSlider)
+    sharedElement(Elements.VolumeSlider)
 
     // This will animate between 0f (QQS) and 0.5, fading in the QQS tiles when coming back
     // from non first page QS. The QS content ends fading out at 0.43f, so there's a brief

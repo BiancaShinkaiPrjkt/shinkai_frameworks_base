@@ -477,19 +477,32 @@ private fun ContentScope.SingleShade(
                                     )
                                 }
                             if (brightnessContainerViewModel.isBrightnessSliderVisible) {
-                                QsBrightnessSliderRow(
-                                    showAutoBrightness = brightnessSettings.showAutoBrightness,
+                                Element(
+                                    key = QuickSettings.Elements.BrightnessSlider,
                                     modifier = Modifier.fillMaxWidth(),
-                                ) { sliderModifier ->
-                                    BrightnessSliderContainer(
-                                        brightnessContainerViewModel.brightnessSliderViewModel,
-                                        containerColors =
-                                            ContainerColors(
-                                                Color.Transparent,
-                                                ContainerColors.defaultContainerColor,
-                                            ),
-                                        modifier = sliderModifier,
-                                    )
+                                ) {
+                                    QsBrightnessSliderRow(
+                                        showAutoBrightness = brightnessSettings.showAutoBrightness,
+                                        modifier =
+                                            Modifier.fillMaxWidth().drawPunchHole {
+                                                notificationsPlaceholderViewModel
+                                                    .singleShadeRoundedRect(
+                                                        with(density) {
+                                                            animatedScrimCornerRadius.toPx()
+                                                        }
+                                                    )
+                                            },
+                                    ) { sliderModifier ->
+                                        BrightnessSliderContainer(
+                                            brightnessContainerViewModel.brightnessSliderViewModel,
+                                            containerColors =
+                                                ContainerColors(
+                                                    Color.Transparent,
+                                                    ContainerColors.defaultContainerColor,
+                                                ),
+                                            modifier = sliderModifier,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -505,13 +518,26 @@ private fun ContentScope.SingleShade(
                             volumeSettings.volumeMode == VOLUME_SLIDER_MODE_ALWAYS
                     ) {
                         {
-                            QsVolumeSliderRow(
-                                viewModel = volumeSliderViewModel,
-                                ringerMode = viewModel.ringerMode,
-                                onRingerModeClicked = viewModel::onRingerModeClicked,
-                                showRingerMode = volumeSettings.showRingerMode,
+                            Element(
+                                key = QuickSettings.Elements.VolumeSlider,
                                 modifier = Modifier.fillMaxWidth(),
-                            )
+                            ) {
+                                QsVolumeSliderRow(
+                                    viewModel = volumeSliderViewModel,
+                                    ringerMode = viewModel.ringerMode,
+                                    onRingerModeClicked = viewModel::onRingerModeClicked,
+                                    showRingerMode = volumeSettings.showRingerMode,
+                                    modifier =
+                                        Modifier.fillMaxWidth().drawPunchHole {
+                                            notificationsPlaceholderViewModel
+                                                .singleShadeRoundedRect(
+                                                    with(density) {
+                                                        animatedScrimCornerRadius.toPx()
+                                                    }
+                                                )
+                                        },
+                                )
+                            }
                         }
                     } else {
                         null

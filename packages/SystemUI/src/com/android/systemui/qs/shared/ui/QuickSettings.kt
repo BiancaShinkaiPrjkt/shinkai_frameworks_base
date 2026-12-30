@@ -33,8 +33,10 @@ object QuickSettings {
         val QuickSettingsTiles = ElementKey("QuickSettingsTiles")
         val GridAnchor = ElementKey("QuickSettingsGridAnchor")
         val FooterActions = ElementKey("QuickSettingsFooterActions")
-        val BrightnessSlider = ElementKey("BrightnessSlider")
-        val VolumeSlider = ElementKey("VolumeSlider")
+        val BrightnessSlider =
+            ElementKey("BrightnessSlider", contentPicker = SharedQsTileContentPicker)
+        val VolumeSlider =
+            ElementKey("VolumeSlider", contentPicker = SharedQsTileContentPicker)
 
         fun TileSpec.toElementKey(enableRevealEffect: Boolean) =
             ElementKey(

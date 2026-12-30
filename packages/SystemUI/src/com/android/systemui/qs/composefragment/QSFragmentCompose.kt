@@ -807,7 +807,12 @@ constructor(
                                 .padding(horizontal = qsHorizontalMargin())
                     ) {
                         QuickQuickSettingsLayout(
-                            brightness = BrightnessSlider,
+                            brightness =
+                                if (viewModel.isBrightnessSliderVisible) {
+                                    BrightnessSlider
+                                } else {
+                                    {}
+                                },
                             volume = VolumeSlider,
                             volumeAtTop = volumeSettings.sliderAtTop,
                             tiles = Tiles,
