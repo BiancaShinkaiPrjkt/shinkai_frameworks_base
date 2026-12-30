@@ -103,15 +103,15 @@ constructor(
     private val onAttachStateChangeListener =
         object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
-                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+                if (viewModel.showBlur &&
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value
+                ) {
                     startEarlyWakeup()
                 }
             }
 
             override fun onViewDetachedFromWindow(view: View) {
-                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
-                    endEarlyWakeup()
-                }
+                endEarlyWakeup()
             }
         }
 
@@ -161,24 +161,23 @@ constructor(
             dialogViewModel.addTouchableBounds(ringerBackgroundView)
         }
 
-        if (viewModel.showBlur) {
-            launchTraced("VDRVB#isBlurCurrentlySupported") {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
-                    if (view.isAttachedToWindow) {
-                        if (supported) {
-                            startEarlyWakeup()
-                        } else {
-                            endEarlyWakeup()
-                        }
+        launchTraced("VDRVB#isBlurCurrentlySupported") {
+            windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
+                val effectiveBlur = supported && viewModel.showBlur
+                if (view.isAttachedToWindow) {
+                    if (effectiveBlur) {
+                        startEarlyWakeup()
+                    } else {
+                        endEarlyWakeup()
                     }
-
-                    volumeDialogBackgroundView.setIsBlurSupported(supported)
-                    ringerBackgroundView.setIsBlurSupported(supported)
                 }
-            }
 
-            view.addOnAttachStateChangeListener(onAttachStateChangeListener)
+                volumeDialogBackgroundView.setIsBlurSupported(effectiveBlur)
+                ringerBackgroundView.setIsBlurSupported(effectiveBlur)
+            }
         }
+
+        view.addOnAttachStateChangeListener(onAttachStateChangeListener)
 
         viewModel.ringerViewModel
             .mapLatest { ringerState ->
@@ -331,11 +330,9 @@ constructor(
     }
 
     private fun View.setIsBlurSupported(supported: Boolean) {
-        if (viewModel.showBlur) {
-            val layers = (background as LayerDrawable)
-            (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
-            (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
-        }
+        val layers = (background as? LayerDrawable) ?: return
+        (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
+        (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
     }
 
     private fun startEarlyWakeup() {
@@ -575,18 +572,24 @@ constructor(
     }
 
     private fun View.updateBackground() {
+        val showBlur = viewModel.showBlur
         val blurRadius =
-            SharedBlurUtils.scaleBlurRadius(
-                context.resources.getDimensionPixelSize(
-                    R.dimen.volume_dialog_background_surface_blur_radius
+            if (showBlur) {
+                SharedBlurUtils.scaleBlurRadius(
+                    context.resources.getDimensionPixelSize(
+                        R.dimen.volume_dialog_background_surface_blur_radius
+                    )
                 )
-            )
-        if (viewModel.showBlur && background is LayerDrawable) {
+            } else {
+                0
+            }
+        if (background is LayerDrawable) {
             ((background as LayerDrawable).getDrawable(0) as? BackgroundBlurDrawable)
                 ?.setBlurRadius(blurRadius)
+            setIsBlurSupported(showBlur && windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
             return
         }
-        if (viewModel.showBlur && background is GradientDrawable) {
+        if (showBlur && background is GradientDrawable) {
             val surfaceEffect = (background as GradientDrawable).mutate()
             // Clear everything drawn underneath this drawable instead of the
             // BackgroundBlurDrawable that's bundled. Somehow the BackgroundBlurDrawable

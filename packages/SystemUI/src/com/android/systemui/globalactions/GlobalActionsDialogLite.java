@@ -287,7 +287,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private final boolean mIsTv;
     private final boolean mHasVibrator;
     private final boolean mShowSilentToggle;
-    private final boolean mShowBlur;
+    private final boolean mTranslucentStandalonePowerMenu;
     @NonNull
     private final EmergencyAffordanceManager mEmergencyAffordanceManager;
     @NonNull
@@ -459,7 +459,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         mFeedbackLauncher = feedbackLauncher;
         mPackageManager = packageManager;
         mDelegateFactory = delegateFactory;
-        mShowBlur = isVolumeAndPowerBlurEnabled() && resources.getBoolean(
+        mTranslucentStandalonePowerMenu = resources.getBoolean(
                 com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
 
         mHandler = new Handler(mMainHandler.getLooper()) {
@@ -2819,7 +2819,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         @Nullable
         private ListPopupWindow mOverflowPopup;
         private float mInitialWindowDimAmount;
-        private final boolean mShowBlur;
+        private final boolean mTranslucentStandalonePowerMenu;
         private final int mBlurRadius;
 
         private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
@@ -2922,11 +2922,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mSystemUIDialogFactory = systemUIDialogFactory;
             mGestureDetector = new GestureDetector(context, mGestureListener);
             mDeviceEntryInteractor = deviceEntryInteractor;
-            mShowBlur = isVolumeAndPowerBlurEnabled() &&
+            mTranslucentStandalonePowerMenu =
                     context.getResources().getBoolean(
                             com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
             mBlurRadius = mContext.getResources().getDimensionPixelSize(
                     com.android.systemui.res.R.dimen.global_actions_blur_radius);
+        }
+
+        private boolean isShowBlurEnabled() {
+            return mTranslucentStandalonePowerMenu && isVolumeAndPowerBlurEnabled();
         }
 
         @NonNull
@@ -3037,9 +3041,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mGlobalActionsLayout.setAdapter(mAdapter);
             final WindowRootViewBlurInteractor blurInteractor = dialog.getBlurInteractor();
             collectFlow(mGlobalActionsLayout, blurInteractor.isBlurCurrentlySupported(),
-                    mGlobalActionsLayout::setIsBlurSupported);
+                    supported -> mGlobalActionsLayout.setIsBlurSupported(
+                            supported && isShowBlurEnabled()));
             mGlobalActionsLayout.setIsBlurSupported(
-                    blurInteractor.isBlurCurrentlySupported().getValue());
+                    blurInteractor.isBlurCurrentlySupported().getValue() && isShowBlurEnabled());
             ViewGroup container =
                     dialog.findViewById(com.android.systemui.res.R.id.global_actions_container);
             container.setOnTouchListener((v, event) -> {
@@ -3300,8 +3305,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         private void setBlurRadius(int blurRadius) {
-            if (mShowBlur && mCurrentDialog != null) {
-                mCurrentDialog.getWindow().setBackgroundBlurRadius(scaleBlurRadius(blurRadius));
+            if (mCurrentDialog != null) {
+                final int radius = isShowBlurEnabled() ? scaleBlurRadius(blurRadius) : 0;
+                mCurrentDialog.getWindow().setBackgroundBlurRadius(radius);
             }
         }
 

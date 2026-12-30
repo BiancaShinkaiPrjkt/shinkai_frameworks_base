@@ -44,8 +44,8 @@ public abstract class BlurUtils {
             com.android.internal.R.bool.config_enableBlurExpansion);
 
     private static volatile boolean sSettingsInitialized = false;
-    private static volatile boolean sExpandedBlurEnabled = true;
     private static volatile int sBlurIntensityPercent = DEFAULT_BLUR_INTENSITY;
+    private static ContentObserver sObserver;
 
     /**
      * If this device can render blurs.
@@ -86,8 +86,12 @@ public abstract class BlurUtils {
     }
 
     private static boolean isExpandedBlurSettingEnabled() {
-        ensureSettingsObserved();
-        return sExpandedBlurEnabled;
+        final Application app = ActivityThread.currentApplication();
+        if (app == null) {
+            return true;
+        }
+        return readSystemInt(app.getContentResolver(), Settings.System.BLUR_ON_MORE_SURFACES, 1)
+                != 0;
     }
 
     private static void ensureSettingsObserved() {
@@ -103,57 +107,67 @@ public abstract class BlurUtils {
                 return;
             }
             final ContentResolver cr = app.getContentResolver();
-            refreshBlurSettings(cr);
+            refreshBlurIntensity(cr);
             final ContentObserver observer = new ContentObserver(null) {
                 @Override
                 public void onChange(boolean selfChange) {
-                    refreshBlurSettings(cr);
+                    refreshBlurIntensity(cr);
+                }
+
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    refreshBlurIntensity(cr);
+                }
+
+                @Override
+                public void onChange(boolean selfChange, Uri uri, int flags) {
+                    refreshBlurIntensity(cr);
                 }
             };
-            registerObserverSafe(cr,
-                    Settings.System.getUriFor(Settings.System.BLUR_ON_MORE_SURFACES), observer);
-            registerObserverSafe(cr,
-                    Settings.System.getUriFor(Settings.System.BLUR_INTENSITY), observer);
-            sSettingsInitialized = true;
+            if (registerObserverSafe(cr,
+                    Settings.System.getUriFor(Settings.System.BLUR_INTENSITY), observer)) {
+                sObserver = observer;
+                sSettingsInitialized = true;
+            }
         }
     }
 
-    private static void registerObserverSafe(
+    private static boolean registerObserverSafe(
             ContentResolver cr, Uri uri, ContentObserver observer) {
         if (uri == null) {
-            return;
+            return false;
         }
         try {
             cr.registerContentObserver(uri, false, observer, UserHandle.USER_ALL);
+            return true;
         } catch (SecurityException e) {
             try {
                 cr.registerContentObserver(uri, false, observer);
+                return true;
             } catch (Throwable ignored) {
+                return false;
             }
         } catch (Throwable ignored) {
+            return false;
         }
     }
 
-    private static void refreshBlurSettings(ContentResolver cr) {
+    private static void refreshBlurIntensity(ContentResolver cr) {
+        final int raw = readSystemInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY);
+        sBlurIntensityPercent = Math.max(MIN_BLUR_INTENSITY, Math.min(MAX_BLUR_INTENSITY, raw));
+    }
+
+    private static int readSystemInt(ContentResolver cr, String key, int defaultValue) {
         try {
-            sExpandedBlurEnabled = Settings.System.getIntForUser(
-                    cr,
-                    Settings.System.BLUR_ON_MORE_SURFACES,
-                    1,
-                    UserHandle.USER_CURRENT) != 0;
+            return Settings.System.getIntForUser(cr, key, defaultValue, UserHandle.USER_CURRENT);
+        } catch (SecurityException e) {
+            try {
+                return Settings.System.getInt(cr, key, defaultValue);
+            } catch (Throwable ignored) {
+                return defaultValue;
+            }
         } catch (Throwable ignored) {
-            sExpandedBlurEnabled = true;
-        }
-        try {
-            final int raw = Settings.System.getIntForUser(
-                    cr,
-                    Settings.System.BLUR_INTENSITY,
-                    DEFAULT_BLUR_INTENSITY,
-                    UserHandle.USER_CURRENT);
-            sBlurIntensityPercent = Math.max(MIN_BLUR_INTENSITY,
-                    Math.min(MAX_BLUR_INTENSITY, raw));
-        } catch (Throwable ignored) {
-            sBlurIntensityPercent = DEFAULT_BLUR_INTENSITY;
+            return defaultValue;
         }
     }
 

@@ -85,35 +85,40 @@ constructor(
                 )
                 floatingSliderViewBinders.fastForEachIndexed { index, sliderComponent ->
                     val sliderContainer = floatingSlidersContainer.getChildAt(index)
-                    if (viewModel.showBlur) {
-                        sliderContainer.updateBackground()
-                    }
+                    sliderContainer.updateBackground()
                     bindSlider(sliderComponent, sliderContainer, arrayOf(sliderContainer))
                 }
             }
             .launchInTraced("VDSVB#sliders", this)
 
-        if (viewModel.showBlur) {
-            launchTraced("VDSVB#isBlurCurrentlySupported") {
-                windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
-                    for (child in floatingSlidersContainer.children) {
-                        child.setIsBlurSupported(supported)
-                    }
+        launchTraced("VDSVB#isBlurCurrentlySupported") {
+            windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { supported ->
+                for (child in floatingSlidersContainer.children) {
+                    child.setIsBlurSupported(supported && viewModel.showBlur)
                 }
             }
         }
     }
 
     private fun View.updateBackground() {
+        val showBlur = viewModel.showBlur
         val blurRadius =
-            SharedBlurUtils.scaleBlurRadius(
-                context.resources.getDimensionPixelSize(
-                    R.dimen.volume_dialog_background_surface_blur_radius
+            if (showBlur) {
+                SharedBlurUtils.scaleBlurRadius(
+                    context.resources.getDimensionPixelSize(
+                        R.dimen.volume_dialog_background_surface_blur_radius
+                    )
                 )
-            )
+            } else {
+                0
+            }
         if (background is LayerDrawable) {
             ((background as LayerDrawable).getDrawable(0) as? BackgroundBlurDrawable)
                 ?.setBlurRadius(blurRadius)
+            setIsBlurSupported(showBlur && windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
+            return
+        }
+        if (!showBlur) {
             return
         }
         val surfaceEffect = background as GradientDrawable
@@ -132,7 +137,7 @@ constructor(
     }
 
     private fun View.setIsBlurSupported(supported: Boolean) {
-        val layers = (background as LayerDrawable)
+        val layers = (background as? LayerDrawable) ?: return
         (layers.getDrawable(0) as BackgroundBlurDrawable).setVisible(supported, false)
         (layers.getDrawable(1) as GradientDrawable).setColor(panelWithSE0(context, supported))
     }
