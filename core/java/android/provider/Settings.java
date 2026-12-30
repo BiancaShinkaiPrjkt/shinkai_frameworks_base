@@ -11319,8 +11319,8 @@ public final class Settings {
 
         /**
          * Whether to enable DOZE only when charging
-         * @hide
          */
+        @Hide
         @Readable
         public static final String DOZE_ON_CHARGE = "doze_on_charge";
 

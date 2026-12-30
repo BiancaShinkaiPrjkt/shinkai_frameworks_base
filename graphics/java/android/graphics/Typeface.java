@@ -1480,8 +1480,8 @@ public class Typeface {
      * Unlike {@link #getSystemDefaultTypeface(String)} this never substitutes
      * {@link #DEFAULT}, so a caller can tell a missing family from the default font.
      *
-     * @hide
      */
+    @Hide
     @Nullable
     public static Typeface getSystemTypeface(@Nullable String familyName) {
         if (familyName == null) {

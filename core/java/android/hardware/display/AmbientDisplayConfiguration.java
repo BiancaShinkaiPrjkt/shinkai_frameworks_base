@@ -277,7 +277,7 @@ public class AmbientDisplayConfiguration {
         return alwaysOnEnabledSetting(user) || alwaysOnChargingEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean alwaysOnEnabledSetting(int user) {
         final boolean alwaysOnEnabled = Settings.Secure.getIntForUser(
                 mContext.getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON,
@@ -285,13 +285,13 @@ public class AmbientDisplayConfiguration {
         return alwaysOnEnabled && alwaysOnAvailable() && !accessibilityInversionEnabled(user);
     }
 
-    /** @hide */
+    @Hide
     public boolean alwaysOnChargingEnabledSetting(int user) {
         return Settings.Secure.getIntForUser(mContext.getContentResolver(),
                 Settings.Secure.DOZE_ON_CHARGE, 0, user) == 1;
     }
 
-    /** @hide */
+    @Hide
     public void invalidateChargingStatus() {
         mBatteryStatusCacheTime = 0;
     }
