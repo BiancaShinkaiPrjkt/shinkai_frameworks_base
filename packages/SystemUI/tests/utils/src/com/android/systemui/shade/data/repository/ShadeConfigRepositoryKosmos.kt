@@ -24,6 +24,7 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 var Kosmos.shadeConfigRepository: ShadeConfigRepository by
@@ -34,6 +35,7 @@ var Kosmos.shadeConfigRepository: ShadeConfigRepository by
                 resources = mainResources,
                 configurationRepository = configurationRepository,
                 secureSettingsRepository = secureSettingsRepository,
+                systemSettingsRepository = systemSettingsRepository,
                 featureFlags = featureFlagsClassic,
                 snapshotFlowBuilder = snapshotFlowBuilder,
             )
@@ -48,6 +50,7 @@ val Kosmos.unactivatedShadeConfigRepository by
             resources = mainResources,
             configurationRepository = configurationRepository,
             secureSettingsRepository = secureSettingsRepository,
+            systemSettingsRepository = systemSettingsRepository,
             featureFlags = featureFlagsClassic,
             snapshotFlowBuilder = snapshotFlowBuilder,
         )

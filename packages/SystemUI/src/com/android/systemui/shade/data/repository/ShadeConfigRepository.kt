@@ -32,6 +32,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.emitOnStart
 import javax.inject.Inject
@@ -53,6 +54,7 @@ constructor(
     @param:ShadeDisplayAware private val resources: Resources,
     @param:ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
     private val secureSettingsRepository: SecureSettingsRepository,
+    private val systemSettingsRepository: SystemSettingsRepository,
     private val featureFlags: FeatureFlagsClassic,
     @param:Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : HydratedActivatable() {
@@ -103,6 +105,13 @@ constructor(
     var legacyUseSplitShade: Boolean by mutableStateOf(false)
         private set
 
+    private var resourceUseSplitShade: Boolean = false
+    private var isSplitShadeDisabled: Boolean = false
+
+    private fun updateLegacyUseSplitShade() {
+        legacyUseSplitShade = !isSplitShadeDisabled && resourceUseSplitShade
+    }
+
     private fun updateFromResources() {
         isFullWidthShade = resources.getBoolean(R.bool.config_isFullWidthShade)
         isDualShadeEnabledByDefault = resources.getBoolean(R.bool.config_dualShadeEnabledByDefault)
@@ -110,10 +119,11 @@ constructor(
             resources.getBoolean(com.android.settingslib.R.bool.config_useDualShadeSetting)
         isNotificationShadeOnTopEnd = resources.getBoolean(R.bool.config_notificationShadeOnTopEnd)
 
-        legacyUseSplitShade =
+        resourceUseSplitShade =
             resources.getBoolean(R.bool.config_use_split_notification_shade) ||
                 (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE) &&
                     resources.getBoolean(R.bool.force_config_use_split_notification_shade))
+        updateLegacyUseSplitShade()
     }
 
     override suspend fun onActivated() {
@@ -123,6 +133,16 @@ constructor(
                     .emitOnStart()
                     .flowOn(backgroundDispatcher)
                     .collect { updateFromResources() }
+            }
+
+            launch {
+                systemSettingsRepository
+                    .boolSetting(Settings.System.QS_DISABLE_SPLIT_SHADE, defaultValue = false)
+                    .flowOn(backgroundDispatcher)
+                    .collect { disabled ->
+                        isSplitShadeDisabled = disabled
+                        updateLegacyUseSplitShade()
+                    }
             }
 
             if (SceneContainerFlag.isEnabled) {

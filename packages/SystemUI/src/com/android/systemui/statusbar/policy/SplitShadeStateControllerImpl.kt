@@ -15,20 +15,69 @@
  */
 package com.android.systemui.statusbar.policy
 
+import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.Handler
+import android.os.UserHandle
+import android.provider.Settings
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.phone.ConfigurationForwarder
 import javax.inject.Inject
 
 /**
  * Source of truth for split shade state: should or should not use split shade based on orientation,
- * screen width, and flags.
+ * screen width, user preference, and flags.
  */
 @SysUISingleton
-class SplitShadeStateControllerImpl @Inject constructor(private val featureFlags: FeatureFlags) :
-    SplitShadeStateController {
+class SplitShadeStateControllerImpl
+@Inject
+constructor(
+    private val featureFlags: FeatureFlags,
+    @Application private val context: Context,
+    @Main private val mainHandler: Handler,
+    @Main private val configurationForwarder: ConfigurationForwarder,
+) : SplitShadeStateController {
+
+    private var isSplitShadeDisabled: Boolean = readSplitShadeDisabled()
+
+    private val splitShadeObserver =
+        object : ContentObserver(mainHandler) {
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                val disabled = readSplitShadeDisabled()
+                if (disabled != isSplitShadeDisabled) {
+                    isSplitShadeDisabled = disabled
+                    configurationForwarder.onConfigurationChanged(
+                        Configuration(context.resources.configuration)
+                    )
+                }
+            }
+        }
+
+    init {
+        context.contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.QS_DISABLE_SPLIT_SHADE),
+            false,
+            splitShadeObserver,
+            UserHandle.USER_ALL,
+        )
+    }
+
+    private fun readSplitShadeDisabled(): Boolean {
+        return Settings.System.getIntForUser(
+            context.contentResolver,
+            Settings.System.QS_DISABLE_SPLIT_SHADE,
+            0,
+            UserHandle.USER_CURRENT,
+        ) != 0
+    }
 
     @Deprecated(
         message = "This is deprecated, please use ShadeInteractor#isSplitShade instead",
@@ -39,6 +88,9 @@ class SplitShadeStateControllerImpl @Inject constructor(private val featureFlags
             ),
     )
     override fun shouldUseSplitNotificationShade(resources: Resources): Boolean {
+        if (isSplitShadeDisabled) {
+            return false
+        }
         return (resources.getBoolean(R.bool.config_use_split_notification_shade) ||
             (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE) &&
                 resources.getBoolean(R.bool.force_config_use_split_notification_shade)))

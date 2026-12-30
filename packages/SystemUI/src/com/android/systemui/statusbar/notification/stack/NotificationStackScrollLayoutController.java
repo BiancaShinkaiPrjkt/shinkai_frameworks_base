@@ -369,6 +369,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final NotificationListViewBinder mViewBinder;
 
     private void updateResources() {
+        mView.updateSplitNotificationShade();
         mNotificationStackSizeCalculator.updateResources();
     }
 
