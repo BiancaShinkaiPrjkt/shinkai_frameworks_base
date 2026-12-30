@@ -77,6 +77,9 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
     /** @see [BatteryRepository.isShowBatteryPercentSettingEnabled] */
     val isBatteryPercentSettingEnabled = repo.isShowBatteryPercentSettingEnabled
 
+    /** @see [BatteryRepository.batteryPercentStyle] */
+    val batteryPercentStyle = repo.batteryPercentStyle.map { BatteryPercentStyle.fromInt(it) }
+
     /**
      * The battery attribution (@see [BatteryAttributionModel]) describes the attribution that best
      * represents the current battery charging state. If charging, the attribution is
@@ -120,4 +123,18 @@ enum class BatteryAttributionModel {
     PowerSave,
     Charging,
     Unknown,
+}
+
+/** Display placement mode for status bar battery percentage */
+enum class BatteryPercentStyle(val value: Int) {
+    INSIDE(0),
+    OUTSIDE_RIGHT(1),
+    OUTSIDE_LEFT(2),
+    PERCENT_ONLY(3),
+    HIDDEN(4);
+
+    companion object {
+        fun fromInt(value: Int): BatteryPercentStyle =
+            entries.firstOrNull { it.value == value } ?: INSIDE
+    }
 }

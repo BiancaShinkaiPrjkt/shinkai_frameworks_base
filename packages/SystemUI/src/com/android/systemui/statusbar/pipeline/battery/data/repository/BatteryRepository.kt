@@ -35,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -76,6 +77,14 @@ interface BatteryRepository {
      * battery percentage in the home screen status bar
      */
     val isShowBatteryPercentSettingEnabled: StateFlow<Boolean>
+
+    /**
+     * [Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE]. User preference for how the status bar
+     * battery percentage is positioned (0 = inside, 1 = outside right, 2 = outside left,
+     * 3 = percentage only, 4 = hidden).
+     */
+    val batteryPercentStyle: StateFlow<Int>
+        get() = MutableStateFlow(0)
 
     /**
      * If available, this flow yields a string that describes the approximate time remaining for the
@@ -267,6 +276,21 @@ constructor(
             .stateIn(scope, SharingStarted.Lazily, default)
     }
 
+    override val batteryPercentStyle: StateFlow<Int> =
+        settingsRepository
+            .intSetting(
+                name = Settings.System.STATUS_BAR_BATTERY_PERCENT_STYLE,
+                defaultValue = 0,
+            )
+            .flowOn(bgDispatcher)
+            .distinctUntilChanged()
+            .logDiffsForTable(
+                tableLogBuffer = tableLog,
+                columnName = COL_BATTERY_PERCENT_STYLE,
+                initialValue = 0,
+            )
+            .stateIn(scope, SharingStarted.Lazily, 0)
+
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {
         while (true) {
@@ -304,6 +328,7 @@ constructor(
         private const val COL_LEVEL = "level"
         private const val COL_UNKNOWN = "unknown"
         private const val COL_SHOW_PERCENT_SETTING = "showPercentSetting"
+        private const val COL_BATTERY_PERCENT_STYLE = "batteryPercentStyle"
         private const val COL_TIME_REMAINING_EST = "timeRemainingEstimate"
     }
 }

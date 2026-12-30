@@ -32,6 +32,7 @@ import com.android.systemui.statusbar.pipeline.battery.domain.interactor.Battery
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.PowerSave
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Unknown
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryInteractor
+import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryPercentStyle
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import dagger.assisted.AssistedFactory
@@ -48,6 +49,7 @@ sealed class BatteryViewModel(
     val interactor: BatteryInteractor,
     shouldShowPercent: Flow<Boolean>,
     @Application context: Context,
+    respectHiddenStyle: Boolean = true,
 ) : HydratedActivatable() {
 
     val level by interactor.level.hydratedStateOf(initialValue = 0)
@@ -60,9 +62,26 @@ sealed class BatteryViewModel(
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
         interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
 
+    private val _percentStyle: Flow<BatteryPercentStyle> =
+        combine(shouldShowPercent, interactor.batteryPercentStyle) { showPercent, style ->
+            when {
+                !showPercent -> BatteryPercentStyle.HIDDEN
+                style == BatteryPercentStyle.HIDDEN ->
+                    if (respectHiddenStyle) {
+                        BatteryPercentStyle.HIDDEN
+                    } else {
+                        BatteryPercentStyle.INSIDE
+                    }
+                else -> style
+            }
+        }
+
+    val percentStyle: BatteryPercentStyle by
+        _percentStyle.hydratedStateOf(initialValue = BatteryPercentStyle.HIDDEN)
+
     private val _glyphList: Flow<List<BatteryGlyph>> =
-        shouldShowPercent.flatMapLatest {
-            if (it) {
+        _percentStyle.flatMapLatest { style ->
+            if (style == BatteryPercentStyle.INSIDE) {
                 levelGlyphs
             } else {
                 flowOf(emptyList())
@@ -236,6 +255,7 @@ sealed class BatteryViewModel(
             interactor = interactor,
             shouldShowPercent = flowOf(true),
             context = context,
+            respectHiddenStyle = false,
         ) {
 
         @AssistedFactory

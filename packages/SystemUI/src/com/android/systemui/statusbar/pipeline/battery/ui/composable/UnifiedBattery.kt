@@ -18,6 +18,13 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
 
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,14 +52,20 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription as semanticsContentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
 import androidx.compose.ui.util.fastFirstOrNull
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryPercentStyle
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
+import java.text.NumberFormat
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
@@ -97,21 +110,121 @@ fun UnifiedBattery(
         }
     }
 
-    BatteryLayout(
-        attribution = viewModel.attribution,
-        levelProvider = { viewModel.level },
-        isFullProvider = { viewModel.isFull },
-        glyphsProvider = { viewModel.glyphList },
-        colorsProvider = colorProvider,
-        modifier =
-            modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged {
-                relativeLayoutBounds ->
-                bounds =
-                    with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
-            },
-        contentDescription = viewModel.contentDescription.load() ?: "",
-        showProtection = showProtection,
+    val contentDesc = viewModel.contentDescription.load() ?: ""
+    val rootModifier =
+        modifier.sysuiResTag(BatteryViewModel.TEST_TAG).onLayoutRectChanged { relativeLayoutBounds ->
+            bounds = with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
+        }
+
+    when (viewModel.percentStyle) {
+        BatteryPercentStyle.INSIDE,
+        BatteryPercentStyle.HIDDEN -> {
+            BatteryLayout(
+                attribution = viewModel.attribution,
+                levelProvider = { viewModel.level },
+                isFullProvider = { viewModel.isFull },
+                glyphsProvider = { viewModel.glyphList },
+                colorsProvider = colorProvider,
+                modifier = rootModifier,
+                contentDescription = contentDesc,
+                showProtection = showProtection,
+            )
+        }
+        BatteryPercentStyle.OUTSIDE_RIGHT -> {
+            Row(
+                modifier = rootModifier,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BatteryLayout(
+                    attribution = viewModel.attribution,
+                    levelProvider = { viewModel.level },
+                    isFullProvider = { viewModel.isFull },
+                    glyphsProvider = { viewModel.glyphList },
+                    colorsProvider = colorProvider,
+                    modifier = Modifier.fillMaxHeight(),
+                    contentDescription = contentDesc,
+                    showProtection = showProtection,
+                )
+                BatteryPercentText(level = viewModel.level, colorsProvider = colorProvider)
+            }
+        }
+        BatteryPercentStyle.OUTSIDE_LEFT -> {
+            Row(
+                modifier = rootModifier,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BatteryPercentText(level = viewModel.level, colorsProvider = colorProvider)
+                BatteryLayout(
+                    attribution = viewModel.attribution,
+                    levelProvider = { viewModel.level },
+                    isFullProvider = { viewModel.isFull },
+                    glyphsProvider = { viewModel.glyphList },
+                    colorsProvider = colorProvider,
+                    modifier = Modifier.fillMaxHeight(),
+                    contentDescription = contentDesc,
+                    showProtection = showProtection,
+                )
+            }
+        }
+        BatteryPercentStyle.PERCENT_ONLY -> {
+            Row(
+                modifier =
+                    rootModifier.semantics(mergeDescendants = true) {
+                        semanticsContentDescription = contentDesc
+                    },
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BatteryPercentText(level = viewModel.level, colorsProvider = colorProvider)
+                viewModel.attribution?.let { attr ->
+                    StandaloneBatteryAttribution(
+                        attr = attr,
+                        colorsProvider = colorProvider,
+                        modifier =
+                            Modifier.fillMaxHeight(0.8f).aspectRatio(attr.width / attr.height),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BatteryPercentText(
+    level: Int?,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+) {
+    if (level == null) return
+    val text = remember(level) { NumberFormat.getPercentInstance().format(level / 100.0) }
+    val baseStyle = BatteryViewModel.getStatusBarBatteryTextStyle()
+    Text(
+        text = text,
+        color = colorsProvider().attribution,
+        style =
+            baseStyle.copy(
+                lineHeight = baseStyle.fontSize,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            ),
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier.wrapContentHeight(align = Alignment.CenterVertically, unbounded = true),
     )
+}
+
+@Composable
+private fun StandaloneBatteryAttribution(
+    attr: BatteryGlyph,
+    colorsProvider: () -> BatteryColors,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val s = attr.scaleTo(size.width, size.height)
+        val colors = colorsProvider()
+        scale(s, pivot = Offset.Zero) { drawPath(attr.path, color = colors.attribution) }
+    }
 }
 
 @Composable

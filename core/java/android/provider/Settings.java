@@ -6786,6 +6786,24 @@ public final class Settings {
         public static final String SHOW_BATTERY_PERCENT = "status_bar_show_battery_percent";
 
         /**
+         * Status bar battery percentage display style:
+         * 0 = inside icon, 1 = outside right, 2 = outside left, 3 = percentage only, 4 = hidden.
+         */
+        @Hide
+        @Readable
+        public static final String STATUS_BAR_BATTERY_PERCENT_STYLE =
+                "status_bar_battery_percent_style";
+
+        /**
+         * Last non-hidden status bar battery percentage style for restoring when toggling
+         * {@link #SHOW_BATTERY_PERCENT} back on.
+         */
+        @Hide
+        @Readable
+        public static final String STATUS_BAR_BATTERY_PERCENT_LAST_STYLE =
+                "status_bar_battery_percent_last_style";
+
+        /**
          * Whether or not to enable multiple audio focus.
          * When enabled, requires more management by user over application playback activity,
          * for instance pausing media apps when another starts.
@@ -7435,6 +7453,8 @@ public final class Settings {
             PRIVATE_SETTINGS.add(LOCK_TO_APP_ENABLED);
             PRIVATE_SETTINGS.add(EGG_MODE);
             PRIVATE_SETTINGS.add(SHOW_BATTERY_PERCENT);
+            PRIVATE_SETTINGS.add(STATUS_BAR_BATTERY_PERCENT_STYLE);
+            PRIVATE_SETTINGS.add(STATUS_BAR_BATTERY_PERCENT_LAST_STYLE);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE);
             PRIVATE_SETTINGS.add(DISPLAY_COLOR_MODE_VENDOR_HINT);
             PRIVATE_SETTINGS.add(LOCALE_PREFERENCES);
