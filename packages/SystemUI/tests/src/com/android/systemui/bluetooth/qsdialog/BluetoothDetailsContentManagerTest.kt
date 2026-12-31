@@ -115,6 +115,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                     logger,
                     dialogTransitionAnimator,
                     activityStarter,
+                    mock<DualAudioSharingController>(),
                 )
 
             icon = Pair(drawable, DEVICE_NAME)
@@ -250,6 +251,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                         logger,
                         dialogTransitionAnimator,
                         activityStarter,
+                        mock<DualAudioSharingController>(),
                     )
                     .Adapter()
                     .DeviceItemViewHolder(view)
@@ -376,6 +378,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                             logger,
                             dialogTransitionAnimator,
                             activityStarter,
+                            mock<DualAudioSharingController>(),
                         )
                     contentManager.bind(
                         contentView = contentView,
@@ -412,6 +415,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                             logger,
                             dialogTransitionAnimator,
                             activityStarter,
+                            mock<DualAudioSharingController>(),
                         )
                     contentManager.bind(
                         contentView = contentView,
@@ -448,6 +452,7 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                             logger,
                             dialogTransitionAnimator,
                             activityStarter,
+                            mock<DualAudioSharingController>(),
                         )
                     contentManager.bind(
                         contentView = contentView,
@@ -467,6 +472,48 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                 job.cancel()
             }
         }
+    }
+
+    @Test
+    fun dualAudio_pendingUsesNewPairWhileOldPairIsConnected() {
+        val first = "00:11:22:33:44:01"
+        val second = "00:11:22:33:44:02"
+        val third = "00:11:22:33:44:03"
+        val state = checkNotNull(DualAudioState.parse(
+            """{"status":"connecting","sharing":true,"devices":["$first","$second"],
+                "requested":["$first","$third"]}"""
+        ))
+
+        assertThat(state.connecting).isTrue()
+        assertThat(state.devices).containsExactly(first, third).inOrder()
+    }
+
+    @Test
+    fun dualAudio_lostReceiverDoesNotAdvertiseTwoPlayingDevices() {
+        val state = checkNotNull(DualAudioState.parse(
+            """{"status":"ready","sharing":true,"devices":["00:11:22:33:44:01"],"codec":"AAC"}"""
+        ))
+
+        assertThat(state.sharing).isFalse()
+        assertThat(state.waiting).isTrue()
+        assertThat(state.codec).isNull()
+    }
+
+    @Test
+    fun dualAudio_singleDeviceTransferIsNotSharing() {
+        val state = checkNotNull(DualAudioState.parse(
+            """{"status":"connecting","sharing":false,"requested":["00:11:22:33:44:01"]}"""
+        ))
+
+        assertThat(state.sharing).isFalse()
+        assertThat(state.connecting).isFalse()
+        assertThat(state.waiting).isFalse()
+    }
+
+    @Test
+    fun dualAudio_invalidStateIsIgnored() {
+        assertThat(DualAudioState.parse("invalid")).isNull()
+        assertThat(DualAudioState.parse("{}")).isNull()
     }
 
     @Test

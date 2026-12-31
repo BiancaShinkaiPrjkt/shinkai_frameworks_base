@@ -1890,4 +1890,16 @@
 
     <!-- The name of the screen for seeing and installing system updates. [CHAR LIMIT=40]-->
     <string name="system_update_settings_list_item_title">System Updates</string>
+
+
+    <!-- Classic Bluetooth audio sharing picker in Sound and Quick Settings. -->
+    <string name="dual_audio_select">Choose two audio devices</string>
+    <string name="dual_audio_start">Start sharing</string>
+    <string name="dual_audio_stop">Stop sharing</string>
+    <string name="dual_audio_loading">Finding paired devices…</string>
+    <string name="dual_audio_pair">Pair two Bluetooth headphones or speakers and enable media audio for both. For dual-mode devices, turn off LE Audio first.</string>
+    <string name="dual_audio_device">Bluetooth device %1$d</string>
+    <string name="dual_audio_limit">Deselect a device to choose another.</string>
+    <string name="dual_audio_unavailable">Bluetooth audio sharing is unavailable right now.</string>
+    <string name="dual_audio_changed">Couldn’t change audio sharing. Check your Bluetooth devices and try again.</string>
 </resources>
