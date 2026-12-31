@@ -135,4 +135,12 @@
 
     <!-- Notification counter -->
     <string name="status_bar_notification_info_overflow" translatable="false">\u221E</string>
+
+    <!-- Preferred network QS tile -->
+    <string name="quick_settings_preferred_network_label">Preferred network</string>
+    <string name="quick_settings_preferred_network_2g" translatable="false">2G</string>
+    <string name="quick_settings_preferred_network_3g" translatable="false">3G</string>
+    <string name="quick_settings_preferred_network_4g" translatable="false">4G</string>
+    <string name="quick_settings_preferred_network_5g" translatable="false">5G</string>
+    <string name="quick_settings_preferred_network_unavailable">No SIM</string>
 </resources>
