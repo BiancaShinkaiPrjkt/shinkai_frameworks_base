@@ -17,9 +17,12 @@
 package com.android.systemui.screenshot
 
 import android.app.IActivityTaskManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.provider.Settings
 import android.view.IWindowManager
+import android.window.ScreenCapture
 import android.window.ScreenCaptureInternal
 import android.window.ScreenCaptureInternal.CaptureArgs
 import android.window.TaskSnapshotManager
@@ -35,14 +38,21 @@ private const val TAG = "ImageCaptureImpl"
 open class ImageCaptureImpl
 @Inject
 constructor(
+    private val context: Context,
     private val windowManager: IWindowManager,
     private val atmService: IActivityTaskManager,
     @Background private val bgContext: CoroutineDispatcher,
 ) : ImageCapture {
 
     override fun captureDisplay(displayId: Int, crop: Rect?, exclusionMask: Int): Bitmap? {
-        val captureArgs =
-            CaptureArgs.Builder().setSourceCrop(crop).setExclusionMask(exclusionMask).build()
+        val captureArgsBuilder =
+            CaptureArgs.Builder().setSourceCrop(crop).setExclusionMask(exclusionMask)
+        if (shouldCaptureSecureContent()) {
+            captureArgsBuilder.setSecureContentPolicy(
+                ScreenCapture.ScreenCaptureParams.SECURE_CONTENT_POLICY_CAPTURE
+            )
+        }
+        val captureArgs = captureArgsBuilder.build()
         val syncScreenCapture = ScreenCaptureInternal.createSyncCaptureListener()
         windowManager.captureDisplay(displayId, captureArgs, syncScreenCapture)
         val buffer = syncScreenCapture.getBuffer()
@@ -61,5 +71,19 @@ constructor(
                     )
             } ?: return null
         return snapshot.wrapToBitmap()
+    }
+
+    private fun shouldCaptureSecureContent(): Boolean {
+        val resolver = context.contentResolver
+        return Settings.Global.getInt(
+            resolver,
+            Settings.Global.HIDE_SCREEN_CAPTURE_STATUS,
+            0,
+        ) == 1 ||
+            Settings.Global.getInt(
+                resolver,
+                Settings.Global.WINDOW_IGNORE_SECURE,
+                0,
+            ) == 1
     }
 }

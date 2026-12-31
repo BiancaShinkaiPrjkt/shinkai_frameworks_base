@@ -21442,6 +21442,30 @@ public final class Settings {
         public static final String WINDOW_IGNORE_SECURE = "window_ignore_secure";
 
         /**
+         * Whether to block screenshot detection callbacks.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String WINDOW_BLOCK_SCREENSHOT_DETECTION =
+                "window_block_screenshot_detection";
+
+        /**
+         * Whether to block screen recording detection callbacks.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String WINDOW_BLOCK_SCREENRECORD_DETECTION =
+                "window_block_screenrecord_detection";
+
+        /**
+         * Master switch to hide screen capture status from apps.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String HIDE_SCREEN_CAPTURE_STATUS =
+                "hide_screen_capture_status";
+
+        /**
          * Setting indicating whether Low Power Standby is enabled, if supported.
          *
          * Values are:

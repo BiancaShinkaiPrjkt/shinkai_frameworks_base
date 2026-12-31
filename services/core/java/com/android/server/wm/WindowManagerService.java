@@ -807,6 +807,10 @@ public class WindowManagerService extends IWindowManager.Stub
     boolean mIsTouchDevice;
     boolean mIsFakeTouchDevice;
 
+    private volatile boolean mBlockScreenshotDetection;
+    private volatile boolean mBlockScreenrecordDetection;
+    private volatile boolean mHideScreenCaptureStatus;
+
     final H mH = new H();
 
     /**
@@ -865,6 +869,12 @@ public class WindowManagerService extends IWindowManager.Stub
                 Settings.Secure.getUriFor(Settings.Secure.DISABLE_SECURE_WINDOWS);
         private final Uri mWindowIgnoreSecureUri =
                 Settings.Global.getUriFor(Settings.Global.WINDOW_IGNORE_SECURE);
+        private final Uri mBlockScreenshotDetectionUri =
+                Settings.Global.getUriFor(Settings.Global.WINDOW_BLOCK_SCREENSHOT_DETECTION);
+        private final Uri mBlockScreenrecordDetectionUri =
+                Settings.Global.getUriFor(Settings.Global.WINDOW_BLOCK_SCREENRECORD_DETECTION);
+        private final Uri mHideScreenCaptureStatusUri =
+                Settings.Global.getUriFor(Settings.Global.HIDE_SCREEN_CAPTURE_STATUS);
         private final Uri mMagnifyImeEnabledUri = Settings.Secure.getUriFor(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME);
         private final Uri mPolicyControlUri =
@@ -900,6 +910,12 @@ public class WindowManagerService extends IWindowManager.Stub
             resolver.registerContentObserver(mDisableSecureWindowsUri, false, this,
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(mWindowIgnoreSecureUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mBlockScreenshotDetectionUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mBlockScreenrecordDetectionUri, false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(mHideScreenCaptureStatusUri, false, this,
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(mMagnifyImeEnabledUri, false, this,
                     UserHandle.USER_ALL);
@@ -964,6 +980,13 @@ public class WindowManagerService extends IWindowManager.Stub
                 return;
             }
 
+            if (mBlockScreenshotDetectionUri.equals(uri)
+                    || mBlockScreenrecordDetectionUri.equals(uri)
+                    || mHideScreenCaptureStatusUri.equals(uri)) {
+                updateScreenCaptureDetection();
+                return;
+            }
+
             if (mMagnifyImeEnabledUri.equals(uri)) {
                 updateMagnifyIme();
             }
@@ -992,6 +1015,7 @@ public class WindowManagerService extends IWindowManager.Stub
         void loadSettings() {
             updateMaximumObscuringOpacityForTouch();
             updateDisableSecureWindows();
+            updateScreenCaptureDetection();
             updateMagnifyIme();
         }
 
@@ -1082,8 +1106,9 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         void updateDisableSecureWindows() {
-            boolean disableSecureWindows = Settings.Global.getInt(mContext.getContentResolver(),
-                    Settings.Global.WINDOW_IGNORE_SECURE, 0) != 0;
+            boolean disableSecureWindows = mHideScreenCaptureStatus
+                    || Settings.Global.getInt(mContext.getContentResolver(),
+                            Settings.Global.WINDOW_IGNORE_SECURE, 0) != 0;
             if (!disableSecureWindows && SystemProperties.getBoolean(SYSTEM_DEBUGGABLE, false)) {
                 try {
                     disableSecureWindows = Settings.Secure.getIntForUser(
@@ -1100,6 +1125,30 @@ public class WindowManagerService extends IWindowManager.Stub
             synchronized (mGlobalLock) {
                 mDisableSecureWindows = disableSecureWindows;
                 mRoot.refreshSecureSurfaceState();
+            }
+        }
+
+        void updateScreenCaptureDetection() {
+            final ContentResolver resolver = mContext.getContentResolver();
+            final boolean wasRecordBlocked = isScreenRecordDetectionBlocked();
+            final boolean wasHideStatus = mHideScreenCaptureStatus;
+
+            mBlockScreenshotDetection = Settings.Global.getInt(resolver,
+                    Settings.Global.WINDOW_BLOCK_SCREENSHOT_DETECTION, 0) != 0;
+            mBlockScreenrecordDetection = Settings.Global.getInt(resolver,
+                    Settings.Global.WINDOW_BLOCK_SCREENRECORD_DETECTION, 0) != 0;
+            mHideScreenCaptureStatus = Settings.Global.getInt(resolver,
+                    Settings.Global.HIDE_SCREEN_CAPTURE_STATUS, 0) != 0;
+
+            if (wasHideStatus != mHideScreenCaptureStatus) {
+                updateDisableSecureWindows();
+            }
+
+            if (wasRecordBlocked != isScreenRecordDetectionBlocked()
+                    && mScreenRecordingCallbackController != null) {
+                synchronized (mGlobalLock) {
+                    mScreenRecordingCallbackController.onDetectionBlockedChanged();
+                }
             }
         }
 
@@ -11800,6 +11849,9 @@ public class WindowManagerService extends IWindowManager.Stub
                 "notifyScreenshotListeners()")) {
             throw new SecurityException("Requires STATUS_BAR_SERVICE permission");
         }
+        if (isScreenshotDetectionBlocked()) {
+            return new ArrayList<>();
+        }
         synchronized (mGlobalLock) {
             final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
             if (displayContent == null) {
@@ -12099,6 +12151,14 @@ public class WindowManagerService extends IWindowManager.Stub
         synchronized (mGlobalLock) {
             mDragDropController.setGlobalDragListener(listener);
         }
+    }
+
+    boolean isScreenshotDetectionBlocked() {
+        return mHideScreenCaptureStatus || mBlockScreenshotDetection;
+    }
+
+    boolean isScreenRecordDetectionBlocked() {
+        return mHideScreenCaptureStatus || mBlockScreenrecordDetection;
     }
 
     boolean getDisableSecureWindows() {

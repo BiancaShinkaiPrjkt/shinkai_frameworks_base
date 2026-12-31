@@ -153,7 +153,8 @@ public class ScreenRecordingCallbackController {
                 return false;
             }
 
-            boolean uidInRecording = uidHasRecordedActivity(callbackInfo.mUid);
+            boolean uidInRecording = !isScreenRecordDetectionBlocked()
+                    && uidHasRecordedActivity(callbackInfo.mUid);
             mLastInvokedStateByUid.put(callbackInfo.mUid, uidInRecording);
             mCallbacks.put(binder, callbackInfo);
             return uidInRecording;
@@ -200,7 +201,8 @@ public class ScreenRecordingCallbackController {
     void onProcessActivityVisibilityChanged(int uid, boolean processVisible) {
         // If recording isn't active or there's no registered callback for the uid, there's nothing
         // to do on this visibility change.
-        if (mRecordedWC == null || !mLastInvokedStateByUid.containsKey(uid)) {
+        if (mRecordedWC == null || !mLastInvokedStateByUid.containsKey(uid)
+                || isScreenRecordDetectionBlocked()) {
             return;
         }
 
@@ -265,8 +267,10 @@ public class ScreenRecordingCallbackController {
             return;
         }
 
+        final boolean callbackState = visibleInScreenRecording && !isScreenRecordDetectionBlocked();
+
         for (int i = 0; i < uids.size(); i++) {
-            mLastInvokedStateByUid.put(uids.valueAt(i), visibleInScreenRecording);
+            mLastInvokedStateByUid.put(uids.valueAt(i), callbackState);
         }
 
         ArrayList<IScreenRecordingCallback> callbacks = new ArrayList<>();
@@ -279,12 +283,35 @@ public class ScreenRecordingCallbackController {
         mWms.mH.post(() -> {
             for (int i = 0; i < callbacks.size(); i++) {
                 try {
-                    callbacks.get(i).onScreenRecordingStateChanged(visibleInScreenRecording);
+                    callbacks.get(i).onScreenRecordingStateChanged(callbackState);
                 } catch (RemoteException e) {
                     // Client has died. Cleanup is handled via DeathRecipient.
                 }
             }
         });
+    }
+
+    @GuardedBy("WindowManagerService.mGlobalLock")
+    void onDetectionBlockedChanged() {
+        if (mRecordedWC == null || mCallbacks.isEmpty()) {
+            return;
+        }
+        final boolean blocked = isScreenRecordDetectionBlocked();
+        ArraySet<Integer> uidsToUpdate = new ArraySet<>();
+        for (int i = 0; i < mLastInvokedStateByUid.size(); i++) {
+            final int uid = mLastInvokedStateByUid.keyAt(i);
+            final boolean desired = !blocked && uidHasRecordedActivity(uid);
+            if (mLastInvokedStateByUid.valueAt(i) != desired) {
+                uidsToUpdate.add(uid);
+            }
+        }
+        if (!uidsToUpdate.isEmpty()) {
+            dispatchCallbacks(uidsToUpdate, !blocked);
+        }
+    }
+
+    private boolean isScreenRecordDetectionBlocked() {
+        return mWms.isScreenRecordDetectionBlocked();
     }
 
     void dump(PrintWriter pw) {
