@@ -65,19 +65,16 @@ class QQSGestureListener @Inject constructor(
     }
 
     override fun onDoubleTapEvent(e: MotionEvent): Boolean {
-        // Go to sleep when double tapping the QQS status bar
-        // or lockscreen (keyguard showing, but not bouncer)
-        return e.actionMasked == MotionEvent.ACTION_UP &&
-            (e.getY() < quickQsOffsetHeight ||
-                statusBarStateController.getState() == StatusBarState.KEYGUARD &&
-                    !isBouncerShowing()) &&
-            sleepOnDoubleTap(e.getEventTime())
+        // Go to sleep only when double tapping the lockscreen (keyguard showing, not bouncer).
+        return e.actionMasked == MotionEvent.ACTION_UP && sleepOnDoubleTap(e.getEventTime())
     }
 
-    /** Goes to sleep after a double tap that ended at [eventTime], wherever the taps landed. */
+    /** Goes to sleep after a double tap on the lockscreen that ended at [eventTime]. */
     fun sleepOnDoubleTap(eventTime: Long): Boolean {
         if (
-            !statusBarStateController.isDozing &&
+            statusBarStateController.getState() == StatusBarState.KEYGUARD &&
+                !isBouncerShowing() &&
+                !statusBarStateController.isDozing &&
                 doubleTapToSleepEnabled &&
                 !falsingManager.isFalseDoubleTap
         ) {
