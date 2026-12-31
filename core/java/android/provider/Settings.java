@@ -14460,6 +14460,14 @@ public final class Settings {
         @Hide
         public static final String HIDE_PRIVATESPACE_ENTRY_POINT = "hide_privatespace_entry_point";
 
+        /**
+         * Whether to show an overlay in the bottom corner of the screen on copying stuff
+         * into the clipboard.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String SHOW_CLIPBOARD_OVERLAY = "show_clipboard_overlay";
+
 	/**
          * Whether touch hovering is enabled on supported hardware
          */
