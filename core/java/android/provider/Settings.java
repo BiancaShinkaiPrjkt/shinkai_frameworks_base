@@ -7140,6 +7140,13 @@ public final class Settings {
         public static final String SCREENSHOT_CLIPBOARD_ONLY = "screenshot_clipboard_only";
 
         /**
+         * Whether to show the persistent battery stats notification.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String BATTERY_INFO_NOTIFICATION = "battery_info_notification";
+
+        /**
          * Whether to disallow the usage of
          * {@link com.android.server.wallpaper.WallpaperManagerService#setWallpaperDimAmountForUid}
          * Forces wallpaper dim to 0.

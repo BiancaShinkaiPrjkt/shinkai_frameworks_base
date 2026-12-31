@@ -18,6 +18,7 @@ package com.android.systemui.dagger
 
 import com.android.keyguard.KeyguardBiometricLockoutLogger
 import com.android.systemui.CoreStartable
+import com.android.systemui.voltage.BatteryInfoNotificationController
 import com.android.systemui.statusbar.pipeline.wifi.WifiAccelerationController
 import com.android.systemui.LatencyTester
 import com.android.systemui.SliceBroadcastRelayHandler
@@ -374,4 +375,10 @@ abstract class SystemUICoreStartableModule {
     @ClassKey(WifiAccelerationController::class)
     abstract fun bindWifiAccelerationController(impl: WifiAccelerationController): CoreStartable
 
+    @Binds
+    @IntoMap
+    @ClassKey(BatteryInfoNotificationController::class)
+    abstract fun bindBatteryInfoNotificationController(
+        impl: BatteryInfoNotificationController
+    ): CoreStartable
 }
