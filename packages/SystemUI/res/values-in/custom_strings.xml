@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Preferred network QS tile -->
-    <string name="quick_settings_preferred_network_label">Jaringan prioritas</string>
+    <string name="quick_settings_preferred_network_label">Mode jaringan</string>
     <string name="quick_settings_preferred_network_unavailable">Tanpa SIM</string>
 </resources>

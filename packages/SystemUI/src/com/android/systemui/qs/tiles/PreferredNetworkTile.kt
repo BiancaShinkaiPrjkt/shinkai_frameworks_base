@@ -81,9 +81,8 @@ constructor(
     private var registeredSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
     private var subTelephonyManager: TelephonyManager? = null
     private var isCallIdle = true
-    private var currentMode = NetworkMode.MODE_4G
-    private var supports5g = false
-    private var allow2g = true
+    private var is5gEnabled = false
+    private var supports5g = true
 
     private val subsListener =
         object : SubscriptionManager.OnSubscriptionsChangedListener() {
@@ -109,8 +108,7 @@ constructor(
             override fun onAllowedNetworkTypesChanged(reason: Int, newAllowedNetworkType: Long) {
                 if (
                     reason == TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER ||
-                        reason == TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER ||
-                        reason == TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G
+                        reason == TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_CARRIER
                 ) {
                     mHandler.post {
                         readCurrentMode()
@@ -180,14 +178,14 @@ constructor(
         if (!isTileInteractive()) return
         val tm = subTelephonyManager ?: return
 
-        val nextMode = getNextMode(currentMode)
-        currentMode = nextMode
+        val target5g = !is5gEnabled
+        is5gEnabled = target5g
         refreshState()
 
         mHandler.post {
             try {
                 val supportedRaf = tm.supportedRadioAccessFamily
-                val desired = nextMode.bitmask
+                val desired = if (target5g) BITMASK_5G else BITMASK_4G
                 val masked =
                     if (supportedRaf != 0L && (desired and supportedRaf) != 0L) {
                         desired and supportedRaf
@@ -199,7 +197,7 @@ constructor(
                     masked,
                 )
             } catch (e: Exception) {
-                Log.w(LOG_TAG, "Failed to update preferred network mode to $nextMode", e)
+                Log.w(LOG_TAG, "Failed to switch preferred network mode to 5G=$target5g", e)
             }
             readCurrentMode()
             refreshState()
@@ -208,23 +206,29 @@ constructor(
 
     override fun handleUpdateState(state: QSTile.State, arg: Any?) {
         state.label = getTileLabel()
-        state.contentDescription = state.label
+        state.icon = ResourceIcon.get(R.drawable.ic_qs_preferred_network)
 
         if (!isTileInteractive()) {
             state.state = Tile.STATE_UNAVAILABLE
-            state.icon = ResourceIcon.get(R.drawable.ic_qs_preferred_network)
             state.secondaryLabel =
                 if (activeSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
                     mContext.getString(R.string.quick_settings_preferred_network_unavailable)
                 } else {
-                    mContext.getString(currentMode.labelRes)
+                    mContext.getString(
+                        if (is5gEnabled) R.string.quick_settings_preferred_network_5g
+                        else R.string.quick_settings_preferred_network_4g
+                    )
                 }
+            state.contentDescription = state.label
             return
         }
 
-        val modeLabel = mContext.getString(currentMode.labelRes)
-        state.state = Tile.STATE_ACTIVE
-        state.icon = ResourceIcon.get(currentMode.iconRes)
+        val modeLabel =
+            mContext.getString(
+                if (is5gEnabled) R.string.quick_settings_preferred_network_5g
+                else R.string.quick_settings_preferred_network_4g
+            )
+        state.state = if (is5gEnabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         state.secondaryLabel = modeLabel
         state.contentDescription = "${state.label}, $modeLabel"
     }
@@ -235,6 +239,7 @@ constructor(
     private fun isTileInteractive(): Boolean =
         activeSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
             subTelephonyManager != null &&
+            supports5g &&
             isCallIdle &&
             !isAirplaneModeOn()
 
@@ -288,75 +293,25 @@ constructor(
             supports5g =
                 supportedRaf == 0L ||
                     (supportedRaf and TelephonyManager.NETWORK_TYPE_BITMASK_NR) != 0L
-            val enable2gMask =
-                tm.getAllowedNetworkTypesForReason(
-                    TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_ENABLE_2G
-                )
-            allow2g = (enable2gMask and TelephonyManager.NETWORK_CLASS_BITMASK_2G) != 0L
-
             val allowed =
                 tm.getAllowedNetworkTypesForReason(
                     TelephonyManager.ALLOWED_NETWORK_TYPES_REASON_USER
                 )
-            currentMode =
-                when {
-                    (allowed and TelephonyManager.NETWORK_TYPE_BITMASK_NR) != 0L ->
-                        NetworkMode.MODE_5G
-                    (allowed and BITMASK_LTE_ONLY) != 0L -> NetworkMode.MODE_4G
-                    (allowed and TelephonyManager.NETWORK_CLASS_BITMASK_3G) != 0L ->
-                        NetworkMode.MODE_3G
-                    else -> NetworkMode.MODE_2G
-                }
+            is5gEnabled = (allowed and TelephonyManager.NETWORK_TYPE_BITMASK_NR) != 0L
         } catch (e: Exception) {
             Log.w(LOG_TAG, "Failed to read preferred network mode", e)
         }
-    }
-
-    private fun getNextMode(mode: NetworkMode): NetworkMode {
-        val cycle = buildList {
-            if (allow2g) add(NetworkMode.MODE_2G)
-            add(NetworkMode.MODE_3G)
-            add(NetworkMode.MODE_4G)
-            if (supports5g) add(NetworkMode.MODE_5G)
-        }
-        val idx = cycle.indexOf(mode)
-        return if (idx == -1) cycle.first() else cycle[(idx + 1) % cycle.size]
-    }
-
-    private enum class NetworkMode(val labelRes: Int, val iconRes: Int, val bitmask: Long) {
-        MODE_2G(
-            R.string.quick_settings_preferred_network_2g,
-            R.drawable.ic_qs_network_2g,
-            BITMASK_2G,
-        ),
-        MODE_3G(
-            R.string.quick_settings_preferred_network_3g,
-            R.drawable.ic_qs_network_3g,
-            BITMASK_3G,
-        ),
-        MODE_4G(
-            R.string.quick_settings_preferred_network_4g,
-            R.drawable.ic_qs_network_4g,
-            BITMASK_4G,
-        ),
-        MODE_5G(
-            R.string.quick_settings_preferred_network_5g,
-            R.drawable.ic_qs_network_5g,
-            BITMASK_5G,
-        ),
     }
 
     companion object {
         const val TILE_SPEC = "preferred_network"
         private const val LOG_TAG = "PreferredNetworkTile"
 
-        private const val BITMASK_2G = TelephonyManager.NETWORK_CLASS_BITMASK_2G
-        private const val BITMASK_3G =
-            TelephonyManager.NETWORK_CLASS_BITMASK_3G or BITMASK_2G
-        private const val BITMASK_LTE_ONLY =
+        private const val BITMASK_4G =
             TelephonyManager.NETWORK_TYPE_BITMASK_LTE or
-                TelephonyManager.NETWORK_TYPE_BITMASK_LTE_CA
-        private const val BITMASK_4G = BITMASK_LTE_ONLY or BITMASK_3G
+                TelephonyManager.NETWORK_TYPE_BITMASK_LTE_CA or
+                TelephonyManager.NETWORK_CLASS_BITMASK_3G or
+                TelephonyManager.NETWORK_CLASS_BITMASK_2G
         private const val BITMASK_5G = TelephonyManager.NETWORK_TYPE_BITMASK_NR or BITMASK_4G
     }
 }
