@@ -156,7 +156,10 @@ public class DozeParameters implements
 
         mControlScreenOffAnimation = !getBlankEnteringDoze();
         mPowerManager = powerManager;
-        mPowerManager.setDozeAfterScreenOff(!mControlScreenOffAnimation);
+        // Handled in ControlScreenOffInteractor when SceneContainerFlag is enabled.
+        if (!SceneContainerFlag.isEnabled()) {
+            mPowerManager.setDozeAfterScreenOff(!mControlScreenOffAnimation);
+        }
         mScreenOffAnimationController = screenOffAnimationController;
         mUnlockedScreenOffAnimationController = unlockedScreenOffAnimationController;
         mStatusBarStateController = statusBarStateController;
