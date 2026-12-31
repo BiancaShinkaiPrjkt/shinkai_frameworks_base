@@ -21428,6 +21428,13 @@ public final class Settings {
         public static final String PM_DOWNGRADE_ALLOWED = "pm_downgrade_allowed";
 
         /**
+         * Control whether to remove the restriction when selecting folders through SAF.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String NO_STORAGE_RESTRICT = "no_storage_restrict";
+
+        /**
          * Control whether FLAG_SECURE is ignored for all windows.
          */
         @Hide
