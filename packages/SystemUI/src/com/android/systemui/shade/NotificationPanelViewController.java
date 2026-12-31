@@ -484,6 +484,7 @@ public final class NotificationPanelViewController implements
     private final NavigationBarController mNavigationBarController;
     private final int mDisplayId;
     private boolean mDoubleTapToSleepEnabled;
+    private boolean mDoubleTapToSleepStatusBarEnabled;
     private GestureDetector mDoubleTapGesture;
 
     private final KeyguardIndicationController mKeyguardIndicationController;
@@ -808,6 +809,8 @@ public final class NotificationPanelViewController implements
                         Settings.System.DOUBLE_TAP_SLEEP_GESTURE,
                         mResources.getBoolean(com.android.internal.R.bool.
                                 config_dt2sGestureEnabledByDefault) ? 1 : 0) != 0;
+                mDoubleTapToSleepStatusBarEnabled = Settings.System.getInt(mContentResolver,
+                        Settings.System.DOUBLE_TAP_SLEEP_STATUS_BAR, 0) != 0;
             }
         };
         mConversationNotificationManager = conversationNotificationManager;
@@ -3697,6 +3700,9 @@ public final class NotificationPanelViewController implements
             mContentResolver.registerContentObserver(Settings.System.getUriFor(
                     Settings.System.DOUBLE_TAP_SLEEP_GESTURE), false,
                     mDoubleTapToSleepObserver);
+            mContentResolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.DOUBLE_TAP_SLEEP_STATUS_BAR), false,
+                    mDoubleTapToSleepObserver);
             mDoubleTapToSleepObserver.onChange(true);
             // Theme might have changed between inflating this view and attaching it to the
             // window, so
@@ -4043,7 +4049,10 @@ public final class NotificationPanelViewController implements
                 return false;
             }
 
-            if (mDoubleTapToSleepEnabled && mBarState == KEYGUARD && !mPulsing && !mDozing) {
+            final boolean dt2sAllowed = (mBarState == KEYGUARD)
+                    ? mDoubleTapToSleepEnabled
+                    : mDoubleTapToSleepStatusBarEnabled;
+            if (dt2sAllowed && !mPulsing && !mDozing) {
                 mDoubleTapGesture.onTouchEvent(event);
             }
 

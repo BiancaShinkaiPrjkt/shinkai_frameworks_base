@@ -267,6 +267,7 @@ public final class DoubleTapToSleepController implements CoreStartable {
         if (mStatusBarStateController.getState() != StatusBarState.SHADE) {
             return "status_bar_state=" + mStatusBarStateController.getState();
         }
+        if (mStatusBarStateController.isExpanded()) return "shade_expanded";
         if (mOverviewShown) return "overview";
         if (mImeVisible) return "ime";
         if (mBubbleExpanded) return "bubble";

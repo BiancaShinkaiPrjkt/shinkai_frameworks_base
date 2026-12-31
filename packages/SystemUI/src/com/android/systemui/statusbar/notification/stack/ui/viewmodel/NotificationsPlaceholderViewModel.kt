@@ -203,7 +203,7 @@ constructor(
 
     /** Called when empty notification shade space is double tapped. */
     fun onEmptySpaceDoubleTap() {
-        qqsGestureListener.get().sleepOnDoubleTap(SystemClock.uptimeMillis())
+        qqsGestureListener.get().sleepOnDoubleTapFromShade(SystemClock.uptimeMillis())
     }
 
     fun setHeadsUpBounds(space: YSpace) {

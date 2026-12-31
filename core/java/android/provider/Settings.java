@@ -7052,6 +7052,13 @@ public final class Settings {
         public static final String DOUBLE_TAP_SLEEP_GESTURE = "double_tap_sleep_gesture";
 
         /**
+         * Whether to enable double-tap to sleep on the status bar and Quick Settings shade.
+         * @hide
+         */
+        @android.annotation.Hide
+        public static final String DOUBLE_TAP_SLEEP_STATUS_BAR = "double_tap_sleep_status_bar";
+
+        /**
          * Force full screen for devices with cutout
          */
         @Hide

@@ -44,6 +44,7 @@ class QQSGestureListener @Inject constructor(
 ) : GestureDetector.SimpleOnGestureListener() {
 
     private var doubleTapToSleepEnabled = false
+    private var doubleTapToSleepStatusBarEnabled = false
     private val quickQsOffsetHeight: Int
 
     init {
@@ -53,10 +54,16 @@ class QQSGestureListener @Inject constructor(
                         context.contentResolver, Settings.System.DOUBLE_TAP_SLEEP_GESTURE,
                         if (context.resources.getBoolean(com.android.internal.
                                 R.bool.config_dt2sGestureEnabledByDefault)) 1 else 0) != 0
+                doubleTapToSleepStatusBarEnabled = Settings.System.getInt(
+                        context.contentResolver, Settings.System.DOUBLE_TAP_SLEEP_STATUS_BAR,
+                        0) != 0
             }
         }
         context.contentResolver.registerContentObserver(
                 Settings.System.getUriFor(Settings.System.DOUBLE_TAP_SLEEP_GESTURE),
+                false, contentObserver)
+        context.contentResolver.registerContentObserver(
+                Settings.System.getUriFor(Settings.System.DOUBLE_TAP_SLEEP_STATUS_BAR),
                 false, contentObserver)
         contentObserver.onChange(true)
 
@@ -65,19 +72,28 @@ class QQSGestureListener @Inject constructor(
     }
 
     override fun onDoubleTapEvent(e: MotionEvent): Boolean {
-        // Go to sleep only when double tapping the lockscreen (keyguard showing, not bouncer).
-        return e.actionMasked == MotionEvent.ACTION_UP && sleepOnDoubleTap(e.getEventTime())
+        if (e.actionMasked != MotionEvent.ACTION_UP) return false
+        if (e.getY() < quickQsOffsetHeight && doubleTapToSleepStatusBarEnabled) {
+            return goToSleepIfAllowed(e.getEventTime())
+        }
+        return sleepOnDoubleTap(e.getEventTime())
     }
 
     /** Goes to sleep after a double tap on the lockscreen that ended at [eventTime]. */
     fun sleepOnDoubleTap(eventTime: Long): Boolean {
-        if (
-            statusBarStateController.getState() == StatusBarState.KEYGUARD &&
-                !isBouncerShowing() &&
-                !statusBarStateController.isDozing &&
-                doubleTapToSleepEnabled &&
-                !falsingManager.isFalseDoubleTap
-        ) {
+        return statusBarStateController.getState() == StatusBarState.KEYGUARD &&
+            !isBouncerShowing() &&
+            doubleTapToSleepEnabled &&
+            goToSleepIfAllowed(eventTime)
+    }
+
+    /** Goes to sleep after a double tap on the status bar or empty shade space. */
+    fun sleepOnDoubleTapFromShade(eventTime: Long): Boolean {
+        return doubleTapToSleepStatusBarEnabled && goToSleepIfAllowed(eventTime)
+    }
+
+    private fun goToSleepIfAllowed(eventTime: Long): Boolean {
+        if (!statusBarStateController.isDozing && !falsingManager.isFalseDoubleTap) {
             powerManager.goToSleep(
                 eventTime,
                 PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP,
