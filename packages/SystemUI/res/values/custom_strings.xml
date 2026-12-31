@@ -141,4 +141,7 @@
     <string name="quick_settings_preferred_network_4g" translatable="false">4G</string>
     <string name="quick_settings_preferred_network_5g" translatable="false">5G</string>
     <string name="quick_settings_preferred_network_unavailable">No SIM</string>
+
+    <!-- Label for UI element which writes a clipboard-only screenshot to storage [CHAR LIMIT=30] -->
+    <string name="screenshot_save_to_storage_label">Save to storage</string>
 </resources>
