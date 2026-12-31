@@ -7126,6 +7126,16 @@ public final class Settings {
         public static final String SCREENSHOT_SHUTTER_SOUND = "screenshot_shutter_sound";
 
         /**
+         * Whether to disallow the usage of
+         * {@link com.android.server.wallpaper.WallpaperManagerService#setWallpaperDimAmountForUid}
+         * Forces wallpaper dim to 0.
+         * @hide
+         */
+        @android.annotation.Hide
+        @Readable
+        public static final String BLOCK_WALLPAPER_DIMMING = "block_wallpaper_dimming";
+
+        /**
          * Whether to display cross sign for a data disabled connection
          */
         @Hide

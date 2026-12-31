@@ -104,6 +104,7 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.storage.StorageManager;
+import android.provider.Settings;
 import android.service.wallpaper.IWallpaperConnection;
 import android.service.wallpaper.IWallpaperEngine;
 import android.service.wallpaper.IWallpaperService;
@@ -3075,6 +3076,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 List<WallpaperData> wallpapers = (lockWallpaper != null)
                         ? List.of(homeWallpaper, lockWallpaper)
                         : List.of(homeWallpaper);
+                final boolean isDimBlocked = checkIsDimBlockedByUser();
+                final float effectiveDimAmount = isDimBlocked ? 0.0f : dimAmount;
                 boolean permanentDimChanged = false;
                 boolean dimApplied = false;
                 for (WallpaperData wallpaper : wallpapers) {
@@ -3088,14 +3091,14 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                                     wallpaper.mAppIdToDimAmount.removeAt(i);
                                 }
                             }
-                            if (dimAmount == 0.0f) {
+                            if (effectiveDimAmount == 0.0f) {
                                 wallpaper.mAppIdToDimAmount.remove(appId);
                             } else {
-                                wallpaper.mAppIdToDimAmount.put(appId, dimAmount);
+                                wallpaper.mAppIdToDimAmount.put(appId, effectiveDimAmount);
                             }
                         }
 
-                        float maxDimAmount = getHighestDimAmountFromMap(
+                        float maxDimAmount = isDimBlocked ? 0.0f : getHighestDimAmountFromMap(
                                 wallpaper.mAppIdToDimAmount);
                         if (wallpaper.mWallpaperDimAmount != maxDimAmount && !temporary) {
                             // When the permanent dim caused the dim saved in wallpaper data
@@ -3107,7 +3110,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                         if (wallpaper.connection != null) {
                             wallpaper.connection.forEachDisplayConnector(connector -> {
                                 if (temporary) {
-                                    connector.setTemporaryDimAmount(dimAmount);
+                                    connector.setTemporaryDimAmount(effectiveDimAmount);
                                 }
                                 connector.applyDimming(maxDimAmount);
                             });
@@ -3122,8 +3125,9 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                             final DisplayConnector targetConnector =
                                     wallpaper.connection.mDisplayConnector.get(displayId);
                             if (targetConnector != null) {
-                                targetConnector.setTemporaryDimAmount(dimAmount);
-                                targetConnector.applyDimming(wallpaper.mWallpaperDimAmount);
+                                targetConnector.setTemporaryDimAmount(effectiveDimAmount);
+                                targetConnector.applyDimming(
+                                        isDimBlocked ? 0.0f : wallpaper.mWallpaperDimAmount);
                             }
                         }
                     }
@@ -3148,10 +3152,17 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         }
     }
 
+    private boolean checkIsDimBlockedByUser() {
+        return Settings.System.getInt(mContext.getContentResolver(),
+                Settings.System.BLOCK_WALLPAPER_DIMMING, 0) == 1;
+    }
+
     /** Legacy method */
     private void setWallpaperDimAmountForUid(int uid, float dimAmount, int displayId,
             boolean temporary) {
         checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
+        final boolean isDimBlocked = checkIsDimBlockedByUser();
+        final float effectiveDimAmount = isDimBlocked ? 0.0f : dimAmount;
         final long ident = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
@@ -3163,14 +3174,15 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     WallpaperData lockWallpaper = mLockWallpaperMap.get(userId);
 
                     if (!temporary) {
-                        if (dimAmount == 0.0f) {
+                        if (effectiveDimAmount == 0.0f) {
                             wallpaper.mAppIdToDimAmount.remove(uid);
                         } else {
-                            wallpaper.mAppIdToDimAmount.put(uid, dimAmount);
+                            wallpaper.mAppIdToDimAmount.put(uid, effectiveDimAmount);
                         }
                     }
 
-                    float maxDimAmount = getHighestDimAmountFromMap(wallpaper.mAppIdToDimAmount);
+                    float maxDimAmount = isDimBlocked
+                            ? 0.0f : getHighestDimAmountFromMap(wallpaper.mAppIdToDimAmount);
                     boolean permanentDimChanged = false;
                     if (wallpaper.mWallpaperDimAmount != maxDimAmount && !temporary) {
                         // When the permanent dim caused the dim saved in wallpaper data changed,
@@ -3189,7 +3201,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                         if (wp != null && wp.connection != null) {
                             wp.connection.forEachDisplayConnector(connector -> {
                                 if (temporary) {
-                                    connector.setTemporaryDimAmount(dimAmount);
+                                    connector.setTemporaryDimAmount(effectiveDimAmount);
                                 }
                                 connector.applyDimming(maxDimAmount);
                             });
@@ -3210,7 +3222,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     final DisplayConnector systemConnector =
                             wallpaper.connection.mDisplayConnector.get(displayId);
                     if (systemConnector != null) {
-                        systemConnector.setTemporaryDimAmount(dimAmount);
+                        systemConnector.setTemporaryDimAmount(effectiveDimAmount);
                         systemConnector.applyDimming(wallpaper.mWallpaperDimAmount);
                     }
                     if (fallbackWallpaperDimAmountBugfix()) {
