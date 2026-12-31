@@ -19,10 +19,15 @@ package com.android.internal.app;
 import android.bluetooth.BluetoothActivityEnergyInfo;
 import android.os.BatteryUsageStats;
 import android.os.BatteryUsageStatsQuery;
+import android.os.BatterySummaryStats;
 import android.os.BluetoothBatteryStats;
 import android.os.ParcelFileDescriptor;
 import android.os.ResultReceiver;
+import android.os.SuspendStats;
+import android.os.UidAlarmStats;
+import android.os.UidWakelockStats;
 import android.os.WakeLockStats;
+import android.os.WakeupSourceStats;
 import android.os.WorkSource;
 import android.os.connectivity.CellularBatteryStats;
 import android.os.connectivity.WifiActivityEnergyInfo;
@@ -304,4 +309,19 @@ interface IBatteryStats {
     /** @hide */
     @EnforcePermission("BATTERY_STATS")
     void resetAllStats();
+
+    @EnforcePermission("BATTERY_STATS")
+    BatterySummaryStats getBatterySummaryStats();
+    @EnforcePermission("BATTERY_STATS")
+    WakeupSourceStats[] getKernelWakeupStats();
+    @EnforcePermission("BATTERY_STATS")
+    SuspendStats getSystemSuspendStats();
+    @EnforcePermission("BATTERY_STATS")
+    UidWakelockStats[] getUidWakelockStats();
+    @EnforcePermission("BATTERY_STATS")
+    UidAlarmStats[] getUidAlarmStats();
+    @EnforcePermission("BATTERY_STATS")
+    WakeupSourceStats[] getWakeupReasonStats();
+    @EnforcePermission("DEVICE_POWER")
+    void resetStatistics();
 }
