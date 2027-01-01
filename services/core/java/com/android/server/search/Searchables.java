@@ -374,6 +374,20 @@ public class Searchables {
             }
         }
 
+        // Honor Settings.Secure.selected_search_engine when no explicit global
+        // search component is set so QPR2 Pixel Launcher OSE fallback matches it.
+        final String selectedSearchEngine = Settings.Secure.getStringForUser(
+                mContext.getContentResolver(), "selected_search_engine", mUserId);
+        if (!TextUtils.isEmpty(selectedSearchEngine) && installed != null) {
+            for (ResolveInfo info : installed) {
+                if (info.activityInfo != null
+                        && selectedSearchEngine.equals(info.activityInfo.packageName)) {
+                    return new ComponentName(
+                            info.activityInfo.packageName, info.activityInfo.name);
+                }
+            }
+        }
+
         return getDefaultGlobalSearchProvider(installed);
     }
 

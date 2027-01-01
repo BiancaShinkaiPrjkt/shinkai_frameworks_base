@@ -334,6 +334,10 @@ public class SearchManagerService extends ISearchManager.Stub {
                     Settings.Secure.getUriFor(Settings.Secure.SEARCH_GLOBAL_SEARCH_ACTIVITY),
                     false /* notifyDescendants */,
                     this);
+            mResolver.registerContentObserver(
+                    Settings.Secure.getUriFor(SETTING_SELECTED_SEARCH_ENGINE),
+                    false /* notifyDescendants */,
+                    this);
         }
 
         @Override
