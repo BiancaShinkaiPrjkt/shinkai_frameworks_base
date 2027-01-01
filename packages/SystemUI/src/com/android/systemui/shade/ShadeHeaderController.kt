@@ -24,11 +24,16 @@ import android.app.StatusBarManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.graphics.Insets
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Trace
 import android.os.Trace.TRACE_TAG_APP
+import android.os.UserHandle
 import android.provider.AlarmClock
+import android.provider.Settings
 import android.view.DisplayCutout
 import android.view.View
 import android.view.ViewGroup
@@ -159,6 +164,14 @@ constructor(
 
     private lateinit var iconManager: TintedIconManager
     private lateinit var carrierIconSlots: List<String>
+    private lateinit var vibrateIconSlot: String
+    private lateinit var muteIconSlot: String
+    private val ringerIconObserver =
+        object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                updateRingerIgnoredSlots()
+            }
+        }
     private lateinit var mShadeCarrierGroupController: ShadeCarrierGroupController
 
     private val clock: Clock = header.requireViewById(R.id.clock)
@@ -371,6 +384,8 @@ constructor(
                 header.context.getString(com.android.internal.R.string.status_bar_mobile),
                 header.context.getString(com.android.internal.R.string.status_bar_stacked_mobile),
             )
+        vibrateIconSlot = header.context.getString(com.android.internal.R.string.status_bar_volume)
+        muteIconSlot = header.context.getString(com.android.internal.R.string.status_bar_mute)
         mShadeCarrierGroupController =
             shadeCarrierGroupControllerBuilder.setShadeCarrierGroup(mShadeCarrierGroup).build()
 
@@ -432,6 +447,21 @@ constructor(
         configurationController.addCallback(configurationControllerListener)
         demoModeController.addCallback(demoModeReceiver)
         statusBarIconController.addIconGroup(iconManager)
+        header.context.contentResolver.apply {
+            registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON),
+                false,
+                ringerIconObserver,
+                UserHandle.USER_ALL,
+            )
+            registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON),
+                false,
+                ringerIconObserver,
+                UserHandle.USER_ALL,
+            )
+        }
+        updateRingerIgnoredSlots()
         nextAlarmController.addCallback(nextAlarmCallback)
         val hoverListener =
             statusOverlayHoverListenerFactory.createListener(systemIconsHoverContainer)
@@ -446,6 +476,7 @@ constructor(
         dumpManager.unregisterDumpable(this::class.java.simpleName)
         configurationController.removeCallback(configurationControllerListener)
         demoModeController.removeCallback(demoModeReceiver)
+        header.context.contentResolver.unregisterContentObserver(ringerIconObserver)
         statusBarIconController.removeIconGroup(iconManager)
         nextAlarmController.removeCallback(nextAlarmCallback)
         systemIconsHoverContainer.setOnHoverListener(null)
@@ -653,6 +684,37 @@ constructor(
             iconContainer.removeIgnoredSlots(carrierIconSlots)
         } else {
             iconContainer.addIgnoredSlots(carrierIconSlots)
+        }
+    }
+
+    private fun updateRingerIgnoredSlots() {
+        val supported = resources.getBoolean(R.bool.config_statusbar_ringer_icon_supported)
+        val cr = header.context.contentResolver
+        val showVibrate =
+            supported &&
+                Settings.Secure.getIntForUser(
+                    cr,
+                    Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON,
+                    0,
+                    UserHandle.USER_CURRENT,
+                ) != 0
+        val showMute =
+            supported &&
+                Settings.Secure.getIntForUser(
+                    cr,
+                    Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON,
+                    1,
+                    UserHandle.USER_CURRENT,
+                ) != 0
+        if (showVibrate) {
+            iconContainer.removeIgnoredSlot(vibrateIconSlot)
+        } else {
+            iconContainer.addIgnoredSlot(vibrateIconSlot)
+        }
+        if (showMute) {
+            iconContainer.removeIgnoredSlot(muteIconSlot)
+        } else {
+            iconContainer.addIgnoredSlot(muteIconSlot)
         }
     }
 
