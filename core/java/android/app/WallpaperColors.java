@@ -202,7 +202,7 @@ public final class WallpaperColors implements Parcelable {
             shouldRecycle = true;
             Size optimalSize = calculateOptimalSize(bitmap.getWidth(), bitmap.getHeight());
             bitmap = Bitmap.createScaledBitmap(bitmap, optimalSize.getWidth(),
-                    optimalSize.getHeight(), false /* filter */);
+                    optimalSize.getHeight(), true /* filter */);
         }
 
         final Palette palette;

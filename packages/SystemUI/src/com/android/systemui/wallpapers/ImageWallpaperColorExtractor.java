@@ -366,7 +366,7 @@ public class ImageWallpaperColorExtractor {
 
     @VisibleForTesting
     Bitmap createMiniBitmap(@NonNull Bitmap bitmap, int width, int height) {
-        return Bitmap.createScaledBitmap(bitmap, width, height, false);
+        return Bitmap.createScaledBitmap(bitmap, width, height, true);
     }
 
     private WallpaperColors getLocalWallpaperColors(@NonNull RectF area) {
