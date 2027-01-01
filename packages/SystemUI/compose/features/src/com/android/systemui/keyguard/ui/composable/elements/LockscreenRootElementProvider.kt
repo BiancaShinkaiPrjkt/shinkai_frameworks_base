@@ -368,7 +368,9 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                     // Place above the lock / UDFPS icon when there isn't enough room below it.
                     ambientIndicationPlaceable.placeRelative(
                         0,
-                        (lockIconBounds.top - ambientIndicationPlaceable.measuredHeight)
+                        (lockIconBounds.top -
+                                indicationGapPx -
+                                ambientIndicationPlaceable.measuredHeight)
                             .coerceAtLeast(statusBarPlaceable.measuredHeight),
                     )
                 }
