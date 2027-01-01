@@ -171,7 +171,7 @@ internal fun createNetworkTrafficLabel(context: Context) =
             resources.getDimension(R.dimen.network_traffic_text_size),
         )
         setLineSpacing(0f, 0.9f)
-        gravity = Gravity.CENTER
+        gravity = Gravity.END or Gravity.CENTER_VERTICAL
         includeFontPadding = false
         maxLines = 2
         val horizontalPadding =
