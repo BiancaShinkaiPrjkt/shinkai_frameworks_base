@@ -29,6 +29,7 @@ fun TransitionBuilder.lockscreenToGoneWithAnimationOverLockscreenTransition() {
         fade(LockscreenElementKeys.Region.Upper)
         fade(LockscreenElementKeys.LockIcon)
         fade(LockscreenElementKeys.AmbientIndicationArea)
+        fade(LockscreenElementKeys.IndicationArea)
         fade(LockscreenElementKeys.Region.Lower)
         fade(LockscreenElementKeys.SettingsMenu)
 
