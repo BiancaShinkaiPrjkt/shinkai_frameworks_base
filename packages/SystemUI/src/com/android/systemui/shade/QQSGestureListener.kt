@@ -96,7 +96,7 @@ class QQSGestureListener @Inject constructor(
         if (!statusBarStateController.isDozing && !falsingManager.isFalseDoubleTap) {
             powerManager.goToSleep(
                 eventTime,
-                PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP,
+                PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON,
                 0,
             )
             return true
