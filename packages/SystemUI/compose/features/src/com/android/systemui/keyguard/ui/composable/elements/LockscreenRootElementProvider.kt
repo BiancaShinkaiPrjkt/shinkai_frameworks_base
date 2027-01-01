@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.res.booleanResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -206,6 +207,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
     modifier: Modifier = Modifier,
 ) {
     val isBlurredWallpaperOnShadeSupported = booleanResource(R.bool.config_supportBlurredWallpaper)
+    val indicationBottomMargin = dimensionResource(R.dimen.keyguard_indication_margin_bottom)
 
     // LINT.IfChange
     Layout(
@@ -336,10 +338,19 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                 ambientIndicationPlaceable.placeRelative(0, ambientY)
             } else {
                 val lowerTop = constraints.maxHeight - lowerRegionPlaceable.measuredHeight
+                val centeredY =
+                    lowerTop +
+                        (lowerRegionPlaceable.measuredHeight -
+                            indicationAreaPlaceable.measuredHeight) / 2
+                // Keep multi-line charging stats above keyguard_indication_margin_bottom
+                // when shortcuts are hidden and lowerRegion is only bottom offset height.
+                val maxIndicationY =
+                    constraints.maxHeight -
+                        indicationBottomMargin.roundToPx() -
+                        indicationAreaPlaceable.measuredHeight
                 val indicationY =
-                    (lowerTop +
-                            (lowerRegionPlaceable.measuredHeight -
-                                indicationAreaPlaceable.measuredHeight) / 2)
+                    centeredY
+                        .coerceAtMost(maxIndicationY)
                         .coerceAtLeast(statusBarPlaceable.measuredHeight)
                 indicationAreaPlaceable.placeRelative(0, indicationY)
 
