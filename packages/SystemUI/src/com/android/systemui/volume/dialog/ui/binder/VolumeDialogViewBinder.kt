@@ -18,6 +18,7 @@ package com.android.systemui.volume.dialog.ui.binder
 
 import android.app.Dialog
 import android.content.Context
+import android.content.res.Configuration
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -41,6 +42,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
 import com.android.systemui.util.view.listenToComputeInternalInsets
+import com.android.systemui.volume.dialog.appvolume.ui.viewmodel.VolumeDialogAppVolumeButtonViewModel
 import com.android.systemui.volume.dialog.captions.ui.viewmodel.VolumeDialogCaptionsButtonViewModel
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
@@ -51,10 +53,12 @@ import com.android.systemui.volume.dialog.ui.utils.suspendAnimate
 import com.android.systemui.volume.dialog.ui.viewmodel.VolumeDialogViewModel
 import com.android.systemui.volume.dialog.utils.VolumeTracer
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
@@ -76,6 +80,7 @@ constructor(
     @Application context: Context,
     private val viewModel: VolumeDialogViewModel,
     private val captionsButtonViewModel: VolumeDialogCaptionsButtonViewModel,
+    private val appVolumeButtonViewModel: VolumeDialogAppVolumeButtonViewModel,
     private val settingsButtonViewModel: VolumeDialogSettingsButtonViewModel,
     private val jankListenerFactory: JankListenerFactory,
     private val tracer: VolumeTracer,
@@ -184,10 +189,7 @@ constructor(
                         bottom = insetsValues.bottom,
                     )
                     if (isVolumeDialogVertical) {
-                        mainSliderContainer?.updateMargin(
-                            top = getSliderVerticalMargin() - view.paddingTop,
-                            bottom = getSliderVerticalMargin() - view.paddingBottom,
-                        )
+                        updateVerticalSliderMargins(view, mainSliderContainer)
                     } else {
                         mainSliderContainer?.updateMargin(
                             left = getSliderHorizontalMargin() - view.paddingLeft,
@@ -200,6 +202,16 @@ constructor(
                     WindowInsets.CONSUMED
                 }
                 .awaitCancellationThenDispose()
+        }
+
+        if (isVolumeDialogVertical) {
+            combine(
+                captionsButtonViewModel.isVisible,
+                appVolumeButtonViewModel.isVisible,
+                settingsButtonViewModel.isVisible,
+            ) { _, _, _ -> }
+                .onEach { updateVerticalSliderMargins(root, mainSliderContainer) }
+                .launchInTraced("VDVB#verticalMargins", this)
         }
 
         for (viewBinder in viewBinders) {
@@ -296,6 +308,36 @@ constructor(
             return
         }
         animate().setDuration(150).translationY(offsetPx).suspendAnimate()
+    }
+
+    private fun updateVerticalSliderMargins(view: View, mainSliderContainer: View?) {
+        mainSliderContainer ?: return
+        val res = view.resources
+        if (res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            val buttonSize = res.getDimensionPixelSize(R.dimen.volume_dialog_button_size)
+            val spacing = res.getDimensionPixelSize(R.dimen.volume_dialog_components_spacing)
+            val bgBottomPad =
+                abs(res.getDimensionPixelSize(R.dimen.volume_dialog_background_margin_negative))
+            val edgeGap = res.getDimensionPixelSize(R.dimen.volume_dialog_window_margin) * 2
+            val isCaptionsVisible =
+                Flags.captionsToggleInVolumeDialogV1() && captionsButtonViewModel.isVisible.value
+            val bottomCount =
+                (if (isCaptionsVisible) 1 else 0) +
+                    (if (appVolumeButtonViewModel.isVisible.value) 1 else 0) +
+                    (if (settingsButtonViewModel.isVisible.value) 1 else 0)
+            val topMargin = buttonSize + spacing + edgeGap
+            val bottomMargin = buttonSize * bottomCount + spacing + bgBottomPad + edgeGap
+            mainSliderContainer.updateMargin(
+                top = (topMargin - view.paddingTop).coerceAtLeast(0),
+                bottom = (bottomMargin - view.paddingBottom).coerceAtLeast(0),
+            )
+            return
+        }
+        val verticalMargin = getSliderVerticalMargin()
+        mainSliderContainer.updateMargin(
+            top = (verticalMargin - view.paddingTop).coerceAtLeast(0),
+            bottom = (verticalMargin - view.paddingBottom).coerceAtLeast(0),
+        )
     }
 
     private fun getSliderVerticalMargin(): Int =
