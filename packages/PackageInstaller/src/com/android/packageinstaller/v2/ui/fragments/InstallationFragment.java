@@ -285,12 +285,10 @@ public class InstallationFragment extends DialogFragment {
      * instead of vanishing abruptly mid-motion.
      */
     private void hideIndeterminateProgressBarWithResolve() {
-        if (mIndeterminateProgressBar.getVisibility() == View.VISIBLE
-                && !mIndeterminateProgressBar.isResolved()) {
-            mIndeterminateProgressBar.finish(
-                    () -> mIndeterminateProgressBar.setVisibility(View.GONE));
-        } else {
-            mIndeterminateProgressBar.setVisibility(View.GONE);
+        // Collapse immediately so showing terminal action buttons does not briefly expand the dialog.
+        mIndeterminateProgressBar.setVisibility(View.GONE);
+        if (mProgressBarContainer != null) {
+            mProgressBarContainer.setVisibility(View.GONE);
         }
     }
 
