@@ -164,7 +164,7 @@
                         style="@style/InternetDetails.Network">
 
                         <FrameLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:clickable="false"
                             android:layout_gravity="center_vertical|start">
@@ -225,6 +225,71 @@
                     android:inflatedId="@+id/secondary_mobile_network_layout"
                     android:layout="@layout/qs_dialog_secondary_mobile_network"
                     style="@style/InternetDetails.Network" />
+
+                <LinearLayout
+                    android:id="@+id/hotspot_layout"
+                    style="@style/InternetDetails.Network"
+                    android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                    android:baselineAligned="false"
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:clickable="false"
+                        android:layout_gravity="center_vertical|start">
+                        <ImageView
+                            android:id="@+id/hotspot_icon"
+                            android:autoMirrored="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_internet_hotspot_disabled" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:clickable="false"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:id="@+id/hotspot_title"
+                            android:maxLines="1"
+                            style="@style/InternetDetails.EntryTitle" />
+                        <TextView
+                            android:id="@+id/hotspot_summary"
+                            style="@style/InternetDetails.EntrySubTitle" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="@dimen/tile_details_switch_container_width"
+                        android:layout_height="@dimen/tile_details_switch_track_height"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="6dp">
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/hotspot_toggle"
+                            android:contentDescription="@string/quick_settings_hotspot_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:scaleX="@dimen/tile_details_switch_scale_factor"
+                            android:scaleY="@dimen/tile_details_switch_scale_factor"
+                            android:transformPivotX="@dimen/tile_details_switch_container_width"
+                            android:transformPivotY="@dimen/tile_details_switch_transform_y"
+                            android:layout_gravity="center_vertical"
+                            android:focusable="false"
+                            android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+                            style="@style/SettingslibSwitchStyle.Expressive"
+                            tools:ignore="UseSwitchCompatOrMaterialXml" />
+                    </FrameLayout>
+
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/turn_on_wifi_layout"
