@@ -63,7 +63,7 @@ constructor(
     aodNotificationIconViewModel: NotificationIconContainerAlwaysOnDisplayViewModel,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val systemBarUtils: SystemBarUtilsProxy,
-    zenModeInteractor: ZenModeInteractor,
+    @Suppress("UNUSED_PARAMETER") zenModeInteractor: ZenModeInteractor,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     // TODO: b/374267505 - Use ShadeDisplayAware resources here.
     @Main private val resources: Resources,
@@ -233,16 +233,14 @@ constructor(
                 shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.configurationValues,
                 keyguardClockInteractor.currentClock,
-                zenModeInteractor.hasNextAlarm,
             ) {
                 hasCustomWeatherDataDisplay,
                 isFullWidthShade,
                 configurationValues,
-                currentClock,
-                hasNextAlarm ->
+                currentClock ->
                 val isRtlLayout = configurationValues.layoutDirection == LayoutDirection.RTL
 
-                if (hasCustomWeatherDataDisplay || isRtlLayout || hasNextAlarm) {
+                if (hasCustomWeatherDataDisplay || isRtlLayout) {
                     return@combine true
                 }
 
@@ -290,17 +288,15 @@ constructor(
                 hasCustomWeatherDataDisplay,
                 shadeModeInteractor.isFullWidthShadeFlow,
                 configurationInteractor.configurationValues,
-                zenModeInteractor.hasNextAlarm,
                 clockEventController.smallClockMaxSize,
             ) {
                 hasCustomWeatherData,
                 isFullWidthShade,
                 configValues,
-                hasNextAlarm,
                 smallClockMaxSize ->
                 val isRtlLayout = configValues.layoutDirection == LayoutDirection.RTL
 
-                if (hasCustomWeatherData || isRtlLayout || hasNextAlarm) {
+                if (hasCustomWeatherData || isRtlLayout) {
                     return@combine true
                 }
 
