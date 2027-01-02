@@ -5723,9 +5723,10 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         }
 
         final SparseBooleanArray drawnWindowTypes = new SparseBooleanArray();
-        // Presuppose keyguard is drawn because if its window isn't attached, we don't know if it
-        // wants to be shown or hidden, then it should not delay enabling the screen.
-        drawnWindowTypes.put(TYPE_NOTIFICATION_SHADE, true);
+        final boolean expectKeyguardWindow = isDefaultDisplay && isKeyguardLocked();
+        // Presuppose keyguard is drawn only when keyguard is not locked or on secondary displays;
+        // otherwise wait for NotificationShade to attach and draw before stopping bootanimation.
+        drawnWindowTypes.put(TYPE_NOTIFICATION_SHADE, !expectKeyguardWindow);
 
         final WindowState visibleNotDrawnWindow = getWindow(w -> {
             final boolean isVisible = w.isVisible() && !w.mObscured;
@@ -5745,7 +5746,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                         break;
                     case TYPE_NOTIFICATION_SHADE:
                         drawnWindowTypes.put(TYPE_NOTIFICATION_SHADE,
-                                mWmService.mPolicy.isKeyguardDrawnLw());
+                                (!expectKeyguardWindow || isVisible)
+                                        && mWmService.mPolicy.isKeyguardDrawnLw());
                         break;
                 }
             }
