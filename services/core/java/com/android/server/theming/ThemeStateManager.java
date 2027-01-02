@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.theming.ThemeStyle;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -29,6 +30,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.systemui.monet.ColorScheme;
 
 import com.google.ux.material.libmonet.dynamiccolor.DynamicScheme.Platform;
 
@@ -482,11 +484,15 @@ public class ThemeStateManager {
                     Settings.Secure.BERRY_BLACK_THEME, 0, statePair.userId) != 0;
 
             try {
+                boolean applyToSystem = effectiveSnapshot.userId() == currentUserId;
                 mThemeOverlayHelper.applyCurrentStateOverlays(
                         /*statePair     */ effectiveSnapshot,
-                        /*applyToSystem */ effectiveSnapshot.userId() == currentUserId,
+                        /*applyToSystem */ applyToSystem,
                         /*shouldRegister*/ shouldRegister,
                         /*useBlackTheme */ useBlackTheme);
+                if (applyToSystem) {
+                    updateBootAnimationColors(effectiveSnapshot.darkScheme());
+                }
                 Slog.d(TAG,
                         "Overlay application for user " + statePair.userId + " completed in " + (
                                 System.currentTimeMillis() - beginT) + "ms");
@@ -497,6 +503,30 @@ public class ThemeStateManager {
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    private void updateBootAnimationColors(@Nullable ColorScheme darkScheme) {
+        if (darkScheme == null) {
+            return;
+        }
+        final int[] colors = new int[] {
+                darkScheme.getAccent1().getS200(),
+                darkScheme.getAccent2().getS300(),
+                darkScheme.getAccent3().getS200(),
+                darkScheme.getAccent1().getS100(),
+        };
+        for (int i = 0; i < colors.length; i++) {
+            final String prop = "persist.bootanim.color" + (i + 1);
+            final String value = Integer.toString(0xFF000000 | (colors[i] & 0x00FFFFFF));
+            if (value.equals(SystemProperties.get(prop, ""))) {
+                continue;
+            }
+            try {
+                SystemProperties.set(prop, value);
+            } catch (RuntimeException e) {
+                Slog.w(TAG, "Failed to update " + prop, e);
+            }
         }
     }
 
