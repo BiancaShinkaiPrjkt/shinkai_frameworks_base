@@ -271,6 +271,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
         val spaceBelowUdfps = (constraints.maxHeight - lockIconBounds.bottom).coerceAtLeast(0)
         val indicationGapPx = 8.dp.roundToPx()
         val ambientGapPx = 4.dp.roundToPx()
+        val ambientAboveLockGapPx = 18.dp.roundToPx()
 
         val lowerRegionPlaceable =
             lowerRegionMeasurable.measure(
@@ -301,8 +302,9 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
             if (ambientIndicationPlaceable.measuredHeight > 0) {
                 upperRegionMaxHeight -= ambientIndicationPlaceable.measuredHeight + ambientGapPx
             }
-        } else if (!placeAmbientBelowUdfps) {
-            upperRegionMaxHeight -= ambientIndicationPlaceable.measuredHeight
+        } else if (!placeAmbientBelowUdfps && ambientIndicationPlaceable.measuredHeight > 0) {
+            upperRegionMaxHeight -=
+                ambientIndicationPlaceable.measuredHeight + ambientAboveLockGapPx
         }
 
         val upperRegionPlaceable =
@@ -331,7 +333,11 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                 indicationAreaPlaceable.placeRelative(0, indicationY)
 
                 val ambientTopGap =
-                    if (indicationAreaPlaceable.measuredHeight > 0) ambientGapPx else indicationGapPx
+                    if (indicationAreaPlaceable.measuredHeight > 0) {
+                        ambientGapPx
+                    } else {
+                        ambientAboveLockGapPx
+                    }
                 val ambientY =
                     (indicationY - ambientTopGap - ambientIndicationPlaceable.measuredHeight)
                         .coerceAtLeast(statusBarPlaceable.measuredHeight)
@@ -369,7 +375,7 @@ private fun LockscreenScope<ContentScope>.LockscreenSceneLayout(
                     ambientIndicationPlaceable.placeRelative(
                         0,
                         (lockIconBounds.top -
-                                indicationGapPx -
+                                ambientAboveLockGapPx -
                                 ambientIndicationPlaceable.measuredHeight)
                             .coerceAtLeast(statusBarPlaceable.measuredHeight),
                     )
