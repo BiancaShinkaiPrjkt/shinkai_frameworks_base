@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.MovableElementContentScope
@@ -100,7 +101,7 @@ constructor(
             exit = fadeOut(),
             modifier =
                 modifier
-                    .height(dimensionResource(R.dimen.notification_shelf_height))
+                    .height(32.dp)
                     .padding(horizontal = dimensionResource(R.dimen.smartspace_padding_horizontal))
                     .burnInAware(isClock = false)
                     .nonAuthUI(),

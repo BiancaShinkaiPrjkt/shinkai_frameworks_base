@@ -148,7 +148,7 @@ constructor(
                     else -> dimensionResource(R.dimen.notification_side_paddings_dual)
                 }
 
-            val applyBottomPadding = !viewModel.useDesktopStatusBar || viewModel.isMediaVisible
+            val applyBottomPadding = viewModel.isMediaVisible
             val bottomPadding =
                 if (applyBottomPadding) {
                     dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
@@ -170,7 +170,7 @@ constructor(
             modifier: Modifier = Modifier
         ) {
             Column(modifier) {
-                LockscreenElement(Notifications.AOD.Promoted, Modifier.padding(bottom = 4.dp))
+                LockscreenElement(Notifications.AOD.Promoted)
                 LockscreenElement(Notifications.AOD.IconShelf)
             }
         }

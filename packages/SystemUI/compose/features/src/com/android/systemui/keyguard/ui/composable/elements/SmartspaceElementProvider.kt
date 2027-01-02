@@ -259,7 +259,13 @@ constructor(
                         Modifier.then(widthMod)
                             .padding(
                                 bottom =
-                                    dimensionResource(R.dimen.keyguard_status_view_bottom_margin)
+                                    if (isDozing) {
+                                        0.dp
+                                    } else {
+                                        dimensionResource(
+                                            R.dimen.keyguard_status_view_bottom_margin
+                                        )
+                                    }
                             )
                             .burnInAware(isClock = false)
                             .nonAuthUI(),
