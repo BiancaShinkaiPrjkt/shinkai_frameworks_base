@@ -18,11 +18,13 @@ package com.android.systemui.keyguard.ui.viewmodel
 
 import android.content.applicationContext
 import com.android.systemui.biometrics.domain.interactor.udfpsOverlayInteractor
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.util.mockito.mock
 
 val Kosmos.deviceEntryForegroundIconViewModel by Fixture {
     DeviceEntryForegroundViewModel(
@@ -32,5 +34,6 @@ val Kosmos.deviceEntryForegroundIconViewModel by Fixture {
         transitionInteractor = keyguardTransitionInteractor,
         deviceEntryIconViewModel = deviceEntryIconViewModel,
         udfpsOverlayInteractor = udfpsOverlayInteractor,
+        sysuiColorExtractor = mock<SysuiColorExtractor>(),
     )
 }

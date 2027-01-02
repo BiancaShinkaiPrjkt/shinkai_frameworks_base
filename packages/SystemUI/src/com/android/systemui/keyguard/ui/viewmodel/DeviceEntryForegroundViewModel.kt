@@ -17,9 +17,13 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.app.WallpaperManager
 import android.content.Context
+import android.view.ContextThemeWrapper
+import com.android.internal.colorextraction.ColorExtractor
 import com.android.settingslib.Utils
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
@@ -28,9 +32,11 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -52,6 +58,7 @@ constructor(
     transitionInteractor: KeyguardTransitionInteractor,
     deviceEntryIconViewModel: DeviceEntryIconViewModel,
     udfpsOverlayInteractor: UdfpsOverlayInteractor,
+    private val sysuiColorExtractor: SysuiColorExtractor,
 ) {
     private val isShowingAodOrDozing: Flow<Boolean> =
         combine(
@@ -61,11 +68,38 @@ constructor(
             startedKeyguardStep.to == KeyguardState.AOD || dozingTransitionValue == 1f
         }
 
-    private fun getColor(usingBackgroundProtection: Boolean): Int {
+    private val supportsDarkText: Flow<Boolean> =
+        conflatedCallbackFlow {
+                val listener =
+                    ColorExtractor.OnColorsChangedListener { _, which ->
+                        if ((which and WallpaperManager.FLAG_LOCK) != 0) {
+                            trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                        }
+                    }
+                trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                sysuiColorExtractor.addOnColorsChangedListener(listener)
+                awaitClose { sysuiColorExtractor.removeOnColorsChangedListener(listener) }
+            }
+            .distinctUntilChanged()
+
+    private fun getColor(usingBackgroundProtection: Boolean, supportsDarkText: Boolean): Int {
         return if (usingBackgroundProtection) {
-            Utils.getColorAttrDefaultColor(context, android.R.attr.textColorPrimary)
+            if (supportsDarkText) {
+                context.getColor(android.R.color.system_on_surface_dark)
+            } else {
+                Utils.getColorAttrDefaultColor(context, android.R.attr.textColorPrimary)
+            }
         } else {
-            Utils.getColorAttrDefaultColor(context, R.attr.wallpaperTextColorAccent)
+            val themeResId =
+                if (supportsDarkText) {
+                    R.style.Theme_SystemUI_LightWallpaper
+                } else {
+                    R.style.Theme_SystemUI
+                }
+            Utils.getColorAttrDefaultColor(
+                ContextThemeWrapper(context, themeResId),
+                R.attr.wallpaperTextColorAccent,
+            )
         }
     }
 
@@ -87,9 +121,12 @@ constructor(
                 } else {
                     deviceEntryIconViewModel.useBackgroundProtection.flatMapLatest { useBgProtection
                         ->
-                        configurationInteractor.onAnyConfigurationChange
-                            .map { getColor(useBgProtection) }
-                            .onStart { emit(getColor(useBgProtection)) }
+                        combine(
+                            configurationInteractor.onAnyConfigurationChange.onStart { emit(Unit) },
+                            supportsDarkText,
+                        ) { _, useDark ->
+                            getColor(useBgProtection, useDark)
+                        }
                     }
                 }
             }

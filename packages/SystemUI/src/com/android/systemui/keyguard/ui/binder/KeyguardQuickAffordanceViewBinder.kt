@@ -18,7 +18,9 @@
 package com.android.systemui.keyguard.ui.binder
 
 import android.annotation.SuppressLint
+import android.app.WallpaperManager
 import android.content.res.ColorStateList
+import com.android.internal.colorextraction.ColorExtractor
 import android.graphics.drawable.Animatable2
 import android.graphics.drawable.LayerDrawable
 import android.util.Size
@@ -49,10 +51,14 @@ import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.util.doOnEnd
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.colorextraction.SysuiColorExtractor
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.android.msdl.domain.MSDLPlayer
 import javax.inject.Inject
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -68,6 +74,7 @@ constructor(
     private val logger: KeyguardQuickAffordancesLogger,
     private val hapticsViewModelFactory: KeyguardQuickAffordanceHapticViewModel.Factory,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+    private val sysuiColorExtractor: SysuiColorExtractor,
 ) {
 
     private val EXIT_DOZE_BUTTON_REVEAL_ANIMATION_DURATION_MS = 250L
@@ -115,15 +122,20 @@ constructor(
                     view.background = LayerDrawable(arrayOf(blurDrawable, surfaceDrawable))
                 }
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    val supportsDarkText = supportsDarkTextFlow()
                     launch {
-                        viewModel.collect { buttonModel ->
-                            updateButton(
-                                view = button,
-                                viewModel = buttonModel,
-                                hapticsViewModel,
-                                messageDisplayer = messageDisplayer,
-                            )
-                        }
+                        combine(viewModel, supportsDarkText) { buttonModel, useDark ->
+                                buttonModel to useDark
+                            }
+                            .collect { (buttonModel, useDark) ->
+                                updateButton(
+                                    view = button,
+                                    viewModel = buttonModel,
+                                    hapticsViewModel = hapticsViewModel,
+                                    messageDisplayer = messageDisplayer,
+                                    supportsDarkText = useDark,
+                                )
+                            }
                     }
 
                     launch {
@@ -144,10 +156,13 @@ constructor(
                             combine(
                                 windowRootViewBlurInteractor.isBlurCurrentlySupported,
                                 viewModel,
-                                { isSupported, viewModel ->
-                                    updateBackground(viewModel, view, isSupported)
-                                },
-                            )
+                                supportsDarkText,
+                            ) { isSupported, buttonModel, useDark ->
+                                Triple(isSupported, buttonModel, useDark)
+                            }
+                            .collect { (isSupported, buttonModel, useDark) ->
+                                updateBackground(buttonModel, view, isSupported, useDark)
+                            }
                         }
                     }
                 }
@@ -165,10 +180,25 @@ constructor(
         }
     }
 
+    private fun supportsDarkTextFlow(): Flow<Boolean> =
+        conflatedCallbackFlow {
+                val listener =
+                    ColorExtractor.OnColorsChangedListener { _, which ->
+                        if ((which and WallpaperManager.FLAG_LOCK) != 0) {
+                            trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                        }
+                    }
+                trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                sysuiColorExtractor.addOnColorsChangedListener(listener)
+                awaitClose { sysuiColorExtractor.removeOnColorsChangedListener(listener) }
+            }
+            .distinctUntilChanged()
+
     private fun updateBackground(
         viewModel: KeyguardQuickAffordanceViewModel,
         view: View,
         isBlurSupported: Boolean,
+        supportsDarkText: Boolean,
     ) {
         if (isLockscreenBlurEnabled && view.background is LayerDrawable) {
             val blurDrawable =
@@ -179,9 +209,12 @@ constructor(
             )
             (view.background as LayerDrawable)
                 .getDrawable(1)
-                .setTintList(getBackgroundTintList(viewModel, view, isBlurSupported))
+                .setTintList(
+                    getBackgroundTintList(viewModel, view, isBlurSupported, supportsDarkText)
+                )
         } else {
-            view.backgroundTintList = getBackgroundTintList(viewModel, view, isBlurSupported)
+            view.backgroundTintList =
+                getBackgroundTintList(viewModel, view, isBlurSupported, supportsDarkText)
         }
     }
 
@@ -191,6 +224,7 @@ constructor(
         viewModel: KeyguardQuickAffordanceViewModel,
         hapticsViewModel: KeyguardQuickAffordanceHapticViewModel,
         messageDisplayer: (Int) -> Unit,
+        supportsDarkText: Boolean,
     ) {
         hapticsViewModel.updateActivatedHistory(viewModel.isActivated)
         logger.logUpdate(viewModel)
@@ -231,6 +265,8 @@ constructor(
             view.context.getColor(
                 if (viewModel.isActivated) {
                     com.android.internal.R.color.materialColorOnPrimaryFixed
+                } else if (supportsDarkText) {
+                    android.R.color.system_on_surface_dark
                 } else {
                     com.android.internal.R.color.materialColorOnSurface
                 }
@@ -240,6 +276,7 @@ constructor(
             viewModel,
             view,
             windowRootViewBlurInteractor.isBlurCurrentlySupported.value,
+            supportsDarkText,
         )
 
         view
@@ -337,6 +374,7 @@ constructor(
         viewModel: KeyguardQuickAffordanceViewModel,
         view: View,
         isBlurSupported: Boolean,
+        supportsDarkText: Boolean,
     ): ColorStateList? {
         return if (!viewModel.isSelected) {
             ColorStateList.valueOf(
@@ -344,7 +382,13 @@ constructor(
                     if (viewModel.isActivated) {
                         com.android.internal.R.color.materialColorPrimaryFixed
                     } else if (isLockscreenBlurEnabled && isBlurSupported) {
-                        com.android.internal.R.color.customColorSurfaceEffect1
+                        if (supportsDarkText) {
+                            com.android.internal.R.color.system_surface_effect_1_dark
+                        } else {
+                            com.android.internal.R.color.customColorSurfaceEffect1
+                        }
+                    } else if (supportsDarkText) {
+                        android.R.color.system_surface_container_high_dark
                     } else {
                         com.android.internal.R.color.materialColorSurfaceContainerHigh
                     }

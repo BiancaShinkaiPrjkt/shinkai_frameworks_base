@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.annotation.DrawableRes
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.res.Resources
 import android.view.ViewConfiguration
@@ -48,6 +49,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +83,8 @@ import com.android.keyguard.logging.KeyguardQuickAffordancesLogger
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
+import com.android.internal.colorextraction.ColorExtractor
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.common.shared.model.Icon as SysUiIcon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.binder.KeyguardBottomAreaVibrations
@@ -121,6 +125,7 @@ constructor(
     private val hapticsViewModelFactory: KeyguardQuickAffordanceHapticViewModel.Factory,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val logger: KeyguardQuickAffordancesLogger,
+    private val sysuiColorExtractor: SysuiColorExtractor,
 ) : LockscreenElementProvider {
 
     override val elements: List<LockscreenElement> by lazy {
@@ -197,10 +202,29 @@ constructor(
 
         val (pressed, setPressed) = remember { mutableStateOf(false) }
 
+        var supportsDarkText by
+            remember(sysuiColorExtractor) {
+                mutableStateOf(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+            }
+        DisposableEffect(sysuiColorExtractor) {
+            val listener =
+                ColorExtractor.OnColorsChangedListener { _, which ->
+                    if ((which and WallpaperManager.FLAG_LOCK) != 0) {
+                        supportsDarkText =
+                            sysuiColorExtractor.neutralColors?.supportsDarkText() == true
+                    }
+                }
+            supportsDarkText = sysuiColorExtractor.neutralColors?.supportsDarkText() == true
+            sysuiColorExtractor.addOnColorsChangedListener(listener)
+            onDispose { sysuiColorExtractor.removeOnColorsChangedListener(listener) }
+        }
+
         // Tint of the foreground drawable
         val foregroundTint =
             if (quickAffordanceViewModel.isActivated) {
                 MaterialTheme.colorScheme.onPrimaryFixed
+            } else if (supportsDarkText) {
+                Color(context.getColor(android.R.color.system_on_surface_dark))
             } else {
                 MaterialTheme.colorScheme.onSurface
             }
@@ -275,7 +299,7 @@ constructor(
                             translationX = xAnimation.value.x
                         }
                         .drawBlurBehind(quickAffordanceViewModel, currentAlphaForBlurFlow)
-                        .shortcutBackground(quickAffordanceViewModel)
+                        .shortcutBackground(quickAffordanceViewModel, supportsDarkText)
                         .clickableShortcut(
                             expandable,
                             quickAffordanceViewModel,
@@ -376,7 +400,10 @@ constructor(
     }
 
     @Composable
-    private fun Modifier.shortcutBackground(viewModel: KeyguardQuickAffordanceViewModel): Modifier {
+    private fun Modifier.shortcutBackground(
+        viewModel: KeyguardQuickAffordanceViewModel,
+        supportsDarkText: Boolean,
+    ): Modifier {
         if (!viewModel.isSelected) {
             val isBlurSupported by
                 windowRootViewBlurInteractor.isBlurCurrentlySupported.collectAsStateWithLifecycle()
@@ -385,7 +412,18 @@ constructor(
                     if (viewModel.isActivated) {
                         MaterialTheme.colorScheme.primaryFixed
                     } else if (isLockscreenBlurEnabled && isBlurSupported) {
-                        LocalAndroidColorScheme.current.surfaceEffect1
+                        if (supportsDarkText) {
+                            Color(
+                                context.resources.getColor(
+                                    com.android.internal.R.color.system_surface_effect_1_dark,
+                                    context.theme,
+                                )
+                            )
+                        } else {
+                            LocalAndroidColorScheme.current.surfaceEffect1
+                        }
+                    } else if (supportsDarkText) {
+                        Color(context.getColor(android.R.color.system_surface_container_high_dark))
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },

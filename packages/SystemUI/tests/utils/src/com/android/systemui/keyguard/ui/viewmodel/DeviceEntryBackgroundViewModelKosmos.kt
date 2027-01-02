@@ -17,11 +17,13 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import android.content.applicationContext
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
 val Kosmos.deviceEntryBackgroundViewModel by Fixture {
@@ -56,5 +58,6 @@ val Kosmos.deviceEntryBackgroundViewModel by Fixture {
         toAodEndStateTransitionViewModel = toAodEndStateTransitionViewModel,
         toDozingEndStateTransitionViewModel = toDozingEndStateTransitionViewModel,
         windowRootViewBlurInteractor = windowRootViewBlurInteractor,
+        sysuiColorExtractor = mock<SysuiColorExtractor>(),
     )
 }

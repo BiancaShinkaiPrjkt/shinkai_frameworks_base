@@ -19,12 +19,14 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 import android.content.testableContext
 import com.android.keyguard.logging.keyguardQuickAffordancesLogger
 import com.android.systemui.classifier.falsingManager
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.communal.ui.viewmodel.keyguardIndicationController
 import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.keyguard.domain.interactor.keyguardQuickAffordanceHapticViewModelFactory
 import com.android.systemui.keyguard.ui.composable.elements.ShortcutElementProvider
 import com.android.systemui.keyguard.ui.viewmodel.keyguardQuickAffordancesCombinedViewModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
 val Kosmos.shortcutElementProvider by Kosmos.Fixture {
@@ -37,5 +39,6 @@ val Kosmos.shortcutElementProvider by Kosmos.Fixture {
         hapticsViewModelFactory = keyguardQuickAffordanceHapticViewModelFactory,
         windowRootViewBlurInteractor = windowRootViewBlurInteractor,
         logger = keyguardQuickAffordancesLogger,
+        sysuiColorExtractor = mock<SysuiColorExtractor>(),
     )
 }

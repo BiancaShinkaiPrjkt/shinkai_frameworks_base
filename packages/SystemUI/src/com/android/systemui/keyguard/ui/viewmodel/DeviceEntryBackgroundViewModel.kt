@@ -17,8 +17,11 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.app.WallpaperManager
 import android.content.Context
+import com.android.internal.colorextraction.ColorExtractor
 import com.android.settingslib.Utils
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.common.shared.colors.SurfaceEffectColors
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -29,10 +32,13 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.Lazy
 import javax.inject.Inject
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -75,38 +81,56 @@ constructor(
     toDozingEndStateTransitionViewModel: ToDozingEndStateTransitionViewModel,
     windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val sceneInteractor: Lazy<LegacySceneInteractor>,
+    private val sysuiColorExtractor: SysuiColorExtractor,
 ) {
+    private val supportsDarkText: Flow<Boolean> =
+        conflatedCallbackFlow {
+                val listener =
+                    ColorExtractor.OnColorsChangedListener { _, which ->
+                        if ((which and WallpaperManager.FLAG_LOCK) != 0) {
+                            trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                        }
+                    }
+                trySend(sysuiColorExtractor.neutralColors?.supportsDarkText() == true)
+                sysuiColorExtractor.addOnColorsChangedListener(listener)
+                awaitClose { sysuiColorExtractor.removeOnColorsChangedListener(listener) }
+            }
+            .distinctUntilChanged()
+
+    private fun resolveColor(isBlurSupported: Boolean, useDark: Boolean): Int {
+        return if (isLockscreenBlurEnabled() && isBlurSupported) {
+            if (useDark) {
+                context.resources.getColor(
+                    com.android.internal.R.color.system_surface_effect_1_dark,
+                    context.theme,
+                )
+            } else {
+                SurfaceEffectColors.surfaceEffect1(context)
+            }
+        } else if (useDark) {
+            context.getColor(android.R.color.system_surface_dark)
+        } else {
+            Utils.getColorAttrDefaultColor(context, com.android.internal.R.attr.colorSurface)
+        }
+    }
+
     val color: Flow<Int> =
         deviceEntryIconViewModel.useBackgroundProtection.flatMapLatest { useBackground ->
             if (useBackground) {
                 if (!isLockscreenBlurEnabled()) {
-                    configurationInteractor.onAnyConfigurationChange
-                        .map {
-                            Utils.getColorAttrDefaultColor(
-                                context,
-                                com.android.internal.R.attr.colorSurface,
-                            )
-                        }
-                        .onStart {
-                            emit(
-                                Utils.getColorAttrDefaultColor(
-                                    context,
-                                    com.android.internal.R.attr.colorSurface,
-                                )
-                            )
-                        }
+                    combine(
+                        configurationInteractor.onAnyConfigurationChange.onStart { emit(Unit) },
+                        supportsDarkText,
+                    ) { _, useDark ->
+                        resolveColor(isBlurSupported = false, useDark = useDark)
+                    }
                 } else {
-                    configurationInteractor.onAnyConfigurationChange.combine(
-                        windowRootViewBlurInteractor.isBlurCurrentlySupported
-                    ) { config, isSupported ->
-                        if (isSupported) {
-                            SurfaceEffectColors.surfaceEffect1(context)
-                        } else {
-                            Utils.getColorAttrDefaultColor(
-                                context,
-                                com.android.internal.R.attr.colorSurface,
-                            )
-                        }
+                    combine(
+                        configurationInteractor.onAnyConfigurationChange,
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                        supportsDarkText,
+                    ) { _, isSupported, useDark ->
+                        resolveColor(isBlurSupported = isSupported, useDark = useDark)
                     }
                 }
             } else {
